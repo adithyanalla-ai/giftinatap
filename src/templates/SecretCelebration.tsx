@@ -9,6 +9,7 @@ import { ScratchReveal } from "@/components/experience/ScratchReveal";
 import { BALLOON_SPRITES } from "@/lib/assets";
 import { formatLongDate, formatTime, formatWeekday } from "@/lib/format";
 import { AddToCalendar, Confetti, Countdown, accentVars, x, type TemplateProps } from "./shared";
+import { Depth, ScrollScene, Unveil } from "@/components/scroll";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from "./media";
 
 export function SecretCelebration({ content: c }: TemplateProps) {
@@ -76,7 +77,7 @@ export function SecretCelebration({ content: c }: TemplateProps) {
           {/* 3. Announcement + countdown */}
           <section className="px-6 pb-10 pt-14 text-center lg:pt-20">
             <p className="text-xs uppercase tracking-[0.3em] text-[#e2bc76]">The secret is out</p>
-            <h2 className="mt-2 font-heading text-[clamp(2.4rem,11vw,5rem)] leading-none">{honoree}</h2>
+            <h2 className="mt-2 font-heading text-[clamp(2.4rem,11vw,5rem)] leading-none"><Unveil text={honoree} /></h2>
             <div className="mt-8"><Countdown date={c.eventDate} time={c.eventTime} tz={tz} /></div>
           </section>
 
@@ -108,18 +109,20 @@ export function SecretCelebration({ content: c }: TemplateProps) {
               <div className="mx-auto max-w-[1100px]">
                 <Reveal className="text-center">
                   <p className="hand text-3xl text-[#ffb8a0]">the whole gang</p>
-                  <h2 className="font-heading text-[clamp(1.8rem,4vw,3rem)]">Everyone is <em className="italic text-[#e2bc76]">in on it</em></h2>
+                  <h2 className="font-heading text-[clamp(1.8rem,4vw,3rem)]"><Unveil text="Everyone is" /> <em className="italic text-[#e2bc76]">in on it</em></h2>
                 </Reveal>
                 <div className="mt-8 grid gap-5 sm:grid-cols-2">
                   {crowd.map((p, i) => (
-                    <Reveal key={p.id} delay={i * 100}>
-                      <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || "the gang"}`} className="group relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/20" style={{ transform: reduced ? undefined : `rotate(${i % 2 ? 0.8 : -0.8}deg)` }}>
+                    <ScrollScene key={p.id} className={i % 2 ? "sm:mt-10" : ""}>
+                      <Depth depth={i % 2 ? -40 : 40}>
+                      <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || "the gang"}`} className="mask-up group relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/20" style={{ transform: reduced ? undefined : `rotate(${i % 2 ? 0.8 : -0.8}deg)` }}>
                         <SmartImg src={p.src!} alt="" slot={p} sizes="(min-width:1024px) 540px, 92vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
                         <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#2a2143]/90 to-transparent" />
                         <span className="hand absolute bottom-2 left-4 text-2xl">{p.caption}</span>
                         {isSample(p) && <SampleTag className="right-2 top-2" />}
                       </button>
-                    </Reveal>
+                      </Depth>
+                    </ScrollScene>
                   ))}
                 </div>
               </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Reveal } from "@/components/ui/Reveal";
 import { EnvelopeReveal } from "@/components/experience/EnvelopeReveal";
 import Image from "next/image";
+import { Depth, MaskReveal, ScrollScene, Unveil } from "@/components/scroll";
 import { formatLongDate, formatTime, formatWeekday, parseCeremonies } from "@/lib/format";
 import { AddToCalendar, Countdown, RsvpForm, accentVars, x, type TemplateProps } from "./shared";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from "./media";
@@ -55,28 +56,42 @@ export function RoyalVows({ content: c }: TemplateProps) {
 
       {opened && (
         <>
+          {/* 1b. Panoramic couple photograph: opens like a folded sheet as you scroll, and the picture settles in */}
+          {photos[2] ? (
+            <ScrollScene as="section" className="relative px-0 pb-4 pt-2 sm:px-8">
+              <div className="mx-auto max-w-[1400px]">
+                <MaskReveal shape="up" className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[21/9]">
+                  <Depth depth={50} className="absolute -inset-y-[10%] inset-x-0"><SmartImg src={photos[2].src!} alt={photos[2].caption || "The couple"} slot={photos[2]} sizes="(min-width:1400px) 1400px, 100vw" /></Depth>
+                  <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#fbf6ec]/90 to-transparent" />
+                  {isSample(photos[2]) && <SampleTag className="right-3 top-3" />}
+                </MaskReveal>
+                <p className="mt-3 text-center font-heading text-lg italic"><Unveil text={`${formatLongDate(c.eventDate)}`} /></p>
+              </div>
+            </ScrollScene>
+          ) : null}
+
           {/* 2. The invitation: portrait beside the words */}
           <section className="px-5 py-14 sm:px-8 lg:py-24">
             <div className={`mx-auto grid max-w-[1200px] items-center gap-10 lg:gap-16 ${photos[0] ? "lg:grid-cols-[5fr_6fr]" : ""}`}>
               {photos[0] && (
-                <Reveal>
-                  <button type="button" onClick={() => lb.open(0)} aria-label={`Open photo: ${photos[0].caption || "portrait"}`} className="group relative mx-auto block aspect-[4/5] w-full max-w-md border border-[#e2bc76] bg-white p-3 shadow-soft">
+                <ScrollScene className="mx-auto w-full max-w-md">
+                  <button type="button" onClick={() => lb.open(0)} aria-label={`Open photo: ${photos[0].caption || "portrait"}`} className="mask-up group relative block aspect-[4/5] w-full border border-[#e2bc76] bg-white p-3 shadow-soft" style={{ transform: "rotate(calc((1 - var(--r, 1)) * -3deg))" }}>
                     <span className="relative block h-full w-full overflow-hidden">
                       <SmartImg src={photos[0].src!} alt="" slot={photos[0]} sizes="(min-width:1024px) 440px, 90vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
                       {isSample(photos[0]) && <SampleTag className="left-2 top-2" />}
                     </span>
                   </button>
-                </Reveal>
+                </ScrollScene>
               )}
-              <Reveal delay={100} className="text-center">
+              <ScrollScene className="text-center">
                 <p className={`text-xs uppercase tracking-[0.35em] ${GOLD}`}>The invitation</p>
-                <p className="mx-auto mt-5 max-w-lg font-heading text-2xl italic leading-relaxed sm:text-3xl">{c.message}</p>
+                <p className="mx-auto mt-5 max-w-lg font-heading text-2xl italic leading-relaxed sm:text-3xl"><Unveil text={c.message} /></p>
                 <div className="mx-auto my-8 h-px w-20 bg-[#e2bc76]" />
                 <p className="font-heading text-3xl">{formatWeekday(c.eventDate)}</p>
                 <p className="font-heading text-xl text-[var(--accent)]">{formatLongDate(c.eventDate)}</p>
                 {c.eventTime && <p className="mt-1 text-sm uppercase tracking-[0.2em]">{formatTime(c.eventTime)}</p>}
                 <AddToCalendar className="btn btn-ghost mt-6 !min-h-11 !px-5 !py-2 text-sm" title={`${p1} & ${p2} wedding`} date={c.eventDate} time={c.eventTime} tz={tz} location={[c.location, x(c, "venueAddress")].filter(Boolean).join(", ")} description={c.message} />
-              </Reveal>
+              </ScrollScene>
             </div>
           </section>
 
@@ -127,20 +142,20 @@ export function RoyalVows({ content: c }: TemplateProps) {
           )}
 
           {/* 5. Our story: editorial collage (the first two photographs appear above, the rest here) */}
-          {photos.length > 2 && (
+          {photos.length > 3 && (
             <section className="px-5 py-14 sm:px-8 lg:py-24">
               <h2 className="text-center font-heading text-4xl">Our <em className="italic text-[var(--accent)]">story</em></h2>
               <div className="mx-auto mt-10 grid max-w-[1200px] gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {photos.slice(2).map((ph, k) => {
-                  const i = k + 2;
+                {photos.slice(3).map((ph, k) => {
+                  const i = k + 3;
                   return (
-                    <figure key={ph.id} className={k === 0 ? "sm:col-span-2 lg:col-span-2" : ""}>
-                      <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${ph.caption || "photograph"}`} className={`group relative block w-full overflow-hidden border-[5px] border-white shadow-soft outline outline-1 outline-[#e2bc76]/60 ${k === 0 ? "aspect-[16/9]" : "aspect-[4/5] sm:aspect-square lg:aspect-[4/5]"}`}>
+                    <ScrollScene as="figure" key={ph.id} className={k === 0 ? `sm:col-span-2 ${photos.length === 4 ? "lg:col-span-3" : "lg:col-span-2"}` : k % 2 ? "lg:mt-10" : ""}>
+                      <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${ph.caption || "photograph"}`} className={`mask-up group relative block w-full overflow-hidden border-[5px] border-white shadow-soft outline outline-1 outline-[#e2bc76]/60 ${k === 0 ? "aspect-[16/9]" : "aspect-[4/5] sm:aspect-square lg:aspect-[4/5]"}`}>
                         <SmartImg src={ph.src!} alt="" slot={ph} sizes="(min-width:1024px) 760px, 92vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
                         {isSample(ph) && <SampleTag className="right-2 top-2" />}
                       </button>
                       <figcaption className="mt-2 text-center font-heading text-sm italic">{ph.caption}</figcaption>
-                    </figure>
+                    </ScrollScene>
                   );
                 })}
               </div>

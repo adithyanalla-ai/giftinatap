@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { StoryRibbon } from "@/components/scroll";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
 const load = {
@@ -18,5 +19,10 @@ const load = {
  */
 export function TemplateRenderer({ templateId, content }: { templateId: TemplateId; content: GiftContent }) {
   const Comp = load[templateId];
-  return <Comp content={content} />;
+  return (
+    <>
+      <StoryRibbon />
+      <Comp content={content} />
+    </>
+  );
 }

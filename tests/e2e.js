@@ -205,6 +205,73 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   ok("studio: removing sample art leaves the slot empty", await p.getByText("Empty. This spot is hidden in the gift.").count() === 1);
   ok("studio: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
 
+  // ---- Scroll storytelling ----
+  // Animated homepage cards: hover plays one real-capture film at a time; pause/stop works; mobile has a visible Play action
+  p = await page(b, { viewport: { width: 1440, height: 900 } });
+  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await p.locator("#collection").scrollIntoViewIfNeeded(); await p.waitForTimeout(800);
+  const cards = p.locator("#collection article");
+  await cards.nth(0).hover(); await p.waitForTimeout(600);
+  ok("cards: hover plays a preview", await p.locator('img[src*="-film.webp"]').count() === 1);
+  await cards.nth(1).hover(); await p.waitForTimeout(600);
+  ok("cards: only one preview plays at a time", await p.locator('img[src*="-film.webp"]').count() === 1);
+  await p.getByRole("button", { name: /Stop of/ }).first().click({ force: true }); await p.waitForTimeout(300);
+  ok("cards: stop ends the preview", await p.locator('img[src*="-film.webp"]').count() === 0);
+  ok("cards: no console errors (desktop)", p.errs.length === 0, JSON.stringify(p.errs));
+  p = await page(b, { viewport: { width: 390, height: 844 }, hasTouch: true });
+  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await p.locator("#collection").scrollIntoViewIfNeeded(); await p.waitForTimeout(800);
+  const playBtn = p.getByRole("button", { name: /Play preview/ }).first();
+  ok("cards: mobile shows a Play preview action", await playBtn.count() === 1);
+  await playBtn.scrollIntoViewIfNeeded(); await playBtn.tap({ force: true }); await p.waitForTimeout(500);
+  ok("cards: mobile Play starts the preview", await p.locator('img[src*="-film.webp"]').count() === 1);
+  await p.getByRole("button", { name: /Stop of/ }).first().click({ force: true }); await p.waitForTimeout(300);
+  ok("cards: mobile Stop ends it", await p.locator('img[src*="-film.webp"]').count() === 0);
+
+  // Scroll engine measures the iframe's own viewport (Quick Preview), not the parent page
+  p = await page(b, { viewport: { width: 1440, height: 900 } });
+  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await p.locator("#collection").scrollIntoViewIfNeeded();
+  await p.locator('button:has-text("Quick Preview")').nth(2).click(); await p.waitForTimeout(2000);
+  const fr = p.frames().find((f) => f.url().includes("/preview/"));
+  ok("quick preview: embedded sample loaded", !!fr);
+  if (fr) {
+    await fr.evaluate(() => [...document.querySelectorAll("button")].find((x) => /skip the envelope|tap to open|tap to enter|break the seal|begin|open the scrapbook/i.test((x.getAttribute("aria-label") || "") + x.textContent))?.click());
+    await p.waitForTimeout(3800);
+    const before = await fr.evaluate(() => [...document.querySelectorAll("*")].filter((e) => e.style && e.style.getPropertyValue("--r")).length);
+    await fr.evaluate(() => window.scrollTo(0, 1400)); await p.waitForTimeout(500);
+    const winY = await fr.evaluate(() => window.scrollY);
+    ok("quick preview: iframe scrolls in its own context", winY > 0 && (await p.evaluate(() => window.scrollY)) < 3000, `${winY}`);
+    ok("quick preview: scroll variables set inside the iframe", before >= 0 && await fr.evaluate(() => [...document.querySelectorAll("*")].some((e) => e.style && e.style.getPropertyValue("--r") !== "")));
+  }
+
+  // Reduced motion: scroll effects fall back to the finished state (text fully visible)
+  p = await page(b, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await p.goto(`${BASE}/preview/sacred-beginnings?embed=1`, { waitUntil: "networkidle" });
+  await p.locator('button[aria-label^="Tap to enter"]').click(); await p.waitForTimeout(1500);
+  await p.getByText("Join us for every").first().scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+  ok("reduced motion: unveil text fully visible", (await p.locator(".unveil-word").first().evaluate((el) => getComputedStyle(el).opacity)) === "1");
+  ok("reduced motion: no scroll variables written", await p.evaluate(() => ![...document.querySelectorAll("*")].some((e) => e.style && e.style.getPropertyValue("--r") !== "")));
+
+  // Scroll reveal is reversible and never hides content permanently: below-the-fold ceremony art becomes visible when reached
+  p = await page(b, { viewport: { width: 390, height: 844 } });
+  await p.goto(`${BASE}/preview/sacred-beginnings?embed=1`, { waitUntil: "networkidle" });
+  await p.locator('button[aria-label^="Tap to enter"]').click(); await p.waitForTimeout(3600);
+  await p.evaluate(() => window.scrollTo(0, 99999)); await p.waitForTimeout(400); // fast fling to the bottom
+  ok("fast scroll: RSVP reachable", await p.getByText("Will you join us?").isVisible());
+  await p.getByText("Join us for every").first().scrollIntoViewIfNeeded(); await p.waitForTimeout(600);
+  const art = p.locator('img[alt^="Illustrative"]').first();
+  ok("scroll reveal: ceremony art visible after scrolling to it", await art.evaluate((el) => { const r = el.getBoundingClientRect(); return r.width > 100 && r.height > 60; }));
+
+  // Little Memories (desktop): scrolling turns pages, buttons still work
+  p = await page(b, { viewport: { width: 1440, height: 900 } });
+  await p.goto(`${BASE}/preview/little-memories?embed=1`, { waitUntil: "networkidle" });
+  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.evaluate(() => window.scrollBy(0, 700)); await p.waitForTimeout(900);
+  ok("memories: scrolling advances the page", !(await visible(p, "Page 1 of 4")));
+  await p.click('button:has-text("Previous")'); await p.waitForTimeout(900);
+  ok("memories: buttons still work during scroll sync", await visible(p, "Page 1 of 4") || await visible(p, "Page 2 of 4"));
+
   await b.close();
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");
   process.exit(fails ? 1 : 0);

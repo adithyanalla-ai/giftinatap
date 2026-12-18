@@ -9,6 +9,7 @@ import { useScene } from "@/components/experience/useScene";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { ceremonyKind, formatLongDate, formatTime, parseCeremonies, type CeremonyKind } from "@/lib/format";
 import { AddToCalendar, Countdown, RsvpForm, x, type TemplateProps } from "./shared";
+import { Depth, MaskReveal, ScrollScene, Unveil } from "@/components/scroll";
 import { Lightbox, SampleTag, SmartImg, isSample, photoById, useLightbox, usePhotos } from "./media";
 
 const ART: Record<CeremonyKind, { src: string; alt: string }> = {
@@ -18,9 +19,18 @@ const ART: Record<CeremonyKind, { src: string; alt: string }> = {
   muhurtham: { src: "/assets/v25/ceremony-muhurtham.webp", alt: "Illustrative sacred mandap decorated with flowers" },
   feast: { src: "/assets/v25/ceremony-feast.webp", alt: "Illustrative wedding feast tables under chandeliers" },
 };
+// Each ceremony colours the scene it appears in; unknown ceremonies keep the maroon house style.
+const ATMOS: Record<CeremonyKind | "neutral", { glow: string; edge: string }> = {
+  haldi: { glow: "rgba(236,170,40,0.55)", edge: "#8a5a00" },
+  mehendi: { glow: "rgba(130,160,110,0.5)", edge: "#2f4a2c" },
+  sangeet: { glow: "rgba(150,90,170,0.55)", edge: "#3a1840" },
+  muhurtham: { glow: "rgba(246,226,170,0.45)", edge: "#7a5a22" },
+  feast: { glow: "rgba(230,130,70,0.5)", edge: "#6a2a12" },
+  neutral: { glow: "rgba(226,188,118,0.3)", edge: "#4a1226" },
+};
 const MAROON = { backgroundImage: "url(/assets/v25/bg-maroon.webp)", backgroundSize: "cover", backgroundPosition: "center" } as const;
-const Floral = ({ className = "" }: { className?: string }) => (
-  <Image src="/assets/v25/floral-corner.webp" alt="" width={1254} height={1254} sizes="(min-width:1024px) 320px, 180px" aria-hidden className={`pointer-events-none absolute select-none ${className}`} />
+const Floral = ({ className = "", flat = false }: { className?: string; flat?: boolean }) => (
+  <Image src="/assets/v25/floral-corner.webp" alt="" width={1254} height={1254} sizes="(min-width:1024px) 320px, 180px" aria-hidden className={`pointer-events-none select-none ${flat ? "" : "absolute"} ${className}`} />
 );
 const Kicker = ({ children }: { children: React.ReactNode }) => <p className="text-xs uppercase tracking-[0.3em] text-[#e2bc76]">{children}</p>;
 const Border = () => (
@@ -61,20 +71,22 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
       {opened && (
         <>
           {/* 2. Couple introduction: editorial portrait + wide cinematic photograph */}
-          <section className="relative overflow-hidden px-5 py-14 sm:px-8 lg:py-24" style={MAROON}>
-            <Floral className="-left-10 -top-10 w-44 opacity-90 lg:-left-6 lg:-top-6 lg:w-72" />
+          <ScrollScene as="section" className="relative overflow-hidden px-5 py-14 sm:px-8 lg:py-24" style={MAROON}>
+            {/* the royal entrance melts into the maroon hall */}
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#c98d78]/35 to-transparent" />
+            <Depth depth={-70} className="pointer-events-none absolute -left-10 -top-10 w-44 opacity-90 lg:-left-6 lg:-top-6 lg:w-72"><Floral flat className="w-full" /></Depth>
             <div className={`relative mx-auto grid max-w-[1280px] items-center gap-10 lg:gap-16 ${photos[0] ? "lg:grid-cols-[5fr_6fr]" : ""}`}>
               {photos[0] && (
-                <Reveal className="relative mx-auto w-full max-w-md lg:max-w-none">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-t-[50%] rounded-b-2xl border border-[#e2bc76]/60 shadow-object">
+                <ScrollScene className="relative mx-auto w-full max-w-md lg:max-w-none">
+                  <div className="mask-up relative aspect-[4/5] overflow-hidden rounded-t-[50%] rounded-b-2xl border border-[#e2bc76]/60 shadow-object">
                     <div className="parallax-y absolute -inset-[6%] [--px:14px]"><SmartImg src={photos[0].src!} alt={photos[0].caption || "The couple"} slot={photos[0]} sizes="(min-width:1024px) 40vw, 90vw" /></div>
                     {isSample(photos[0]) && <SampleTag className="bottom-3 left-3" />}
                   </div>
-                </Reveal>
+                </ScrollScene>
               )}
               <Reveal delay={120} className="text-center lg:text-left">
                 <Kicker>Together with their families</Kicker>
-                <h2 className="mt-4 font-heading text-[clamp(2.6rem,6vw,5rem)] font-light leading-[0.98]">{p1} <span className="text-[0.5em] italic text-[#e2bc76]">and</span> {p2}</h2>
+                <h2 className="mt-4 font-heading text-[clamp(2.6rem,6vw,5rem)] font-light leading-[0.98]"><Unveil text={p1} /> <span className="text-[0.5em] italic text-[#e2bc76]">and</span> <Unveil text={p2} /></h2>
                 {c.message && <p className="mx-auto mt-6 max-w-xl font-heading text-xl italic leading-relaxed text-[#fdf3e3]/90 lg:mx-0">{c.message}</p>}
                 <div className="mt-8 grid gap-6 sm:grid-cols-2">
                   {[[x(c, "family1"), "The bride", p1], [x(c, "family2"), "The groom", p2]].filter(([f]) => f).map(([f, role, nm]) => (
@@ -85,16 +97,16 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
               </Reveal>
             </div>
             {photos[1] && (
-              <Reveal className="relative mx-auto mt-12 max-w-[1280px] lg:mt-20">
-                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-[#e2bc76]/40 sm:aspect-[21/9]">
+              <ScrollScene className="relative mx-auto mt-12 max-w-[1280px] lg:mt-20">
+                <div className="mask-wipe relative aspect-[16/10] overflow-hidden rounded-2xl border border-[#e2bc76]/40 sm:aspect-[21/9]">
                   <div className="parallax-y absolute -inset-y-[8%] inset-x-0 [--px:20px]"><SmartImg src={photos[1].src!} alt={photos[1].caption || "Pre-wedding portrait"} slot={photos[1]} sizes="(min-width:1280px) 1280px, 100vw" /></div>
                   <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#25070f]/85 to-transparent" />
                   <p className="absolute bottom-3 left-4 font-heading text-lg italic sm:text-xl">{photos[1].caption}</p>
                   {isSample(photos[1]) && <SampleTag className="right-3 top-3" />}
                 </div>
-              </Reveal>
+              </ScrollScene>
             )}
-          </section>
+          </ScrollScene>
 
           {/* 3. Diya + the invitation details and countdown */}
           <section className="overflow-hidden px-5 py-14 sm:px-8 lg:py-20" style={{ background: "radial-gradient(70% 80% at 30% 40%, #6a1c37 0%, #3b0f20 75%)" }}>
@@ -124,15 +136,18 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
                     const art = kind ? ART[kind] : undefined;
                     const open = openCer === i;
                     const hasMore = !!(cer.detail || c.location);
+                    const atm = ATMOS[kind ?? "neutral"];
                     return (
-                      <li key={`${cer.what}-${i}`}>
-                        <Reveal className={`grid overflow-hidden rounded-2xl border border-[#e2bc76]/40 bg-[#25070f]/70 lg:grid-cols-2 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
+                      <ScrollScene as="li" key={`${cer.what}-${i}`} className="relative">
+                        {/* the room takes on this ceremony's colour as it arrives */}
+                        <div aria-hidden className="pointer-events-none absolute -inset-x-5 -inset-y-6 -z-0 rounded-[2rem] sm:-inset-x-8" style={{ background: `radial-gradient(70% 90% at ${i % 2 ? "70%" : "30%"} 50%, ${atm.glow}, transparent 75%)`, opacity: "calc(var(--r, 1))" }} />
+                        <div className={`relative grid overflow-hidden rounded-2xl border border-[#e2bc76]/40 lg:grid-cols-2 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`} style={{ background: `linear-gradient(135deg, ${atm.edge}f2, #25070ff2)` }}>
                           <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:min-h-[320px]">
                             {art ? (
-                              <>
+                              <MaskReveal shape={i % 2 ? "up" : "wipe"} className="absolute inset-0">
                                 <div className="parallax-y absolute -inset-[6%] [--px:12px]"><SmartImg src={art.src} alt={art.alt} sizes="(min-width:1024px) 640px, 100vw" /></div>
                                 <SampleTag className="left-3 top-3" />
-                              </>
+                              </MaskReveal>
                             ) : (
                               <div className="absolute inset-0 overflow-hidden" style={{ background: "radial-gradient(80% 80% at 50% 40%, #7a2542, #3b0f20)" }}>
                                 <Floral className="-bottom-12 -right-12 w-56 opacity-80" />
@@ -141,8 +156,8 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
                             )}
                           </div>
                           <div className="flex flex-col justify-center p-6 sm:p-10">
-                            <Kicker>{String(i + 1).padStart(2, "0")}{cer.when ? ` · ${cer.when}` : ""}</Kicker>
-                            <h3 className="mt-2 font-heading text-3xl sm:text-4xl">{cer.what}</h3>
+                            <p className="font-heading text-2xl text-[#e2bc76] sm:text-3xl">{cer.when || String(i + 1).padStart(2, "0")}</p>
+                            <h3 className="mt-2 font-heading text-3xl sm:text-4xl"><Unveil text={cer.what} /></h3>
                             {hasMore && (
                               <>
                                 <button type="button" onClick={() => setOpenCer(open ? null : i)} aria-expanded={open} aria-controls={`cer-${i}`} className="mt-5 min-h-11 self-start rounded-full border border-[#e2bc76]/60 px-5 text-sm text-[#e2bc76] hover:bg-[#e2bc76]/10">{open ? "Hide details" : "Details"}</button>
@@ -157,8 +172,8 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
                               </>
                             )}
                           </div>
-                        </Reveal>
-                      </li>
+                        </div>
+                      </ScrollScene>
                     );
                   })}
                 </ol>

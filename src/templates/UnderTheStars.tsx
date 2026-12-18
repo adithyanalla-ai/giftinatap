@@ -8,6 +8,7 @@ import { parseDate } from "@/lib/format";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { useScene } from "@/components/experience/useScene";
 import { Confetti, x, type TemplateProps } from "./shared";
+import { ScrollScene, Unveil } from "@/components/scroll";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from "./media";
 
 type L = "idle" | "lit" | "released";
@@ -50,6 +51,12 @@ export function UnderTheStars({ content: c }: TemplateProps) {
 
       {/* Persistent night environment: one continuous artwork behind every section, no rectangular edges */}
       <div aria-hidden className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-[100svh] w-full overflow-hidden">
+        {/* distant glow of drifting lanterns: stays in the sky even after every lantern has been released */}
+        {[[12, 20, 22], [78, 12, 16], [62, 44, 12], [30, 62, 14], [90, 58, 10]].map(([l, t, w], i) => (
+          <span key={i} className="float absolute z-[1] block opacity-60" style={{ left: `${l}%`, top: `${t}%`, width: `${w}vmin`, maxWidth: 120, ["--amp" as string]: "10px", ["--dur" as string]: `${12 + i * 2}s`, ["--delay" as string]: `${-i * 3}s` }}>
+            <Art asset="lantern" alt="" sizes="120px" className="h-auto w-full" style={{ filter: "brightness(.85) drop-shadow(0 0 18px rgba(255,200,120,.7))" }} />
+          </span>
+        ))}
         <Image src="/assets/v25/panorama-romantic.webp" alt="" fill priority sizes="100vw" className="object-cover [object-position:80%_50%] sm:[object-position:60%_50%] lg:[object-position:50%_50%]" style={{ opacity: 0.9, transform: `scale(${started ? 1.06 : 1})`, transition: reduced ? undefined : "transform 3.2s cubic-bezier(.22,.8,.28,1)" }} />
         <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(36,29,53,0.35), rgba(36,29,53,0.75))", opacity: started ? 1 : 0.35, transition: reduced ? undefined : "opacity 1.6s ease" }} />
         <div className="absolute inset-0" style={{ background: "radial-gradient(60% 50% at 50% 70%, rgba(255,196,120,0.4), transparent 70%)", opacity: Math.min(1, litCount * 0.4), transition: reduced ? undefined : "opacity 1.4s ease" }} />
@@ -135,10 +142,10 @@ export function UnderTheStars({ content: c }: TemplateProps) {
                   <ol className="mt-12 space-y-14 lg:space-y-24">
                     {photos.map((p, i) => (
                       <li key={p.id}>
-                        <Reveal className={`grid items-center gap-6 lg:grid-cols-2 lg:gap-14 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
+                        <ScrollScene className={`grid items-center gap-6 lg:grid-cols-2 lg:gap-14 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
                           <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || `moment ${i + 1}`}`} className="group relative mx-auto block w-full max-w-md" style={{ transform: reduced ? undefined : `rotate(${i % 2 ? 1.4 : -1.4}deg)` }}>
                             <span className="block rounded-[0.35rem] bg-[#fff6e8] p-3 pb-12 shadow-object">
-                              <span className={`relative block overflow-hidden rounded-sm ${p.id === "p4" ? "aspect-[4/3]" : "aspect-[4/5]"}`}>
+                              <span className={`mask-up relative block overflow-hidden rounded-sm ${p.id === "p4" ? "aspect-[4/3]" : "aspect-[4/5]"}`}>
                                 <SmartImg src={p.src!} alt="" slot={p} sizes="(min-width:1024px) 440px, 90vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
                                 {isSample(p) && <SampleTag className="left-2 top-2" />}
                               </span>
@@ -147,10 +154,10 @@ export function UnderTheStars({ content: c }: TemplateProps) {
                           </button>
                           <div className="text-center lg:text-left">
                             <p className="font-heading text-5xl text-[#e2bc76]/80">{String(i + 1).padStart(2, "0")}</p>
-                            <p className="mt-2 font-heading text-2xl italic sm:text-3xl">{p.caption}</p>
+                            <p className="mt-2 font-heading text-2xl italic sm:text-3xl"><Unveil text={p.caption || ""} /></p>
                             {memories[i] && <p className="mx-auto mt-3 max-w-sm text-ivory/80 lg:mx-0">{memories[i]}</p>}
                           </div>
-                        </Reveal>
+                        </ScrollScene>
                       </li>
                     ))}
                   </ol>

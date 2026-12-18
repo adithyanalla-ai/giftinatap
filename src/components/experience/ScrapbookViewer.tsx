@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from "@/components/ui/hooks";
  * that turn over the spine one at a time. Prev/Next buttons, keyboard arrows and swipe all work,
  * and page order is derived from a single index so it can never get out of sync.
  */
-export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeClass = "max-w-[460px]" }: { pages: React.ReactNode[]; title: string; subtitle?: string; className?: string; sizeClass?: string }) {
+export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeClass = "max-w-[460px]", syncPage = null }: { pages: React.ReactNode[]; title: string; subtitle?: string; className?: string; sizeClass?: string; syncPage?: number | null }) {
   const reduced = usePrefersReducedMotion();
   const [opened, setOpened] = useState(false);
   const [i, setI] = useState(0); // current page index
@@ -29,6 +29,11 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
     el.addEventListener("keydown", key);
     return () => el.removeEventListener("keydown", key);
   }, [opened, go]);
+
+  // Optional scroll-linked page (desktop story track). Only fires when the scroll-derived page changes, so manual buttons and swipes still work.
+  useEffect(() => {
+    if (opened && syncPage !== null) setI(Math.max(0, Math.min(n - 1, syncPage)));
+  }, [syncPage, opened, n]);
 
   const dur = reduced ? "0.01s" : "1.05s";
   const ease = "cubic-bezier(0.45, 0.05, 0.2, 1)";

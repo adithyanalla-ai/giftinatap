@@ -13,6 +13,7 @@ import { useScene } from "@/components/experience/useScene";
 import { formatLongDate } from "@/lib/format";
 import { BALLOON_SPRITES } from "@/lib/assets";
 import { Confetti, accentVars, x, type TemplateProps } from "./shared";
+import { Depth, ScrollScene, Unveil } from "@/components/scroll";
 import { Lightbox, useLightbox, usePhotos } from "./media";
 
 export function BirthdayWonderland({ content: c }: TemplateProps) {
@@ -49,12 +50,14 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
       <Confetti burst={burst} />
 
       {/* 1. Sealed gift opening: the room transforms into the celebration */}
-      <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center" style={{ background: "radial-gradient(70% 55% at 50% 30%, #fff 0%, #f6d9e3 60%, #dcd3f5 120%)" }}>
+      <ScrollScene as="section" className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center" style={{ background: "radial-gradient(70% 55% at 50% 30%, #fff 0%, #f6d9e3 60%, #dcd3f5 120%)" }}>
         <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(80% 60% at 50% 62%, #ffe3c2 0%, #ffc9b0 38%, #f2b7d0 80%)", opacity: open ? 1 : 0, transition: `opacity ${reduced ? 0 : 1600}ms ease` }} />
         <div aria-hidden className="absolute left-1/2 top-[58%] h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,240,200,0.95), rgba(255,220,160,0) 70%)", opacity: open ? 1 : 0, transform: `translate(-50%,-50%) scale(${open ? 1.25 : 0.4})`, transition: `opacity ${reduced ? 0 : 1200}ms ease, transform ${reduced ? 0 : 1800}ms cubic-bezier(.2,.8,.2,1)` }} />
         {BALLOON_SPRITES.slice(0, 5).map((src, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={src} src={src} alt="" aria-hidden className="float absolute w-[14%] max-w-[90px]" style={{ left: `${[6, 78, 20, 66, 88][i]}%`, top: `${[10, 8, 62, 70, 40][i]}%`, ["--delay" as string]: `${-i}s`, ["--amp" as string]: "14px", opacity: open ? 1 : 0.85, transform: open ? "translateY(-4vh)" : undefined, transition: "opacity 1s" }} />
+          <Depth key={src} depth={[-120, -60, 90, 140, -30][i]} className="absolute w-[14%] max-w-[90px]" style={{ left: `${[6, 78, 20, 66, 88][i]}%`, top: `${[10, 8, 62, 70, 40][i]}%` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt="" aria-hidden className="float w-full" style={{ ["--delay" as string]: `${-i}s`, ["--amp" as string]: "14px", opacity: open ? 1 : 0.85, transition: "opacity 1s" }} />
+          </Depth>
         ))}
         <p className="hand relative text-3xl text-[var(--accent)]">for {name}</p>
         <h1 className="relative mt-2 text-[clamp(2.8rem,12vw,6rem)] font-medium leading-none" style={{ opacity: open ? 1 : 0, transform: open ? "none" : "translateY(16px)", transition: `opacity ${reduced ? 0 : 800}ms ease ${open && !reduced ? 1100 : 0}ms, transform ${reduced ? 0 : 800}ms cubic-bezier(.22,.8,.28,1) ${open && !reduced ? 1100 : 0}ms` }} aria-hidden={!open}>
@@ -70,25 +73,32 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
         </button>
         <p className="relative mt-4 text-sm font-medium text-plum">{open ? "Scroll down, there is more" : "Tap the gift to open it"}</p>
         {!open && <button type="button" onClick={scene.skip} className="relative mt-2 text-xs text-charcoal/60 underline underline-offset-4">Skip the unwrapping</button>}
-      </section>
+      </ScrollScene>
 
       {open && (
         <>
           {/* 2. Cinematic message */}
-          <section className="px-6 py-14 text-center sm:py-20">
+          <ScrollScene as="section" className="px-6 py-14 text-center sm:py-20">
             <Reveal>
               <Sprite name="el-heart-pink" sizes="64px" className="mx-auto h-auto w-12" />
-              <p className="mx-auto mt-6 max-w-xl font-heading text-2xl leading-relaxed sm:text-3xl">{c.message}</p>
+              <p className="mx-auto mt-6 max-w-xl font-heading text-2xl leading-relaxed sm:text-3xl"><Unveil text={c.message} /></p>
               <p className="hand mt-6 text-3xl text-[var(--accent)]">with love, {c.senderName || "someone who adores you"}</p>
               {c.eventDate && <p className="mt-4 text-sm text-charcoal/60">{formatLongDate(c.eventDate)}</p>}
             </Reveal>
-          </section>
+          </ScrollScene>
 
           {/* 3. Cake + candles */}
-          <section className="relative overflow-hidden px-6 py-16 text-center">
+          <ScrollScene as="section" className="relative overflow-hidden px-6 py-16 text-center">
+            {/* foreground balloons drift past the cake at a different speed */}
+            {[[2, 20, -160, 0], [88, 55, -90, 2]].map(([l, t, d, k]) => (
+              <Depth key={l} depth={d} className="pointer-events-none absolute w-[16%] max-w-[110px] opacity-90" style={{ left: `${l}%`, top: `${t}%` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={BALLOON_SPRITES[(k as number) % BALLOON_SPRITES.length]} alt="" aria-hidden className="float w-full" style={{ ["--amp" as string]: "10px" }} />
+              </Depth>
+            ))}
             <h2 className={`text-3xl font-medium transition-colors duration-1000 sm:text-4xl ${dim ? "text-ivory" : ""}`}>Make a <em className="italic text-[var(--accent)]">wish</em></h2>
-            <div className="mt-8"><CandleWish dark={dim} onChange={(p) => { setDim(p === "out"); if (p === "out") setBurst((b) => b + 1); }} message={`Wish made, ${name}. May it come true.`} /></div>
-          </section>
+            <div className="mt-8"><div style={{ transform: "scale(calc(0.9 + 0.1 * var(--r, 1)))" }}><CandleWish dark={dim} onChange={(p) => { setDim(p === "out"); if (p === "out") setBurst((b) => b + 1); }} message={`Wish made, ${name}. May it come true.`} /></div></div>
+          </ScrollScene>
 
           {/* 4. Balloon wishes */}
           <section key={run} className="px-6 py-16 text-center">
@@ -135,12 +145,14 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
                 </Reveal>
                 <ol className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
                   {photos.map((p, i) => (
-                    <li key={p.id} className={i % 2 ? "lg:mt-14" : ""}>
-                      <Reveal delay={i * 90}>
-                        <p className="hand mb-1 text-center text-xl text-plum/70">chapter {i + 1}</p>
-                        <PolaroidFrame photo={p} rotate={[-2.5, 2, 1.5, -2][i % 4]} note={p.caption ? `Remember: ${p.caption}` : undefined} onExpand={() => lb.open(i)} />
-                      </Reveal>
-                    </li>
+                    <ScrollScene as="li" key={p.id} className={i % 2 ? "lg:mt-14" : ""}>
+                      <Depth depth={[30, -40, 50, -30][i % 4]}>
+                        <div style={{ transform: "translateY(calc((1 - var(--r, 1)) * 70px)) rotate(calc((1 - var(--r, 1)) * 5deg))", opacity: "calc(0.25 + 0.75 * var(--r, 1))" }}>
+                          <p className="hand mb-1 text-center text-xl text-plum/70">chapter {i + 1}</p>
+                          <PolaroidFrame photo={p} rotate={[-2.5, 2, 1.5, -2][i % 4]} note={p.caption ? `Remember: ${p.caption}` : undefined} onExpand={() => lb.open(i)} />
+                        </div>
+                      </Depth>
+                    </ScrollScene>
                   ))}
                 </ol>
               </div>
