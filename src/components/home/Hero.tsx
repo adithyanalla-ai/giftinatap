@@ -12,7 +12,7 @@ export function Hero() {
             "radial-gradient(60% 60% at 82% 38%, rgba(246,217,227,0.75), transparent 70%), radial-gradient(45% 50% at 8% 8%, rgba(220,211,245,0.55), transparent 70%), radial-gradient(40% 40% at 50% 100%, rgba(255,184,160,0.22), transparent 70%)",
         }}
       />
-      <div className="relative mx-auto grid max-w-7xl gap-x-10 gap-y-7 px-5 pb-6 pt-9 sm:px-8 lg:grid-cols-[1.02fr_1fr] lg:items-center lg:pb-24 lg:pt-12">
+      <div className="relative mx-auto grid max-w-7xl gap-x-10 gap-y-7 px-5 pb-6 pt-9 sm:px-8 lg:grid-cols-[1.02fr_1fr] lg:items-center lg:pb-14 lg:pt-12">
         <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
           <p className="mb-5 inline-flex items-center gap-2 text-[0.78rem] font-medium uppercase tracking-[0.22em] text-plum/80">
             <span className="h-px w-8 bg-gold" />

@@ -46,6 +46,8 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   const [tab, setTab] = useState<Tab>("edit");
   const [device, setDevice] = useState<Device>("mobile");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [replayKey, setReplayKey] = useState(0);
+  const [review, setReview] = useState(false);
   const urls = useRef<string[]>([]);
   const iframe = useRef<HTMLIFrameElement>(null);
   const frameReady = useRef(false);
@@ -71,6 +73,13 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
       live = false;
     };
   }, [meta.id]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [dirty]);
 
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
@@ -207,9 +216,14 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                 <div key={f.key}>
                   <label htmlFor={id} className="mb-1 flex justify-between text-sm font-medium text-midnight">
                     <span>{f.label}{f.required && <span className="text-plum"> *</span>}</span>
-                    {f.max && f.kind !== "date" && <span className="font-normal text-charcoal/50">{val.length}/{f.max}</span>}
+                    {f.max && f.kind !== "date" && f.kind !== "select" && <span className="font-normal text-charcoal/50">{val.length}/{f.max}</span>}
                   </label>
-                  {f.kind === "textarea" ? (
+                  {f.kind === "select" ? (
+                    <select id={id} value={val} onChange={(e) => onField(f, e.target.value)} className={input}>
+                      <option value="">Viewer&apos;s own timezone</option>
+                      {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  ) : f.kind === "textarea" ? (
                     <textarea id={id} rows={f.key === "message" ? 5 : 4} value={val} maxLength={f.max ? f.max + 50 : undefined} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />
                   ) : (
                     <input id={id} type={f.kind === "url" ? "url" : f.kind} value={val} placeholder={f.placeholder} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />
@@ -298,8 +312,8 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
               )}
             </div>
             <div className="rounded-2xl border border-gold/50 bg-gold/10 p-4">
-              <button type="button" disabled={!publishing.isConfigured()} className="btn btn-gold w-full disabled:cursor-not-allowed disabled:opacity-60">Publish and share</button>
-              <p className="mt-2 text-xs text-charcoal/70">Publishing, payment and share links are not enabled yet, so nothing can be published from here. Your draft stays on this device.</p>
+              <button type="button" onClick={() => { save(); setReview(true); }} className="btn btn-gold w-full">Review and publish</button>
+              <p className="mt-2 text-xs text-charcoal/70">Review your gift before publishing. Publishing is not enabled yet, so nothing is uploaded and no link is created. Your draft stays on this device.</p>
             </div>
           </div>
         </section>
@@ -307,19 +321,45 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
         <section aria-label="Live preview" className={`${tab === "preview" ? "flex" : "hidden"} min-w-0 flex-col overflow-hidden bg-lavender/25 lg:flex lg:max-h-[calc(100vh-4rem)]`}>
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <p className="text-sm font-medium text-midnight">Live preview</p>
+            <div className="flex items-center gap-2">
+            <button type="button" onClick={() => { frameReady.current = false; setReplayKey((k) => k + 1); }} className="min-h-10 rounded-full border border-plum/20 bg-white px-4 text-sm text-plum">Replay</button>
             <div className="flex rounded-full border border-plum/20 bg-white p-0.5" role="group" aria-label="Preview size">
               {(["mobile", "desktop"] as const).map((d) => (
                 <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`min-h-10 rounded-full px-4 text-sm capitalize ${device === d ? "bg-plum text-ivory" : "text-plum"}`}>{d}</button>
               ))}
             </div>
+            </div>
           </div>
           <div ref={wrap} className="flex min-h-[70vh] flex-1 items-start justify-center overflow-hidden px-3 pb-6 lg:min-h-0">
             <div style={{ width: fw * scale, height: fh * scale }} className={`shrink-0 overflow-hidden bg-white shadow-object ${device === "mobile" ? "rounded-[2.2rem] border-[8px] border-midnight" : "rounded-xl border border-plum/20"}`}>
-              <iframe ref={iframe} title={`Live preview of ${meta.name}`} src={`/preview/${meta.slug}?embed=1`} style={{ width: fw, height: fh, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }} />
+              <iframe key={replayKey} ref={iframe} title={`Live preview of ${meta.name}`} src={`/preview/${meta.slug}?embed=1`} style={{ width: fw, height: fh, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }} />
             </div>
           </div>
         </section>
       </div>
+      {review && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-midnight/60 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="rev-t" onKeyDown={(e) => e.key === "Escape" && setReview(false)}>
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-ivory p-6 shadow-object">
+            <h2 id="rev-t" className="text-2xl font-medium text-midnight">Review before publishing</h2>
+            <ul className="mt-4 space-y-2 text-sm">
+              {meta.fields.filter((f) => f.required).map((f) => {
+                const ok = !!readField(content, f.key).trim();
+                return <li key={f.key} className="flex items-start gap-2"><span aria-hidden>{ok ? "✓" : "•"}</span><span className={ok ? "text-charcoal" : "text-red-700"}>{f.label}: {ok ? "ready" : "missing"}</span></li>;
+              })}
+              <li className="flex items-start gap-2"><span aria-hidden>{content.photos.filter((p) => p.src).length ? "✓" : "•"}</span><span>{content.photos.filter((p) => p.src).length} of {meta.photoSlots} photos added</span></li>
+            </ul>
+            {missing > 0 && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{missing} field{missing > 1 ? "s" : ""} need attention before this can be published.</p>}
+            <p role="status" className="mt-4 rounded-xl bg-lavender/40 px-4 py-3 text-sm">
+              {publishing.isConfigured() ? "Ready to publish." : "Publishing is not available yet, so no link can be created. Your draft is saved on this device and nothing has been uploaded."}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={`/preview/${meta.slug}?draft=1`} className="btn btn-ghost">Full-screen preview</Link>
+              <button type="button" disabled={!publishing.isConfigured() || missing > 0} className="btn btn-gold disabled:cursor-not-allowed disabled:opacity-50">Publish</button>
+              <button type="button" autoFocus onClick={() => setReview(false)} className="min-h-12 px-3 text-sm text-plum underline">Back to editing</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

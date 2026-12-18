@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sprite } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
+import { Burst } from "@/components/experience/Burst";
+import { CandleWish } from "@/components/experience/CandleWish";
 import { useInView, usePrefersReducedMotion } from "@/components/ui/hooks";
 
 const WISHES = [
@@ -14,8 +16,6 @@ const WISHES = [
   "May your wishes arrive early and stay late.",
   "Laughter, loud and often.",
   "Another year of becoming even more you.",
-  "May the people you love be close all year.",
-  "Today, you are the whole celebration.",
 ];
 
 interface Balloon {
@@ -26,51 +26,69 @@ interface Balloon {
   delay: string;
 }
 
+// Placed around the cake, never over it.
 const BALLOONS: Balloon[] = [
-  { sprite: "balloon-pink", left: 3, top: 20, size: 11, delay: "0s" },
-  { sprite: "balloon-lavender", left: 17, top: 3, size: 10, delay: "-2s" },
-  { sprite: "balloon-peach", left: 80, top: 30, size: 10, delay: "-4s" },
-  { sprite: "balloon-lavender-heart", left: 91, top: 8, size: 10, delay: "-1s" },
-  { sprite: "balloon-ivory", left: 5, top: 55, size: 9, delay: "-3s" },
-  { sprite: "balloon-pink-heart", left: 66, top: 4, size: 10, delay: "-5s" },
+  { sprite: "balloon-pink", left: 1, top: 14, size: 15, delay: "0s" },
+  { sprite: "balloon-lavender", left: 14, top: -2, size: 13, delay: "-2s" },
+  { sprite: "balloon-peach", left: 80, top: 26, size: 14, delay: "-4s" },
+  { sprite: "balloon-lavender-heart", left: 88, top: 2, size: 13, delay: "-1s" },
+  { sprite: "balloon-ivory", left: 4, top: 52, size: 12, delay: "-3s" },
+  { sprite: "balloon-pink-heart", left: 70, top: -4, size: 13, delay: "-5s" },
 ];
 
-const CONFETTI = ["#FFB8A0", "#DCD3F5", "#F6D9E3", "#E2BC76", "#6B3657", "#FFF8F0"];
+type PopState = "idle" | "popping" | "gone";
 
 export function BirthdayWorld() {
   const reduced = usePrefersReducedMotion();
   const [wrapRef, inView] = useInView<HTMLElement>({ threshold: 0.05 });
-  const [popped, setPopped] = useState<number[]>([]);
+  const [state, setState] = useState<PopState[]>(() => BALLOONS.map(() => "idle"));
+  const [revealed, setRevealed] = useState<number[]>([]); // wish indexes, in discovery order
+  const [latest, setLatest] = useState<number | null>(null);
   const [bursts, setBursts] = useState<{ id: number; i: number }[]>([]);
-  const [wishIdx, setWishIdx] = useState<number | null>(null);
-  const [found, setFound] = useState(0);
-  const burstId = useRef(0);
-  const nextWish = useRef(0);
+  const [showAll, setShowAll] = useState(false);
+  const [dim, setDim] = useState(false);
+  const [gift, setGift] = useState(false);
+  const [finale, setFinale] = useState(0);
+  const id = useRef(0);
   const timers = useRef<number[]>([]);
-
+  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
   const pop = useCallback(
     (i: number) => {
-      setPopped((p) => (p.includes(i) ? p : [...p, i]));
-      const id = ++burstId.current;
-      if (!reduced) {
-        setBursts((b) => [...b, { id, i }]);
-        timers.current.push(window.setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 900));
-      }
-      // Some balloons carry a wish, the rest are pure celebration.
-      const w = nextWish.current++ % WISHES.length;
-      setWishIdx(w);
-      setFound((n) => Math.min(WISHES.length, n + 1));
-      timers.current.push(window.setTimeout(() => setPopped((p) => p.filter((x) => x !== i)), 6500));
+      setState((s) => (s[i] !== "idle" ? s : s.map((v, k) => (k === i ? "popping" : v))));
+      const delay = reduced ? 0 : 340;
+      later(() => {
+        setState((s) => s.map((v, k) => (k === i ? "gone" : v)));
+        setRevealed((r) => {
+          if (r.includes(i)) return r;
+          const next = [...r, i];
+          if (next.length === BALLOONS.length) setFinale((f) => f + 1);
+          return next;
+        });
+        setLatest(i);
+        if (!reduced) {
+          const b = ++id.current;
+          setBursts((x) => [...x, { id: b, i }]);
+          later(() => setBursts((x) => x.filter((v) => v.id !== b)), 900);
+        }
+      }, delay);
     },
     [reduced],
   );
 
   const popNext = () => {
-    const i = BALLOONS.findIndex((_, idx) => !popped.includes(idx));
-    pop(i === -1 ? 0 : i);
+    const i = state.findIndex((s) => s === "idle");
+    if (i !== -1) pop(i);
   };
+  const replay = () => {
+    setState(BALLOONS.map(() => "idle"));
+    setRevealed([]);
+    setLatest(null);
+    setShowAll(false);
+    setGift(false);
+  };
+  const done = revealed.length === BALLOONS.length;
 
   return (
     <section
@@ -78,122 +96,122 @@ export function BirthdayWorld() {
       ref={wrapRef}
       data-paused={inView ? "false" : "true"}
       aria-labelledby="birthday-title"
-      className="relative overflow-hidden px-5 py-20 sm:px-8 sm:py-28"
-      style={{ background: "linear-gradient(180deg, #fff8f0 0%, #fbe9ee 38%, #ece4f8 100%)" }}
+      className="relative isolate overflow-hidden px-5 pb-16 pt-16 sm:px-8 sm:pb-24 sm:pt-24"
+      style={{ background: "linear-gradient(180deg, #fff8f0 0%, #fbe9ee 30%, #ece4f8 100%)" }}
     >
-      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:gap-14">
+      {/* Birthday Wonderland artwork as soft bokeh atmosphere (blurred + masked: no rectangle, no ghost cake) */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 opacity-60"
+        style={{ WebkitMaskImage: "radial-gradient(75% 70% at 65% 45%, #000 20%, transparent 78%)", maskImage: "radial-gradient(75% 70% at 65% 45%, #000 20%, transparent 78%)" }}
+      >
+        <Image src="/assets/world-birthday-640.webp" alt="" fill sizes="100vw" className="object-cover blur-2xl" />
+      </div>
+      {/* ambient dimming for the wish moment */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-midnight transition-opacity duration-[1400ms]" style={{ opacity: dim ? 0.38 : 0 }} />
+
+      <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-8">
         <div className="order-2 lg:order-1">
           <Reveal>
-            <p className="text-[0.78rem] font-medium uppercase tracking-[0.22em] text-plum/75">Birthday Wonderland</p>
-            <h2 id="birthday-title" className="mt-3 text-4xl font-medium leading-[1.04] text-midnight sm:text-5xl lg:text-[3.3rem]">
-              Make their birthday <em className="italic text-plum">impossible to forget.</em>
+            <p className={`text-[0.78rem] font-medium uppercase tracking-[0.22em] transition-colors duration-1000 ${dim ? "text-ivory/80" : "text-plum/75"}`}>Birthday Wonderland</p>
+            <h2 id="birthday-title" className={`mt-3 text-4xl font-medium leading-[1.04] transition-colors duration-1000 sm:text-5xl lg:text-[3.3rem] ${dim ? "text-ivory" : "text-midnight"}`}>
+              Make their birthday <em className={`italic ${dim ? "text-gold" : "text-plum"}`}>impossible to forget.</em>
             </h2>
-            <p className="mt-5 max-w-md text-base text-charcoal/75 sm:text-lg">
-              Pop a balloon and see what a birthday website can whisper.
+            <p className={`mt-5 max-w-md text-base transition-colors duration-1000 sm:text-lg ${dim ? "text-ivory/80" : "text-charcoal/75"}`}>
+              Make a wish on the cake, pop a balloon for a message, and find the little gift tucked in the corner.
             </p>
           </Reveal>
 
-          <div className="mt-7 max-w-md rounded-[1.75rem] border border-plum/10 bg-ivory/80 p-5 shadow-soft" role="status" aria-live="polite">
+          <div className="mt-7 max-w-md rounded-[1.75rem] border border-plum/10 bg-ivory/85 p-5 shadow-soft" role="status" aria-live="polite">
             <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-plum/60">
-              Wishes found · {found} of {WISHES.length}
+              Balloon wishes · {revealed.length} of {BALLOONS.length}
             </p>
-            <p
-              key={wishIdx ?? -1}
-              className={`mt-2 min-h-[3.4rem] font-heading text-xl leading-snug sm:text-[1.4rem] ${
-                wishIdx === null ? "text-charcoal/55" : "text-plum"
-              }`}
-              style={wishIdx === null || reduced ? undefined : { animation: "pop-in .5s var(--ease-bounce) both" }}
-            >
-              {wishIdx === null ? "Tap any balloon to reveal a little wish." : WISHES[wishIdx]}
+            <p key={latest ?? -1} className={`mt-2 min-h-[3.4rem] font-heading text-xl leading-snug sm:text-[1.4rem] ${latest === null ? "text-charcoal/55" : "text-plum"}`} style={latest === null || reduced ? undefined : { animation: "pop-in .5s var(--ease-bounce) both" }}>
+              {latest === null ? "Tap any balloon to reveal a little wish." : WISHES[latest]}
             </p>
           </div>
 
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/preview/birthday-wonderland" className="btn btn-primary">
-              Experience a Birthday Surprise
-            </Link>
-            <button type="button" onClick={popNext} className="btn btn-ghost">
-              Reveal a wish
-            </button>
+            <Link href="/preview/birthday-wonderland" className="btn btn-primary">Experience a Birthday Surprise</Link>
+            <button type="button" onClick={popNext} disabled={done} className="btn btn-ghost disabled:opacity-45">Reveal a wish</button>
           </div>
         </div>
 
+        {/* The scene: cake, candles, balloons and a hidden gift share one stage */}
         <div className="order-1 lg:order-2">
-          <div className="relative mx-auto aspect-[4/3] w-full max-w-3xl overflow-hidden rounded-[2.25rem] shadow-object lg:rounded-[3rem]">
-            <Image
-              src="/assets/world-birthday.webp"
-              alt="A floating pastel birthday celebration with cake, gifts and balloons"
-              fill
-              sizes="(min-width:1280px) 720px, (min-width:1024px) 58vw, 92vw"
-              className="ken object-cover"
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0"
-              style={{ background: "radial-gradient(60% 50% at 75% 15%, rgba(255,184,160,0.28), transparent 70%), radial-gradient(50% 50% at 10% 90%, rgba(220,211,245,0.35), transparent 70%)" }}
-            />
-            {[
-              { l: 30, t: 12, d: "0s" },
-              { l: 52, t: 6, d: "1.1s" },
-              { l: 88, t: 62, d: "2.2s" },
-              { l: 14, t: 80, d: "0.6s" },
-            ].map((s, i) => (
-              <span key={i} aria-hidden className="twinkle pointer-events-none absolute w-[3.2%]" style={{ left: `${s.l}%`, top: `${s.t}%`, ["--delay" as string]: s.d }}>
-                <Sprite name="el-sparkle" className="h-auto w-full" sizes="32px" />
-              </span>
-            ))}
+          <div className="relative mx-auto flex min-h-[520px] max-w-3xl items-center justify-center pb-2 pt-10 sm:min-h-[600px]">
+            <CandleWish dark={dim} onChange={(p) => setDim(p === "out")} />
 
             {BALLOONS.map((b, i) => {
-              const isPopped = popped.includes(i);
+              const st = state[i]!;
+              if (st === "gone") return null;
               return (
-                <div key={b.sprite} className="absolute" style={{ left: `${b.left}%`, top: `${b.top}%`, width: `max(46px, ${b.size}%)` }}>
+                <div key={b.sprite} className="absolute" style={{ left: `${b.left}%`, top: `${b.top}%`, width: `max(54px, ${b.size}%)` }}>
                   <button
                     type="button"
                     onClick={() => pop(i)}
-                    disabled={isPopped}
+                    disabled={st !== "idle"}
                     aria-label={`Pop balloon ${i + 1} to reveal a birthday wish`}
-                    className="float group block w-full cursor-pointer rounded-full transition-[opacity,transform] duration-500 disabled:cursor-default"
-                    style={{
-                      ["--amp" as string]: "12px",
-                      ["--dur" as string]: `${6 + (i % 3)}s`,
-                      ["--delay" as string]: b.delay,
-                      ["--rot" as string]: "3deg",
-                      opacity: isPopped ? 0 : 1,
-                      transform: isPopped ? "scale(1.5)" : undefined,
-                    }}
+                    className={`float group block w-full cursor-pointer rounded-full ${st === "popping" ? "balloon-pop" : ""}`}
+                    style={{ ["--amp" as string]: "12px", ["--dur" as string]: `${6 + (i % 3)}s`, ["--delay" as string]: b.delay, ["--rot" as string]: "3deg" }}
                   >
-                    <span className="block transition-transform duration-300 [transition-timing-function:var(--ease-bounce)] group-hover:scale-110 group-active:scale-90">
-                      <Sprite name={b.sprite} className="h-auto w-full drop-shadow-[0_10px_10px_rgba(107,54,87,0.2)]" sizes="90px" />
+                    <span className="block transition-transform duration-300 [transition-timing-function:var(--ease-bounce)] group-hover:scale-110 group-active:scale-90 group-active:[transform:scale(1.12,0.9)]">
+                      <Sprite name={b.sprite} className="h-auto w-full drop-shadow-[0_10px_10px_rgba(107,54,87,0.2)]" sizes="110px" />
                     </span>
                   </button>
-                  {bursts
-                    .filter((x) => x.i === i)
-                    .map((x) => (
-                      <span key={x.id} aria-hidden className="pointer-events-none absolute left-1/2 top-[30%]">
-                        {Array.from({ length: 12 }).map((_, k) => {
-                          const ang = (k / 12) * Math.PI * 2;
-                          const dist = 46 + (k % 3) * 16;
-                          return (
-                            <span
-                              key={k}
-                              className="absolute h-2 w-2 rounded-full"
-                              style={{
-                                background: CONFETTI[k % CONFETTI.length],
-                                ["--tx" as string]: `${Math.cos(ang) * dist}px`,
-                                ["--ty" as string]: `${Math.sin(ang) * dist}px`,
-                                ["--tr" as string]: `${k * 40}deg`,
-                                animation: "confetti-burst .8s ease-out forwards",
-                              }}
-                            />
-                          );
-                        })}
-                      </span>
-                    ))}
+                  {bursts.filter((x) => x.i === i).map((x) => (
+                    <Burst key={x.id} count={14} spread={56} className="left-1/2 top-[35%]" />
+                  ))}
                 </div>
               );
             })}
+
+            {/* Hidden gift */}
+            <div className="absolute bottom-2 right-[4%] w-[17%] min-w-[64px] max-w-[110px]">
+              <button type="button" onClick={() => setGift((g) => !g)} aria-expanded={gift} aria-label={gift ? "Close the hidden gift" : "Open the hidden gift"} className="group block w-full">
+                <span className="block transition-transform duration-500 [transition-timing-function:var(--ease-bounce)] group-hover:-translate-y-1 group-hover:rotate-3 group-active:scale-90" style={gift ? { transform: "translateY(-6px) rotate(-6deg) scale(1.08)" } : undefined}>
+                  <Image src="/assets/gift-box-closed-320.webp" alt="" width={320} height={320} sizes="110px" className="h-auto w-full drop-shadow-[0_12px_10px_rgba(107,54,87,0.25)]" />
+                </span>
+              </button>
+              {gift && (
+                <p className="note-in absolute bottom-full right-0 mb-3 w-56 rounded-2xl border border-gold/50 bg-ivory p-4 text-center font-heading text-[1.05rem] italic leading-snug text-plum shadow-soft" role="status">
+                  You found it. Someone is very glad you were born.
+                </p>
+              )}
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* Persistent wishes: balloons disappear, the wishes stay readable */}
+      <div className="mx-auto mt-6 max-w-7xl">
+        {revealed.length > 0 && (
+          <ul className="flex flex-wrap justify-center gap-3" aria-label="Wishes you have found">
+            {revealed.map((w, k) => (
+              <li key={w} className="note-in max-w-[16rem] rounded-xl border border-plum/10 bg-ivory px-4 py-3 text-sm leading-snug text-plum shadow-soft" style={{ ["--r" as string]: `${[-1.5, 1.2, -0.8, 1.6, -1.1, 0.9][k % 6]}deg`, animationDelay: "0ms" }}>
+                <span className="hand block text-lg text-gold-deep">wish {k + 1}</span>
+                {WISHES[w]}
+              </li>
+            ))}
+          </ul>
+        )}
+        {done && (
+          <div className="relative mt-8 text-center" role="status" aria-live="polite" key={finale}>
+            {!reduced && <Burst count={26} spread={150} className="left-1/2 top-0" />}
+            <p className="note-in font-heading text-2xl italic text-plum sm:text-3xl">Every wish found. Now that is a celebration.</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={replay} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm">Replay the balloons</button>
+              <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm">
+                {showAll ? "Hide wishes" : "View All Wishes"}
+              </button>
+            </div>
+            {showAll && (
+              <ol className="mx-auto mt-5 max-w-xl list-decimal space-y-1 pl-6 text-left text-charcoal/80">
+                {WISHES.map((w) => <li key={w}>{w}</li>)}
+              </ol>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

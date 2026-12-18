@@ -1,4 +1,5 @@
 import { ASSETS } from "@/lib/assets";
+import { TIMEZONES } from "@/lib/format";
 import type {
   AccentId,
   FieldDef,
@@ -30,7 +31,9 @@ export const OCCASIONS: {
   { id: "festival", label: "Festivals", asset: "occasionFestival", line: "Light, colour and togetherness." },
 ];
 
-const photo = (id: string, caption: string) => ({ id, caption });
+const TZ_FIELD: FieldDef = { key: "extras.timezone", label: "Event timezone", kind: "select", options: TIMEZONES, help: "The countdown and calendar file use this timezone, wherever your guests are." };
+const photo = (id: string, caption: string, sampleSrc?: string) => ({ id, caption, ...(sampleSrc ? { sampleSrc: `/samples/${sampleSrc}.webp` } : {}) });
+
 
 const COMMON_MESSAGE: FieldDef = {
   key: "message",
@@ -60,6 +63,8 @@ const base = (over: Partial<GiftContent>): GiftContent => ({
 export const TEMPLATES: TemplateMeta[] = [
   {
     id: "birthday-wonderland",
+    features: ["Gift unwrapping","Balloon wishes","Memory gallery"],
+    previewShots: 4,
     slug: "birthday-wonderland",
     name: "Birthday Wonderland",
     occasion: "birthday",
@@ -82,6 +87,9 @@ export const TEMPLATES: TemplateMeta[] = [
       { key: "extras.wish1", label: "Wish one", kind: "text", max: 120 },
       { key: "extras.wish2", label: "Wish two", kind: "text", max: 120 },
       { key: "extras.wish3", label: "Wish three", kind: "text", max: 120 },
+      { key: "extras.wish4", label: "Wish four (optional)", kind: "text", max: 120 },
+      { key: "extras.wish5", label: "Wish five (optional)", kind: "text", max: 120 },
+      { key: "extras.giftNote", label: "Hidden gift message", kind: "text", max: 160, help: "Revealed when they open the little gift near the end." },
       COMMON_MESSAGE,
     ],
     sample: base({
@@ -96,17 +104,22 @@ export const TEMPLATES: TemplateMeta[] = [
         wish1: "May your year be full of unplanned adventures.",
         wish2: "May every worry fold itself up and disappear.",
         wish3: "May you always be surrounded by people who adore you.",
+        wish4: "May the coming year be gentler and kinder to you than the last.",
+        wish5: "May every candle you blow out carry a wish that comes true.",
+        giftNote: "You were the best gift I ever got. Happy birthday.",
       },
       photos: [
-        photo("p1", "The sunrise trek we nearly overslept"),
-        photo("p2", "Your terrible dance moves, immortalised"),
-        photo("p3", "Midnight chai that turned into a four hour chat"),
-        photo("p4", "The day we got completely lost and loved it"),
+        photo("p1", "The sunrise trek we nearly overslept", "balloons"),
+        photo("p2", "Your terrible dance moves, immortalised", "cake-table"),
+        photo("p3", "Midnight chai that turned into a four hour chat", "frames"),
+        photo("p4", "The day we got completely lost and loved it", "scrapbook-spread"),
       ],
     }),
   },
   {
     id: "royal-vows",
+    features: ["Wax-seal invitation","Live countdown","Event schedule","RSVP"],
+    previewShots: 4,
     slug: "royal-vows",
     name: "The Royal Vows",
     occasion: "wedding",
@@ -127,6 +140,7 @@ export const TEMPLATES: TemplateMeta[] = [
       { key: "senderName", label: "Invitation from", kind: "text", max: 60, placeholder: "e.g. Together with their families" },
       { key: "eventDate", label: "Wedding date", kind: "date", required: true },
       { key: "eventTime", label: "Ceremony time", kind: "time" },
+      TZ_FIELD,
       { key: "location", label: "Venue name", kind: "text", max: 80, required: true },
       { key: "extras.venueAddress", label: "Venue address", kind: "text", max: 140 },
       {
@@ -148,6 +162,7 @@ export const TEMPLATES: TemplateMeta[] = [
       message:
         "With full hearts we invite you to celebrate the beginning of our forever. Your presence will make our day complete.",
       extras: {
+        timezone: "Asia/Kolkata",
         partner1: "Ira",
         partner2: "Rohan",
         venueAddress: "12 Lakeview Road, Sample City",
@@ -155,15 +170,17 @@ export const TEMPLATES: TemplateMeta[] = [
           "4:00 PM — Guests arrive\n5:00 PM — Ceremony\n6:30 PM — Cocktails and portraits\n8:00 PM — Dinner and dancing",
       },
       photos: [
-        photo("p1", "Where it began"),
-        photo("p2", "The question"),
-        photo("p3", "Our favourite place"),
-        photo("p4", "Us, always"),
+        photo("p1", "Where it began", "wedding-hall"),
+        photo("p2", "The question", "wedding-lamps"),
+        photo("p3", "Our favourite place", "moon-hill"),
+        photo("p4", "Us, always", "lanterns"),
       ],
     }),
   },
   {
     id: "sacred-beginnings",
+    features: ["Ceremony schedule","Venue details","Family introduction"],
+    previewShots: 4,
     slug: "sacred-beginnings",
     name: "Sacred Beginnings",
     occasion: "wedding",
@@ -175,17 +192,21 @@ export const TEMPLATES: TemplateMeta[] = [
     coverAlt: "A golden Indian wedding pavilion at sunset with flowers and lanterns",
     coverFit: "cover",
     coverBg: "#F2D9B8",
-    photoSlots: 0,
+    photoSlots: 3,
     supportsAccent: true,
     supportsMusic: true,
     fields: [
       { key: "extras.partner1", label: "Bride", kind: "text", max: 40, required: true },
       { key: "extras.partner2", label: "Groom", kind: "text", max: 40, required: true },
       { key: "occasion", label: "Occasion", kind: "text", max: 40, placeholder: "Engagement, Wedding…" },
+      { key: "extras.scriptTitle", label: "Ceremonial heading (optional)", kind: "text", max: 60, help: "Any language or script you prefer. Leave empty to hide." },
+      { key: "extras.diyaMessage", label: "Message when the diya is lit", kind: "text", max: 140 },
+      { key: "extras.blessing", label: "Closing blessing", kind: "text", max: 140 },
       { key: "extras.family1", label: "Bride's family line", kind: "text", max: 120 },
       { key: "extras.family2", label: "Groom's family line", kind: "text", max: 120 },
       { key: "eventDate", label: "Main ceremony date", kind: "date", required: true },
       { key: "eventTime", label: "Muhurtham time", kind: "time" },
+      TZ_FIELD,
       { key: "location", label: "Venue name", kind: "text", max: 80, required: true },
       { key: "extras.venueAddress", label: "Venue address", kind: "text", max: 140 },
       {
@@ -206,18 +227,29 @@ export const TEMPLATES: TemplateMeta[] = [
       message:
         "With the blessings of our elders and the grace of the divine, we joyfully invite you to bless the union of our children. Your presence and good wishes will be our greatest gift.",
       extras: {
+        timezone: "Asia/Kolkata",
         partner1: "Ananya",
         partner2: "Karthik",
         family1: "Daughter of Mr. and Mrs. Venkat Rao",
         family2: "Son of Mr. and Mrs. Suresh Kumar",
         venueAddress: "Temple Road, Sample City",
+        scriptTitle: "శుభ వివాహ ఆహ్వానం",
+        diyaMessage: "With this light, we begin. Thank you for being part of it.",
+        blessing: "Your presence and blessings are our greatest gift.",
         schedule:
           "Dec 3, 6:00 PM — Haldi and Mehendi\nDec 4, 7:00 PM — Sangeet evening\nDec 5, 7:41 AM — Muhurtham\nDec 5, 1:00 PM — Wedding feast",
       },
+      photos: [
+        photo("p1", "The families meet", "wedding-hall"),
+        photo("p2", "Preparations begin", "wedding-lamps"),
+        photo("p3", "Our favourite place", "moon-hill"),
+      ],
     }),
   },
   {
     id: "secret-celebration",
+    features: ["Tap to reveal","Live countdown","Confetti"],
+    previewShots: 5,
     slug: "secret-celebration",
     name: "The Secret Celebration",
     occasion: "birthday",
@@ -238,6 +270,7 @@ export const TEMPLATES: TemplateMeta[] = [
       { key: "senderName", label: "Hosted by", kind: "text", max: 40, required: true },
       { key: "eventDate", label: "Party date", kind: "date", required: true },
       { key: "eventTime", label: "Party time", kind: "time", required: true },
+      TZ_FIELD,
       { key: "location", label: "Location", kind: "text", max: 120, required: true },
       { key: "extras.dressCode", label: "Dress code or note", kind: "text", max: 80 },
       COMMON_MESSAGE,
@@ -251,11 +284,14 @@ export const TEMPLATES: TemplateMeta[] = [
       location: "The Rooftop Terrace, 4 Garden Lane",
       message:
         "Shhh. Rhea thinks she is just coming over for a quiet dinner. Please arrive by 7:15 PM so we can all be hiding when she walks in. Don't tell a soul.",
-      extras: { honoree: "Rhea", dressCode: "Pastel and party ready" },
+      extras: {
+        timezone: "Asia/Kolkata", honoree: "Rhea", dressCode: "Pastel and party ready" },
     }),
   },
   {
     id: "under-the-stars",
+    features: ["Lantern messages","Personal letter","Final surprise"],
+    previewShots: 4,
     slug: "under-the-stars",
     name: "Under the Stars",
     occasion: "love",
@@ -267,7 +303,7 @@ export const TEMPLATES: TemplateMeta[] = [
     coverAlt: "A moonlit lavender hillside with floating lanterns",
     coverFit: "cover",
     coverBg: "#2A2140",
-    photoSlots: 0,
+    photoSlots: 3,
     supportsAccent: false,
     supportsMusic: true,
     fields: [
@@ -299,10 +335,17 @@ export const TEMPLATES: TemplateMeta[] = [
         memory3: "The night we stayed out watching the stars",
         finalLine: "Will you keep making memories with me?",
       },
+      photos: [
+        photo("p1", "That rainy evening", "moon-hill"),
+        photo("p2", "Our song", "lanterns"),
+        photo("p3", "Under the stars", "wedding-lamps"),
+      ],
     }),
   },
   {
     id: "little-memories",
+    features: ["Tap-to-flip photos","Hidden notes","Handwritten letter"],
+    previewShots: 4,
     slug: "little-memories",
     name: "Our Little Memories",
     occasion: "friendship",
@@ -323,6 +366,7 @@ export const TEMPLATES: TemplateMeta[] = [
       { key: "extras.note1", label: "Hidden note one", kind: "text", max: 140 },
       { key: "extras.note2", label: "Hidden note two", kind: "text", max: 140 },
       { key: "extras.note3", label: "Hidden note three", kind: "text", max: 140 },
+      { key: "extras.timeline", label: "Timeline", kind: "textarea", max: 400, help: "One line per moment, written as: year — what happened" },
       { key: "extras.closing", label: "Closing line", kind: "text", max: 120 },
       { ...COMMON_MESSAGE, label: "Your letter", max: 800 },
     ],
@@ -336,15 +380,16 @@ export const TEMPLATES: TemplateMeta[] = [
         note1: "You still owe me a rematch at carrom.",
         note2: "I saved every silly voice note you ever sent.",
         note3: "Whenever things get hard, call me. I will be there.",
+        timeline: "2019 — Met in the college canteen\n2021 — The road trip with the broken playlist\n2023 — Our first monsoon walk\n2025 — Still here, still laughing",
         closing: "Here's to the next hundred little moments.",
       },
       photos: [
-        photo("p1", "College canteen, every single day"),
-        photo("p2", "The road trip with the broken playlist"),
-        photo("p3", "That monsoon walk"),
-        photo("p4", "Festival night"),
-        photo("p5", "Study group that never studied"),
-        photo("p6", "Just us, being us"),
+        photo("p1", "College canteen, every single day", "scrapbook-spread"),
+        photo("p2", "The road trip with the broken playlist", "frames"),
+        photo("p3", "That monsoon walk", "moon-hill"),
+        photo("p4", "Festival night", "lanterns"),
+        photo("p5", "Study group that never studied", "cake-table"),
+        photo("p6", "Just us, being us", "balloons"),
       ],
     }),
   },
@@ -372,6 +417,11 @@ export function writeField(content: GiftContent, key: string, value: string): Gi
 
 export function cloneSample(meta: TemplateMeta): GiftContent {
   return JSON.parse(JSON.stringify(meta.sample)) as GiftContent;
+}
+
+/** Sample mode only: show the clearly-labelled demonstration artwork in photo slots. */
+export function withSamplePhotos(c: GiftContent): GiftContent {
+  return { ...c, photos: c.photos.map((p) => (p.sampleSrc ? { ...p, src: p.sampleSrc } : p)) };
 }
 
 /** Festival designs are not part of the first collection; these suit festive gatherings best. */

@@ -21,6 +21,8 @@ export interface PhotoSlot {
   id: string;
   src?: string;
   caption: string;
+  /** Demonstration artwork shown ONLY in sample mode. Never persisted or published. */
+  sampleSrc?: string;
 }
 
 /**
@@ -42,7 +44,7 @@ export interface GiftContent {
   photos: PhotoSlot[];
 }
 
-export type FieldKind = "text" | "textarea" | "date" | "time" | "url";
+export type FieldKind = "text" | "textarea" | "date" | "time" | "url" | "select";
 
 export interface FieldDef {
   /** Top level GiftContent key, or `extras.someKey`. */
@@ -53,6 +55,7 @@ export interface FieldDef {
   help?: string;
   max?: number;
   required?: boolean;
+  options?: { value: string; label: string }[];
 }
 
 export interface TemplateMeta {
@@ -64,6 +67,10 @@ export interface TemplateMeta {
   /** Occasion filters this template appears under. */
   occasions: OccasionId[];
   blurb: string;
+  /** Short, truthful list of the interactive moments inside this template. */
+  features: string[];
+  /** Number of real screenshots in /public/previews/<slug>-N.webp. */
+  previewShots: number;
   keywords: string[];
   cover: string; // asset path used as an honest template cover
   coverAlt: string;

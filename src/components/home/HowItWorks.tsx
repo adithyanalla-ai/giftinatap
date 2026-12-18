@@ -1,5 +1,6 @@
 import { Reveal } from "@/components/ui/Reveal";
 import { Sprite } from "@/components/ui/Art";
+import { HowDemo } from "./HowDemo";
 
 const STEPS = [
   { n: "01", title: "Find your surprise", body: "Browse and experience our sample websites.", sprite: "el-mini-gift" },
@@ -48,6 +49,7 @@ export function HowItWorks() {
             ))}
           </ol>
         </div>
+        <HowDemo />
       </div>
     </section>
   );

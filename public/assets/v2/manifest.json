@@ -1,0 +1,135 @@
+{
+ "cake": {
+  "width": 996,
+  "height": 1125,
+  "variants": [
+   320,
+   640,
+   960
+  ]
+ },
+ "candle": {
+  "width": 83,
+  "height": 905,
+  "variants": []
+ },
+ "scrapbook": {
+  "width": 864,
+  "height": 1179,
+  "variants": [
+   320,
+   640
+  ]
+ },
+ "envelope-pocket": {
+  "width": 1278,
+  "height": 833,
+  "variants": [
+   320,
+   640,
+   960
+  ]
+ },
+ "diya": {
+  "width": 1012,
+  "height": 561,
+  "variants": [
+   320,
+   640,
+   960
+  ]
+ },
+ "polaroid": {
+  "width": 954,
+  "height": 1133,
+  "variants": [
+   320,
+   640
+  ]
+ },
+ "curtain": {
+  "width": 760,
+  "height": 1729,
+  "variants": [
+   320,
+   640
+  ]
+ },
+ "door-left": {
+  "width": 626,
+  "height": 1699,
+  "variants": [
+   320
+  ]
+ },
+ "door-right": {
+  "width": 627,
+  "height": 1699,
+  "variants": [
+   320
+  ]
+ },
+ "petal-1": {
+  "width": 326,
+  "height": 326,
+  "variants": [
+   160
+  ]
+ },
+ "petal-2": {
+  "width": 340,
+  "height": 283,
+  "variants": [
+   160
+  ]
+ },
+ "petal-3": {
+  "width": 316,
+  "height": 310,
+  "variants": [
+   160
+  ]
+ },
+ "petal-4": {
+  "width": 340,
+  "height": 330,
+  "variants": [
+   160
+  ]
+ },
+ "petal-5": {
+  "width": 348,
+  "height": 272,
+  "variants": [
+   160
+  ]
+ },
+ "petal-6": {
+  "width": 351,
+  "height": 303,
+  "variants": [
+   160
+  ]
+ },
+ "petal-7": {
+  "width": 328,
+  "height": 323,
+  "variants": [
+   160
+  ]
+ },
+ "petal-8": {
+  "width": 325,
+  "height": 289,
+  "variants": [
+   160
+  ]
+ },
+ "petal-9": {
+  "width": 353,
+  "height": 318,
+  "variants": [
+   160
+  ]
+ }
+}

@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { useReducedMotion } from "motion/react";
 import { Art } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
 import { useInView } from "@/components/ui/hooks";
+import { chime } from "@/lib/sound";
 import { FilterLink } from "./FilterLink";
 
 const MESSAGES = [
@@ -30,14 +32,27 @@ export function RomanticUniverse() {
   const [ref, inView] = useInView<HTMLElement>({ threshold: 0.05 });
   const [lit, setLit] = useState<number[]>([]);
   const [active, setActive] = useState<number | null>(null);
+  const [gone, setGone] = useState<number[]>([]);
+  const reduced = useReducedMotion();
+  const allGone = gone.length === LANTERNS.length;
 
   const light = (i: number) => {
-    setLit((l) => (l.includes(i) ? l : [...l, i]));
+    if (gone.includes(i)) return;
+    if (lit.includes(i)) {
+      setGone((g) => [...g, i]);
+      chime([880, 1175]);
+      return;
+    }
+    setLit((l) => [...l, i]);
+    chime([659]);
     setActive(i);
   };
+  const reset = () => { setLit([]); setGone([]); setActive(null); };
   const lightNext = () => {
     const i = LANTERNS.findIndex((_, idx) => !lit.includes(idx));
-    light(i === -1 ? (active === null ? 0 : (active + 1) % LANTERNS.length) : i);
+    if (i !== -1) return light(i);
+    const j = LANTERNS.findIndex((_, idx) => !gone.includes(idx));
+    if (j !== -1) light(j);
   };
 
   return (
@@ -88,15 +103,28 @@ export function RomanticUniverse() {
             >
               {active === null ? "Light one to read what it carries." : MESSAGES[active]}
             </p>
+            {lit.length > 0 && <p className="mt-2 text-xs text-ivory/60">Tap a lit lantern again to let it go.</p>}
           </div>
+          {gone.length > 0 && (
+            <ul className="mt-4 max-w-md space-y-2" aria-label="Messages released into the sky">
+              {gone.map((g) => <li key={g} className="note-in rounded-xl border border-gold/20 px-4 py-2 text-sm text-ivory/80">{MESSAGES[g]}</li>)}
+            </ul>
+          )}
+          {allGone && (
+            <svg viewBox="0 0 300 90" className="mt-5 w-full max-w-xs" role="img" aria-label="A small constellation has formed from your released lanterns">
+              <polyline points="20,60 90,25 160,55 230,20 280,50" fill="none" stroke="#E2BC76" strokeWidth="1.2" strokeDasharray="400" strokeDashoffset={reduced ? 0 : 400} style={{ animation: reduced ? undefined : "dash-draw 2.4s ease-out both" }} />
+              {[[20,60],[90,25],[160,55],[230,20],[280,50]].map(([x,y],k)=><circle key={k} cx={x} cy={y} r="3.5" fill="#E2BC76" />)}
+            </svg>
+          )}
 
           <div className="mt-7 flex flex-wrap gap-3">
             <FilterLink occasion="love" className="btn btn-gold">
               Explore Romantic Gifts
             </FilterLink>
             <button type="button" onClick={lightNext} className="btn btn-light">
-              Light a lantern
+              {lit.length < LANTERNS.length ? "Light a lantern" : allGone ? "Nothing left to release" : "Release a lantern"}
             </button>
+            {(lit.length > 0) && <button type="button" onClick={reset} className="min-h-12 px-3 text-sm text-ivory/80 underline underline-offset-4">Replay</button>}
           </div>
         </div>
 
@@ -121,7 +149,7 @@ export function RomanticUniverse() {
                 <div
                   key={i}
                   className="absolute"
-                  style={{ left: `${l.left}%`, top: `${l.top}%`, width: `max(48px, ${l.size}%)` }}
+                  style={{ left: `${l.left}%`, top: `${l.top}%`, width: `max(48px, ${l.size}%)`, opacity: gone.includes(i) ? 0 : 1, transform: gone.includes(i) && !reduced ? "translateY(-260%)" : "none", transition: reduced ? "opacity .3s" : "transform 4.5s cubic-bezier(.3,.1,.3,1), opacity 4.5s ease-in", pointerEvents: gone.includes(i) ? "none" : "auto" }}
                 >
                   <div
                     className="transition-transform duration-[2800ms] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
@@ -131,7 +159,7 @@ export function RomanticUniverse() {
                       type="button"
                       onClick={() => light(i)}
                       aria-pressed={isLit}
-                      aria-label={`Lantern ${i + 1}: ${isLit ? "lit, read its message again" : "tap to light and read its message"}`}
+                      aria-label={`Lantern ${i + 1}: ${isLit ? "lit, tap to release it" : "tap to light and read its message"}`}
                       className="float group relative block w-full cursor-pointer rounded-[40%]"
                       style={{ ["--amp" as string]: "10px", ["--dur" as string]: l.dur, ["--delay" as string]: l.delay, ["--rot" as string]: "1.5deg" }}
                     >
