@@ -11,7 +11,7 @@ import type { PhotoSlot } from "@/lib/templates/types";
  */
 const WIN = { l: 5.14, t: 4.5, r: 94.76, b: 76.43 };
 
-export function PolaroidFrame({ photo, note, rotate = 0, className = "", sizes = "(min-width:640px) 260px, 44vw", showCaption = true }: { photo: PhotoSlot; note?: string; rotate?: number; className?: string; sizes?: string; showCaption?: boolean }) {
+export function PolaroidFrame({ photo, note, rotate = 0, className = "", sizes = "(min-width:640px) 260px, 44vw", showCaption = true, onExpand }: { photo: PhotoSlot; note?: string; rotate?: number; className?: string; sizes?: string; showCaption?: boolean; onExpand?: () => void }) {
   const [flipped, setFlipped] = useState(false);
   const isSample = !!photo.sampleSrc && photo.src === photo.sampleSrc;
   const canFlip = !!note;
@@ -39,7 +39,12 @@ export function PolaroidFrame({ photo, note, rotate = 0, className = "", sizes =
   );
 
   return (
-    <div className={`[container-type:inline-size] ${className}`} style={{ transform: `rotate(${rotate}deg)` }}>
+    <div className={`relative [container-type:inline-size] ${className}`} style={{ transform: `rotate(${rotate}deg)` }}>
+      {onExpand && photo.src && (
+        <button type="button" onClick={onExpand} aria-label={`View photo full screen: ${photo.caption || "memory"}`} className="absolute left-[8%] top-[6%] z-10 flex h-9 w-9 items-center justify-center rounded-full bg-midnight/65 text-ivory backdrop-blur hover:bg-midnight/80">
+          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      )}
       {canFlip ? (
         <button
           type="button"

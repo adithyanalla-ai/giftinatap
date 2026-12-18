@@ -32,7 +32,9 @@ export const OCCASIONS: {
 ];
 
 const TZ_FIELD: FieldDef = { key: "extras.timezone", label: "Event timezone", kind: "select", options: TIMEZONES, help: "The countdown and calendar file use this timezone, wherever your guests are." };
-const photo = (id: string, caption: string, sampleSrc?: string) => ({ id, caption, ...(sampleSrc ? { sampleSrc: `/samples/${sampleSrc}.webp` } : {}) });
+const V25 = /^(ceremony|memory|couple|friends|wedding-detail|panorama|bg-|floral)/;
+/** sampleKey is a V2.5 asset name (public/assets/v25) or a legacy /samples name. Sample art is shown in sample mode only. */
+const photo = (id: string, caption: string, sampleKey?: string) => ({ id, caption, ...(sampleKey ? { sampleSrc: V25.test(sampleKey) ? `/assets/v25/${sampleKey}.webp` : `/samples/${sampleKey}.webp` } : {}) });
 
 
 const COMMON_MESSAGE: FieldDef = {
@@ -109,10 +111,10 @@ export const TEMPLATES: TemplateMeta[] = [
         giftNote: "You were the best gift I ever got. Happy birthday.",
       },
       photos: [
-        photo("p1", "The sunrise trek we nearly overslept", "balloons"),
-        photo("p2", "Your terrible dance moves, immortalised", "cake-table"),
-        photo("p3", "Midnight chai that turned into a four hour chat", "frames"),
-        photo("p4", "The day we got completely lost and loved it", "scrapbook-spread"),
+        photo("p1", "Candles, cake and our loudest laughs", "friends-birthday"),
+        photo("p2", "Midnight chai that turned into a four hour chat", "friends-best"),
+        photo("p3", "The day we got completely lost and loved it", "friends-group"),
+        photo("p4", "Your face when you saw the gift", "friends-surprise"),
       ],
     }),
   },
@@ -147,7 +149,7 @@ export const TEMPLATES: TemplateMeta[] = [
         key: "extras.schedule",
         label: "Schedule",
         kind: "textarea",
-        max: 400,
+        max: 700,
         help: "One line per event, written as: time — event",
       },
       COMMON_MESSAGE,
@@ -170,17 +172,17 @@ export const TEMPLATES: TemplateMeta[] = [
           "4:00 PM — Guests arrive\n5:00 PM — Ceremony\n6:30 PM — Cocktails and portraits\n8:00 PM — Dinner and dancing",
       },
       photos: [
-        photo("p1", "Where it began", "wedding-hall"),
-        photo("p2", "The question", "wedding-lamps"),
-        photo("p3", "Our favourite place", "moon-hill"),
-        photo("p4", "Us, always", "lanterns"),
+        photo("p1", "The question", "memory-proposal"),
+        photo("p2", "Engagement day", "couple-engagement"),
+        photo("p3", "A walk before the wedding", "couple-prewedding"),
+        photo("p4", "Small details, big promises", "wedding-detail"),
       ],
     }),
   },
   {
     id: "sacred-beginnings",
     features: ["Ceremony schedule","Venue details","Family introduction"],
-    previewShots: 4,
+    previewShots: 5,
     slug: "sacred-beginnings",
     name: "Sacred Beginnings",
     occasion: "wedding",
@@ -192,7 +194,7 @@ export const TEMPLATES: TemplateMeta[] = [
     coverAlt: "A golden Indian wedding pavilion at sunset with flowers and lanterns",
     coverFit: "cover",
     coverBg: "#F2D9B8",
-    photoSlots: 3,
+    photoSlots: 4,
     supportsAccent: true,
     supportsMusic: true,
     fields: [
@@ -213,9 +215,10 @@ export const TEMPLATES: TemplateMeta[] = [
         key: "extras.schedule",
         label: "Ceremony schedule",
         kind: "textarea",
-        max: 500,
-        help: "One line per ceremony, written as: day or time — ceremony",
+        max: 900,
+        help: "One line per ceremony: when — ceremony — optional description. Haldi, Mehendi, Sangeet, Muhurtham and Feast get illustrative artwork; anything else gets a neutral card.",
       },
+      { key: "extras.mapsUrl", label: "Directions link (optional)", kind: "url", max: 300, help: "A Google Maps (or similar) link. The View directions button only appears when this is set." },
       COMMON_MESSAGE,
     ],
     sample: base({
@@ -237,12 +240,13 @@ export const TEMPLATES: TemplateMeta[] = [
         diyaMessage: "With this light, we begin. Thank you for being part of it.",
         blessing: "Your presence and blessings are our greatest gift.",
         schedule:
-          "Dec 3, 6:00 PM — Haldi and Mehendi\nDec 4, 7:00 PM — Sangeet evening\nDec 5, 7:41 AM — Muhurtham\nDec 5, 1:00 PM — Wedding feast",
+          "Dec 3, 6:00 PM — Haldi and Mehendi — Turmeric, henna and laughter with the closest family\nDec 4, 7:00 PM — Sangeet evening — Songs, dance and blessings under the lanterns\nDec 5, 7:41 AM — Muhurtham — The sacred vows, at the auspicious hour\nDec 5, 1:00 PM — Wedding feast — A traditional banquet shared with everyone we love",
       },
       photos: [
-        photo("p1", "The families meet", "wedding-hall"),
-        photo("p2", "Preparations begin", "wedding-lamps"),
-        photo("p3", "Our favourite place", "moon-hill"),
+        photo("p1", "Engagement portrait", "couple-engagement"),
+        photo("p2", "Under the pillars", "couple-prewedding"),
+        photo("p3", "The ring, the hands, the promise", "wedding-detail"),
+        { id: "venue", caption: "The venue" },
       ],
     }),
   },
@@ -261,7 +265,7 @@ export const TEMPLATES: TemplateMeta[] = [
     coverAlt: "Two plush bunnies cuddling together",
     coverFit: "contain",
     coverBg: "#E7DEF8",
-    photoSlots: 0,
+    photoSlots: 3,
     supportsAccent: true,
     supportsMusic: false,
     fields: [
@@ -286,6 +290,11 @@ export const TEMPLATES: TemplateMeta[] = [
         "Shhh. Rhea thinks she is just coming over for a quiet dinner. Please arrive by 7:15 PM so we can all be hiding when she walks in. Don't tell a soul.",
       extras: {
         timezone: "Asia/Kolkata", honoree: "Rhea", dressCode: "Pastel and party ready" },
+      photos: [
+        photo("p1", "Last year's candles", "friends-birthday"),
+        photo("p2", "Rhea and her people", "friends-group"),
+        photo("p3", "A little surprise is coming", "friends-surprise"),
+      ],
     }),
   },
   {
@@ -303,7 +312,7 @@ export const TEMPLATES: TemplateMeta[] = [
     coverAlt: "A moonlit lavender hillside with floating lanterns",
     coverFit: "cover",
     coverBg: "#2A2140",
-    photoSlots: 3,
+    photoSlots: 5,
     supportsAccent: false,
     supportsMusic: true,
     fields: [
@@ -336,9 +345,11 @@ export const TEMPLATES: TemplateMeta[] = [
         finalLine: "Will you keep making memories with me?",
       },
       photos: [
-        photo("p1", "That rainy evening", "moon-hill"),
-        photo("p2", "Our song", "lanterns"),
-        photo("p3", "Under the stars", "wedding-lamps"),
+        photo("p1", "Where it all began", "memory-first-date"),
+        photo("p2", "Our first adventure", "memory-road-trip"),
+        photo("p3", "The little moments", "memory-rain-walk"),
+        photo("p4", "My favourite place is with you", "memory-sunset"),
+        photo("p5", "The moment everything changed", "memory-proposal"),
       ],
     }),
   },
@@ -357,7 +368,7 @@ export const TEMPLATES: TemplateMeta[] = [
     coverAlt: "An open scrapbook with instant photo frames and a pink envelope",
     coverFit: "cover",
     coverBg: "#EFD9E6",
-    photoSlots: 6,
+    photoSlots: 4,
     supportsAccent: true,
     supportsMusic: true,
     fields: [
@@ -384,12 +395,10 @@ export const TEMPLATES: TemplateMeta[] = [
         closing: "Here's to the next hundred little moments.",
       },
       photos: [
-        photo("p1", "College canteen, every single day", "scrapbook-spread"),
-        photo("p2", "The road trip with the broken playlist", "frames"),
-        photo("p3", "That monsoon walk", "moon-hill"),
-        photo("p4", "Festival night", "lanterns"),
-        photo("p5", "Study group that never studied", "cake-table"),
-        photo("p6", "Just us, being us", "balloons"),
+        photo("p1", "College canteen, every single day", "friends-best"),
+        photo("p2", "The road trip with the broken playlist", "friends-group"),
+        photo("p3", "Birthday night, candles and chaos", "friends-birthday"),
+        photo("p4", "The gift you did not see coming", "friends-surprise"),
       ],
     }),
   },
@@ -422,6 +431,22 @@ export function cloneSample(meta: TemplateMeta): GiftContent {
 /** Sample mode only: show the clearly-labelled demonstration artwork in photo slots. */
 export function withSamplePhotos(c: GiftContent): GiftContent {
   return { ...c, photos: c.photos.map((p) => (p.sampleSrc ? { ...p, src: p.sampleSrc } : p)) };
+}
+
+/**
+ * Studio only: bring back the labelled demonstration artwork for slots the customer has not filled
+ * (unless they removed it). It is never persisted and never part of a published or recipient view.
+ */
+export function restoreSamples(meta: TemplateMeta, c: GiftContent): GiftContent {
+  const art = new Map(meta.sample.photos.map((p) => [p.id, p.sampleSrc] as const));
+  return {
+    ...c,
+    photos: c.photos.map((p) => {
+      const s = art.get(p.id);
+      if (!s) return p;
+      return { ...p, sampleSrc: s, src: p.src ?? (p.noSample ? undefined : s) };
+    }),
+  };
 }
 
 /** Festival designs are not part of the first collection; these suit festive gatherings best. */

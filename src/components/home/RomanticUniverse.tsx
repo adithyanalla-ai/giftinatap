@@ -16,11 +16,20 @@ const MESSAGES = [
   "Wherever the night takes us, I hope it takes us together.",
 ];
 
+// Positions are percentages of the lantern sky (right 58% of the panorama on desktop, a dedicated band on mobile),
+// so lanterns never sit over the heading. `depth` 0 = far (small, dim, soft), 1 = near (large, bright).
 const LANTERNS = [
-  { left: 4, top: 14, size: 17, dur: "9s", delay: "0s" },
-  { left: 24, top: 3, size: 12, dur: "11s", delay: "-3s" },
-  { left: 30, top: 30, size: 15, dur: "10s", delay: "-6s" },
-  { left: 9, top: 50, size: 11, dur: "12s", delay: "-2s" },
+  { left: 8, top: 22, size: 15, depth: 1, dur: "9s", delay: "0s" },
+  { left: 36, top: 6, size: 10, depth: 0.55, dur: "11s", delay: "-3s" },
+  { left: 58, top: 38, size: 13, depth: 0.85, dur: "10s", delay: "-6s" },
+  { left: 22, top: 58, size: 8.5, depth: 0.35, dur: "12s", delay: "-2s" },
+];
+// Decorative far lanterns: not interactive, add depth to the sky.
+const FAR = [
+  { left: 72, top: 8, size: 5, dur: "13s", delay: "-4s" },
+  { left: 88, top: 30, size: 6, dur: "15s", delay: "-8s" },
+  { left: 46, top: 66, size: 5.5, dur: "14s", delay: "-1s" },
+  { left: 80, top: 62, size: 4.5, dur: "16s", delay: "-5s" },
 ];
 
 const STARS = [
@@ -63,10 +72,15 @@ export function RomanticUniverse() {
       aria-labelledby="romantic-title"
       className="on-dark relative overflow-hidden bg-midnight text-ivory"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-[#fbeee6] to-transparent" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-[#f9e9ee] to-transparent" />
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-1/4 top-0 h-[70%] w-[90%] rounded-full bg-plum/40 blur-[120px]" />
+      {/* One continuous environment: the panorama fills the section. The moon sits on the right; the left stays calm for the heading. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[560px] [mask-image:linear-gradient(to_bottom,transparent,#000_28%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28%)] sm:h-[620px] lg:inset-0 lg:h-auto lg:[mask-image:none] lg:[-webkit-mask-image:none]">
+        <Image
+          src="/assets/v25/panorama-romantic.webp"
+          alt=""
+          fill
+          sizes="100vw"
+          className="object-cover [object-position:80%_50%] sm:[object-position:65%_50%] lg:[object-position:50%_50%]"
+        />
         {STARS.map(([l, t, d], i) => (
           <span
             key={i}
@@ -76,8 +90,9 @@ export function RomanticUniverse() {
         ))}
       </div>
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[0.8fr_1.2fr] lg:gap-6">
-        <div className="relative z-10 lg:pr-4">
+      <div className="relative mx-auto flex max-w-[1440px] flex-col px-5 py-14 sm:px-8 sm:py-20 lg:min-h-[640px] lg:justify-center lg:px-12 lg:py-20">
+        <div className="relative z-10 lg:max-w-[40%]">
+          <div aria-hidden className="pointer-events-none absolute -inset-x-8 -inset-y-10 -z-10 bg-[radial-gradient(ellipse_70%_60%_at_40%_50%,rgba(36,29,53,0.72),transparent_75%)]" />
           <Reveal>
             <p className="text-[0.78rem] font-medium uppercase tracking-[0.24em] text-gold">Romantic Universe</p>
             <h2 id="romantic-title" className="mt-3 text-4xl font-medium leading-[1.04] sm:text-5xl lg:text-[3.3rem]">
@@ -130,20 +145,18 @@ export function RomanticUniverse() {
           </div>
         </div>
 
-        <div className="relative lg:-ml-24">
-          <div className="relative mx-auto aspect-[4/3] w-full max-w-3xl lg:max-w-none">
-            <div
-              className="parallax-y absolute inset-0 overflow-hidden [--px:18px] [mask-image:radial-gradient(ellipse_72%_72%_at_55%_50%,#000_55%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_72%_72%_at_55%_50%,#000_55%,transparent_100%)]"
-            >
-              <Image
-                src="/assets/world-romantic.webp"
-                alt="A moonlit lavender hillside with floating lanterns"
-                fill
-                sizes="(min-width:1280px) 760px, (min-width:1024px) 62vw, 92vw"
-                className="object-cover"
-              />
-              <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(36,29,53,0.55), rgba(36,29,53,0) 30%)" }} />
-            </div>
+        <div className="relative mt-8 h-[340px] sm:h-[420px] lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:h-auto lg:w-[58%]">
+          <div className="absolute inset-0">
+            {FAR.map((l, i) => (
+              <span
+                key={`far-${i}`}
+                aria-hidden
+                className="float absolute block opacity-70 blur-[1px]"
+                style={{ left: `${l.left}%`, top: `${l.top}%`, width: `${l.size}%`, ["--amp" as string]: "6px", ["--dur" as string]: l.dur, ["--delay" as string]: l.delay }}
+              >
+                <Art asset="lantern" alt="" sizes="48px" className="h-auto w-full" />
+              </span>
+            ))}
 
             {LANTERNS.map((l, i) => {
               const isLit = lit.includes(i);
@@ -151,7 +164,7 @@ export function RomanticUniverse() {
                 <div
                   key={i}
                   className="absolute"
-                  style={{ left: `${l.left}%`, top: `${l.top}%`, width: `max(48px, ${l.size}%)`, opacity: gone.includes(i) ? 0 : 1, transform: gone.includes(i) && !reduced ? "translateY(-260%)" : "none", transition: reduced ? "opacity .3s" : "transform 4.5s cubic-bezier(.3,.1,.3,1), opacity 4.5s ease-in", pointerEvents: gone.includes(i) ? "none" : "auto" }}
+                  style={{ left: `${l.left}%`, top: `${l.top}%`, width: `max(52px, ${l.size}%)`, opacity: gone.includes(i) ? 0 : 0.55 + 0.45 * l.depth, transform: gone.includes(i) && !reduced ? "translateY(-260%)" : "none", transition: reduced ? "opacity .3s" : "transform 4.5s cubic-bezier(.3,.1,.3,1), opacity 4.5s ease-in", pointerEvents: gone.includes(i) ? "none" : "auto" }}
                 >
                   <div
                     className="transition-transform duration-[2800ms] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
@@ -178,7 +191,7 @@ export function RomanticUniverse() {
                         style={{
                           filter: isLit
                             ? "brightness(1.18) saturate(1.25) drop-shadow(0 0 18px rgba(255,200,120,0.9))"
-                            : "brightness(0.62) saturate(0.8)",
+                            : `brightness(${0.5 + 0.2 * l.depth}) saturate(0.85)`,
                         }}
                       >
                         <Art asset="lantern" alt="" sizes="(min-width:1024px) 140px, 20vw" className="h-auto w-full" />

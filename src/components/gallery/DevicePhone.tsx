@@ -1,14 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import films from "../../../public/previews/films.json";
+import { usePrefersReducedMotion } from "@/components/ui/hooks";
 
 interface Props {
   slug: string;
   name: string;
   shots: number;
-  /** Cycle automatically while `active` (hover / focus on desktop). */
-  active: boolean;
+  /** True while this card's animated preview is playing. Only one card plays at a time (the parent enforces it). */
+  playing: boolean;
+  onPlay: () => void;
+  onStop: () => void;
   priority?: boolean;
 }
 
@@ -17,15 +21,13 @@ interface Props {
  * screenshots captured from the template (scripts/capture-previews.js).
  * Touch users swipe (native scroll-snap); pointer users see it cycle on hover/focus.
  */
-export function DevicePhone({ slug, name, shots, active, priority }: Props) {
+export function DevicePhone({ slug, name, shots, playing, onPlay, onStop, priority }: Props) {
+  const film = (films as Record<string, { tiles: number }>)[slug];
+  const reduced = usePrefersReducedMotion();
+  const root = useRef<HTMLDivElement>(null);
+  const seconds = film ? Math.min(12, 3.2 + film.tiles * 1.25) : 0;
   const strip = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-
-  const goTo = useCallback((i: number) => {
-    const el = strip.current;
-    if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }, []);
 
   useEffect(() => {
     const el = strip.current;
@@ -35,22 +37,17 @@ export function DevicePhone({ slug, name, shots, active, priority }: Props) {
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Pause (stop) whenever the card leaves the viewport.
   useEffect(() => {
-    if (!active) {
-      if (strip.current && strip.current.scrollLeft !== 0) goTo(0);
-      return;
-    }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let i = 0;
-    const id = window.setInterval(() => {
-      i = (i + 1) % shots;
-      goTo(i);
-    }, 1700);
-    return () => window.clearInterval(id);
-  }, [active, shots, goTo]);
+    const el = root.current;
+    if (!el || !playing) return;
+    const io = new IntersectionObserver(([e]) => { if (e && !e.isIntersecting) onStop(); }, { threshold: 0.2 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [playing, onStop]);
 
   return (
-    <div className="relative mx-auto w-[52%] min-w-[140px] max-w-[200px]">
+    <div ref={root} className="relative mx-auto w-[52%] min-w-[140px] max-w-[200px]">
       {/* contact shadow */}
       <span aria-hidden className="absolute -bottom-3 left-[8%] right-[8%] h-5 rounded-[50%] bg-plum/25 blur-[10px]" />
       <div
@@ -80,6 +77,18 @@ export function DevicePhone({ slug, name, shots, active, priority }: Props) {
             </div>
           ))}
         </div>
+        {/* Animated preview: real captured screens of the actual sample, scrolled like a recipient would */}
+        {film && playing && !reduced && (
+          <div className="pointer-events-none absolute inset-[7px] overflow-hidden rounded-[1.6rem] bg-midnight" style={{ animation: `film-fade ${seconds}s linear both` }} onAnimationEnd={onStop} aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/previews/${slug}-film.webp`} alt="" className="block w-full" draggable={false} style={{ animation: `film-scroll ${seconds}s cubic-bezier(.45,.05,.3,1) both`, ["--film-end" as string]: `${-((film.tiles - 1) / film.tiles) * 100}%` }} />
+          </div>
+        )}
+        {film && !reduced && (
+          <button type="button" onClick={playing ? onStop : onPlay} aria-pressed={playing} className="absolute inset-x-[16%] bottom-5 z-10 flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-ivory/95 px-3 text-xs font-medium text-plum shadow-soft">
+            <span aria-hidden>{playing ? "■" : "▶"}</span>{playing ? "Stop" : "Play preview"}<span className="sr-only"> of {name}</span>
+          </button>
+        )}
         {/* dynamic-island style speaker slot */}
         <span aria-hidden className="pointer-events-none absolute left-1/2 top-[14px] h-[7px] w-[22%] -translate-x-1/2 rounded-full bg-midnight/80" />
       </div>

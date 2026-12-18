@@ -3,8 +3,13 @@
 import { useState } from "react";
 import { Reveal } from "@/components/ui/Reveal";
 import { EnvelopeReveal } from "@/components/experience/EnvelopeReveal";
-import { formatLongDate, formatTime, formatWeekday, parseSchedule } from "@/lib/format";
-import { AddToCalendar, Countdown, PhotoFrame, RsvpForm, accentVars, x, type TemplateProps } from "./shared";
+import Image from "next/image";
+import { Depth, MaskReveal, ScrollScene, Unveil } from "@/components/scroll";
+import { formatLongDate, formatTime, formatWeekday, parseCeremonies } from "@/lib/format";
+import { AddToCalendar, Countdown, RsvpForm, accentVars, x, type TemplateProps } from "./shared";
+import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from "./media";
+
+const IVORY = { backgroundColor: "#fbf6ec", backgroundImage: "url(/assets/v25/bg-ivory.webp)", backgroundSize: "cover", backgroundPosition: "center" } as const;
 
 const GOLD = "text-[#8a6a1e]";
 
@@ -15,10 +20,12 @@ export function RoyalVows({ content: c }: TemplateProps) {
   const p1 = x(c, "partner1", "Partner one");
   const p2 = x(c, "partner2", "Partner two");
   const tz = x(c, "timezone") || undefined;
-  const schedule = parseSchedule(x(c, "schedule"));
+  const schedule = parseCeremonies(x(c, "schedule"));
+  const photos = usePhotos(c);
+  const lb = useLightbox();
 
   return (
-    <div className="min-h-full bg-[#fbf4e8] font-body text-charcoal" style={accentVars(c.accent)}>
+    <div className="min-h-full font-body text-charcoal" style={{ ...accentVars(c.accent), ...IVORY }}>
       {/* 1. Premium invitation cover + wax-seal envelope */}
       <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-10 text-center">
         <div aria-hidden className="absolute inset-4 border border-[#e2bc76]/70 sm:inset-8" />
@@ -49,67 +56,118 @@ export function RoyalVows({ content: c }: TemplateProps) {
 
       {opened && (
         <>
-          {/* 2. The invitation */}
-          <Reveal as="section" className="px-6 py-20 text-center">
-            <p className="mx-auto max-w-lg font-heading text-2xl italic leading-relaxed">{c.message}</p>
-            <div className="mx-auto my-8 h-px w-20 bg-[#e2bc76]" />
-            <p className="font-heading text-3xl">{formatWeekday(c.eventDate)}</p>
-            <p className="font-heading text-xl text-[var(--accent)]">{formatLongDate(c.eventDate)}</p>
-            {c.eventTime && <p className="mt-1 text-sm uppercase tracking-[0.2em]">{formatTime(c.eventTime)}</p>}
-            <AddToCalendar className="btn btn-ghost mt-6 !min-h-11 !px-5 !py-2 text-sm" title={`${p1} & ${p2} wedding`} date={c.eventDate} time={c.eventTime} tz={tz} location={[c.location, x(c, "venueAddress")].filter(Boolean).join(", ")} description={c.message} />
-          </Reveal>
+          {/* 1b. Panoramic couple photograph: opens like a folded sheet as you scroll, and the picture settles in */}
+          {photos[2] ? (
+            <ScrollScene as="section" className="relative px-0 pb-4 pt-2 sm:px-8">
+              <div className="mx-auto max-w-[1400px]">
+                <MaskReveal shape="up" className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[21/9]">
+                  <Depth depth={50} className="absolute -inset-y-[10%] inset-x-0"><SmartImg src={photos[2].src!} alt={photos[2].caption || "The couple"} slot={photos[2]} sizes="(min-width:1400px) 1400px, 100vw" /></Depth>
+                  <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#fbf6ec]/90 to-transparent" />
+                  {isSample(photos[2]) && <SampleTag className="right-3 top-3" />}
+                </MaskReveal>
+                <p className="mt-3 text-center font-heading text-lg italic"><Unveil text={`${formatLongDate(c.eventDate)}`} /></p>
+              </div>
+            </ScrollScene>
+          ) : null}
+
+          {/* 2. The invitation: portrait beside the words */}
+          <section className="px-5 py-14 sm:px-8 lg:py-24">
+            <div className={`mx-auto grid max-w-[1200px] items-center gap-10 lg:gap-16 ${photos[0] ? "lg:grid-cols-[5fr_6fr]" : ""}`}>
+              {photos[0] && (
+                <ScrollScene className="mx-auto w-full max-w-md">
+                  <button type="button" onClick={() => lb.open(0)} aria-label={`Open photo: ${photos[0].caption || "portrait"}`} className="mask-up group relative block aspect-[4/5] w-full border border-[#e2bc76] bg-white p-3 shadow-soft" style={{ transform: "rotate(calc((1 - var(--r, 1)) * -3deg))" }}>
+                    <span className="relative block h-full w-full overflow-hidden">
+                      <SmartImg src={photos[0].src!} alt="" slot={photos[0]} sizes="(min-width:1024px) 440px, 90vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
+                      {isSample(photos[0]) && <SampleTag className="left-2 top-2" />}
+                    </span>
+                  </button>
+                </ScrollScene>
+              )}
+              <ScrollScene className="text-center">
+                <p className={`text-xs uppercase tracking-[0.35em] ${GOLD}`}>The invitation</p>
+                <p className="mx-auto mt-5 max-w-lg font-heading text-2xl italic leading-relaxed sm:text-3xl"><Unveil text={c.message} /></p>
+                <div className="mx-auto my-8 h-px w-20 bg-[#e2bc76]" />
+                <p className="font-heading text-3xl">{formatWeekday(c.eventDate)}</p>
+                <p className="font-heading text-xl text-[var(--accent)]">{formatLongDate(c.eventDate)}</p>
+                {c.eventTime && <p className="mt-1 text-sm uppercase tracking-[0.2em]">{formatTime(c.eventTime)}</p>}
+                <AddToCalendar className="btn btn-ghost mt-6 !min-h-11 !px-5 !py-2 text-sm" title={`${p1} & ${p2} wedding`} date={c.eventDate} time={c.eventTime} tz={tz} location={[c.location, x(c, "venueAddress")].filter(Boolean).join(", ")} description={c.message} />
+              </ScrollScene>
+            </div>
+          </section>
 
           {/* 3. Live countdown */}
-          <section className="bg-[var(--accent)] px-6 py-16 text-center text-ivory">
+          <section className="bg-[var(--accent)] px-6 py-12 text-center text-ivory lg:py-16">
             <p className="mb-6 text-xs uppercase tracking-[0.3em] text-[#e2bc76]">Counting down</p>
             <Countdown date={c.eventDate} time={c.eventTime} tz={tz} />
           </section>
 
-          {/* 4. Interactive schedule */}
+          {/* 4. Interactive schedule, with the pre-wedding photograph beside it */}
           {schedule.length > 0 && (
-            <section className="px-6 py-20">
-              <h2 className="text-center font-heading text-4xl">The <em className="italic text-[var(--accent)]">day</em></h2>
-              <ol className="mx-auto mt-10 max-w-md border-l border-[#e2bc76] pl-6">
-                {schedule.map((s, i) => (
-                  <li key={s.what} className="relative pb-6 last:pb-0">
-                    <span className={`absolute -left-[1.85rem] top-2 h-3 w-3 rounded-full transition-all ${sel === i ? "scale-150 bg-[var(--accent)]" : "bg-[#e2bc76]"}`} />
-                    <button type="button" aria-expanded={sel === i} onClick={() => setSel(sel === i ? null : i)} className="block w-full text-left">
-                      <p className={`text-sm font-medium ${GOLD}`}>{s.when}</p>
-                      <p className="font-heading text-xl">{s.what}</p>
+            <section className="px-5 py-14 sm:px-8 lg:py-24">
+              <div className={`mx-auto grid max-w-[1200px] items-center gap-10 lg:gap-16 ${photos[1] ? "lg:grid-cols-2" : ""}`}>
+                <div>
+                  <h2 className="text-center font-heading text-4xl lg:text-left">The <em className="italic text-[var(--accent)]">day</em></h2>
+                  <ol className="mx-auto mt-10 max-w-md border-l border-[#e2bc76] pl-6 lg:mx-0">
+                    {schedule.map((s, i) => (
+                      <li key={`${s.what}-${i}`} className="relative pb-6 last:pb-0">
+                        <span className={`absolute -left-[1.85rem] top-2 h-3 w-3 rounded-full transition-all ${sel === i ? "scale-150 bg-[var(--accent)]" : "bg-[#e2bc76]"}`} />
+                        <button type="button" aria-expanded={sel === i} onClick={() => setSel(sel === i ? null : i)} className="block min-h-11 w-full text-left">
+                          <p className={`text-sm font-medium ${GOLD}`}>{s.when}</p>
+                          <p className="font-heading text-xl">{s.what}</p>
+                        </button>
+                        <div className="grid transition-[grid-template-rows] duration-500" style={{ gridTemplateRows: sel === i ? "1fr" : "0fr" }}>
+                          <div className="overflow-hidden text-sm text-charcoal/75" aria-hidden={sel !== i}>
+                            {s.detail && <p className="pt-1">{s.detail}</p>}
+                            <p className="pt-1">{c.location}{x(c, "venueAddress") ? `, ${x(c, "venueAddress")}` : ""}</p>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-6 text-center text-xs text-charcoal/55 lg:text-left">Tap an event for its details</p>
+                </div>
+                {photos[1] && (
+                  <Reveal>
+                    <button type="button" onClick={() => lb.open(1)} aria-label={`Open photo: ${photos[1].caption || "photograph"}`} className="group relative block aspect-[4/3] w-full overflow-hidden border border-[#e2bc76] bg-white p-3 shadow-soft">
+                      <span className="relative block h-full w-full overflow-hidden">
+                        <SmartImg src={photos[1].src!} alt="" slot={photos[1]} sizes="(min-width:1024px) 560px, 92vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
+                        {isSample(photos[1]) && <SampleTag className="left-2 top-2" />}
+                      </span>
                     </button>
-                    <div className="grid transition-[grid-template-rows] duration-500" style={{ gridTemplateRows: sel === i ? "1fr" : "0fr" }}>
-                      <p className="overflow-hidden text-sm text-charcoal/75"><span className="block pt-1">{c.location}{x(c, "venueAddress") ? `, ${x(c, "venueAddress")}` : ""}</span></p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-6 text-center text-xs text-charcoal/55">Tap an event for its location</p>
+                    <p className="mt-2 text-center font-heading text-sm italic">{photos[1].caption}</p>
+                  </Reveal>
+                )}
+              </div>
             </section>
           )}
 
-          {/* 5. Couple photographs */}
-          {c.photos.length > 0 && (
-            <section className="px-4 py-16">
+          {/* 5. Our story: editorial collage (the first two photographs appear above, the rest here) */}
+          {photos.length > 3 && (
+            <section className="px-5 py-14 sm:px-8 lg:py-24">
               <h2 className="text-center font-heading text-4xl">Our <em className="italic text-[var(--accent)]">story</em></h2>
-              <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-3">
-                {c.photos.map((ph, i) => (
-                  <figure key={ph.id} className={i % 3 === 0 ? "col-span-2" : ""}>
-                    <div className={`relative overflow-hidden border-[5px] border-white shadow-soft outline outline-1 outline-[#e2bc76]/60 ${i % 3 === 0 ? "aspect-[16/9]" : "aspect-square"}`}>
-                      <PhotoFrame slot={ph} sprite="el-star-gold" />
-                      {ph.sampleSrc && ph.src === ph.sampleSrc && <span className="absolute right-2 top-2 rounded bg-midnight/65 px-1.5 py-0.5 text-[0.55rem] uppercase tracking-wider text-ivory">Sample art</span>}
-                    </div>
-                    <figcaption className="mt-2 text-center font-heading text-sm italic">{ph.caption}</figcaption>
-                  </figure>
-                ))}
+              <div className="mx-auto mt-10 grid max-w-[1200px] gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {photos.slice(3).map((ph, k) => {
+                  const i = k + 3;
+                  return (
+                    <ScrollScene as="figure" key={ph.id} className={k === 0 ? `sm:col-span-2 ${photos.length === 4 ? "lg:col-span-3" : "lg:col-span-2"}` : k % 2 ? "lg:mt-10" : ""}>
+                      <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${ph.caption || "photograph"}`} className={`mask-up group relative block w-full overflow-hidden border-[5px] border-white shadow-soft outline outline-1 outline-[#e2bc76]/60 ${k === 0 ? "aspect-[16/9]" : "aspect-[4/5] sm:aspect-square lg:aspect-[4/5]"}`}>
+                        <SmartImg src={ph.src!} alt="" slot={ph} sizes="(min-width:1024px) 760px, 92vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
+                        {isSample(ph) && <SampleTag className="right-2 top-2" />}
+                      </button>
+                      <figcaption className="mt-2 text-center font-heading text-sm italic">{ph.caption}</figcaption>
+                    </ScrollScene>
+                  );
+                })}
               </div>
             </section>
           )}
 
           {/* 6. Venue */}
-          <section className="bg-white/70 px-6 py-20 text-center">
-            <h2 className="font-heading text-4xl">Venue</h2>
-            <p className="mt-4 font-heading text-2xl text-[var(--accent)]">{c.location}</p>
-            <p className="mt-1 text-charcoal/70">{x(c, "venueAddress")}</p>
+          <section className="relative overflow-hidden bg-white/70 px-6 py-14 text-center lg:py-20">
+            <Image src="/assets/v25/floral-corner.webp" alt="" width={1254} height={1254} sizes="220px" aria-hidden className="pointer-events-none absolute -right-10 -top-10 w-40 -scale-x-100 opacity-60 sm:w-56" />
+            <h2 className="relative font-heading text-4xl">Venue</h2>
+            <p className="relative mt-4 font-heading text-2xl text-[var(--accent)]">{c.location}</p>
+            <p className="relative mt-1 text-charcoal/70">{x(c, "venueAddress")}</p>
           </section>
 
           {/* 7. RSVP + closing invitation */}
@@ -124,6 +182,7 @@ export function RoyalVows({ content: c }: TemplateProps) {
             <p className="hand mt-3 text-3xl text-[var(--accent)]">{p1} &amp; {p2}</p>
             <button type="button" onClick={() => { setOpened(false); setRun((r) => r + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn btn-ghost mt-8 !min-h-11 !px-5 !py-2 text-sm">Replay the invitation</button>
           </section>
+          <Lightbox photos={photos} index={lb.index} onClose={lb.close} onIndex={lb.set} />
         </>
       )}
     </div>

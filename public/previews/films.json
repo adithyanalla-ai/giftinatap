@@ -1,0 +1,32 @@
+{
+ "birthday-wonderland": {
+  "tiles": 7,
+  "w": 488,
+  "h": 1055
+ },
+ "little-memories": {
+  "tiles": 4,
+  "w": 488,
+  "h": 1055
+ },
+ "royal-vows": {
+  "tiles": 6,
+  "w": 488,
+  "h": 1055
+ },
+ "sacred-beginnings": {
+  "tiles": 7,
+  "w": 488,
+  "h": 1055
+ },
+ "secret-celebration": {
+  "tiles": 4,
+  "w": 488,
+  "h": 1055
+ },
+ "under-the-stars": {
+  "tiles": 7,
+  "w": 488,
+  "h": 1055
+ }
+}

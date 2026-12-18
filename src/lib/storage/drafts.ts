@@ -30,7 +30,7 @@ interface StoredDraft {
 
 const stripSrc = (content: GiftContent): GiftContent => ({
   ...content,
-  photos: content.photos.map(({ id, caption }) => ({ id, caption })),
+  photos: content.photos.map(({ id, caption, fit, focus, noSample }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(noSample ? { noSample } : {}) })),
 });
 
 export function loadDraft(templateId: TemplateId): StoredDraft | null {
@@ -179,10 +179,11 @@ export async function hydratePhotos(
   const photos: PhotoSlot[] = await Promise.all(
     content.photos.map(async (p) => {
       const blob = await getPhotoBlob(templateId, p.id);
-      if (!blob) return { id: p.id, caption: p.caption };
+      const keep = { id: p.id, caption: p.caption, ...(p.fit ? { fit: p.fit } : {}), ...(p.focus ? { focus: p.focus } : {}), ...(p.noSample ? { noSample: true } : {}) };
+      if (!blob) return keep;
       const url = URL.createObjectURL(blob);
       urls.push(url);
-      return { id: p.id, caption: p.caption, src: url };
+      return { ...keep, src: url };
     }),
   );
   return { content: { ...content, photos }, revoke: () => urls.forEach((u) => URL.revokeObjectURL(u)) };

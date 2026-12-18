@@ -246,20 +246,29 @@ export function Boutique() {
 
 function TemplateCard({ template: t, index, onQuick }: { template: TemplateMeta; index: number; onQuick: (btn: HTMLElement) => void }) {
   const [hot, setHot] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const play = useCallback(() => { window.dispatchEvent(new CustomEvent("giat:film", { detail: t.slug })); setPlaying(true); }, [t.slug]);
+  const stop = useCallback(() => setPlaying(false), []);
+  // Only one animated preview plays at a time.
+  useEffect(() => {
+    const h = (e: Event) => { if ((e as CustomEvent).detail !== t.slug) setPlaying(false); };
+    window.addEventListener("giat:film", h);
+    return () => window.removeEventListener("giat:film", h);
+  }, [t.slug]);
   return (
     <article
       className="group flex h-full flex-col"
-      onPointerEnter={(e) => e.pointerType === "mouse" && setHot(true)}
-      onPointerLeave={() => setHot(false)}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") { setHot(true); play(); } }}
+      onPointerLeave={(e) => { setHot(false); if (e.pointerType === "mouse") stop(); }}
       onFocusCapture={() => setHot(true)}
-      onBlurCapture={() => setHot(false)}
+      onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHot(false); }}
     >
       <div
         className="relative overflow-hidden rounded-[2rem] px-4 pb-6 pt-8 shadow-soft"
         style={{ background: `radial-gradient(90% 70% at 50% 28%, #fffaf3 0%, ${t.coverBg} 78%)` }}
       >
         <div className={`transition-transform duration-700 [transition-timing-function:var(--ease-soft)] ${hot ? "-translate-y-2 [transform:perspective(900px)_rotateX(3deg)_rotateY(-4deg)_translateY(-8px)]" : ""}`}>
-          <DevicePhone slug={t.slug} name={t.name} shots={t.previewShots} active={hot} priority={index < 3} />
+          <DevicePhone slug={t.slug} name={t.name} shots={t.previewShots} playing={playing} onPlay={play} onStop={stop} priority={index < 3} />
         </div>
         <p className="mt-5 text-center text-[0.72rem] font-medium uppercase tracking-[0.2em] text-plum/75">{t.occasionLabel}</p>
         <button

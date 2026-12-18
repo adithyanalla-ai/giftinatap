@@ -1,0 +1,170 @@
+{
+ "ceremony-haldi": {
+  "asset": 32,
+  "width": 1448,
+  "height": 1086,
+  "alpha": false,
+  "sourceKB": 2974,
+  "webpKB": 306
+ },
+ "ceremony-mehendi": {
+  "asset": 33,
+  "width": 1448,
+  "height": 1086,
+  "alpha": false,
+  "sourceKB": 3278,
+  "webpKB": 362
+ },
+ "ceremony-sangeet": {
+  "asset": 34,
+  "width": 1448,
+  "height": 1086,
+  "alpha": false,
+  "sourceKB": 3126,
+  "webpKB": 354
+ },
+ "ceremony-muhurtham": {
+  "asset": 35,
+  "width": 1448,
+  "height": 1086,
+  "alpha": false,
+  "sourceKB": 3024,
+  "webpKB": 311
+ },
+ "ceremony-feast": {
+  "asset": 36,
+  "width": 1448,
+  "height": 1086,
+  "alpha": false,
+  "sourceKB": 3238,
+  "webpKB": 335
+ },
+ "bg-maroon": {
+  "asset": 37,
+  "width": 1672,
+  "height": 941,
+  "alpha": false,
+  "sourceKB": 2357,
+  "webpKB": 29
+ },
+ "floral-corner": {
+  "asset": 38,
+  "width": 1254,
+  "height": 1254,
+  "alpha": true,
+  "sourceKB": 1320,
+  "webpKB": 346
+ },
+ "panorama-romantic": {
+  "asset": 39,
+  "width": 1870,
+  "height": 841,
+  "alpha": false,
+  "sourceKB": 2229,
+  "webpKB": 123
+ },
+ "bg-ivory": {
+  "asset": 40,
+  "width": 1672,
+  "height": 941,
+  "alpha": false,
+  "sourceKB": 2044,
+  "webpKB": 17
+ },
+ "memory-first-date": {
+  "asset": 41,
+  "width": 1122,
+  "height": 1402,
+  "alpha": false,
+  "sourceKB": 2437,
+  "webpKB": 136
+ },
+ "memory-road-trip": {
+  "asset": 42,
+  "width": 1122,
+  "height": 1402,
+  "alpha": false,
+  "sourceKB": 2655,
+  "webpKB": 200
+ },
+ "memory-rain-walk": {
+  "asset": 43,
+  "width": 1122,
+  "height": 1402,
+  "alpha": false,
+  "sourceKB": 2750,
+  "webpKB": 191
+ },
+ "memory-sunset": {
+  "asset": 44,
+  "width": 1448,
+  "height": 1086,
+  "alpha": false,
+  "sourceKB": 2307,
+  "webpKB": 120
+ },
+ "memory-proposal": {
+  "asset": 45,
+  "width": 1122,
+  "height": 1402,
+  "alpha": false,
+  "sourceKB": 2419,
+  "webpKB": 163
+ },
+ "couple-engagement": {
+  "asset": 46,
+  "width": 1122,
+  "height": 1402,
+  "alpha": false,
+  "sourceKB": 2769,
+  "webpKB": 223
+ },
+ "couple-prewedding": {
+  "asset": 47,
+  "width": 1672,
+  "height": 941,
+  "alpha": false,
+  "sourceKB": 2736,
+  "webpKB": 233
+ },
+ "wedding-detail": {
+  "asset": 48,
+  "width": 1122,
+  "height": 1402,
+  "alpha": false,
+  "sourceKB": 2319,
+  "webpKB": 135
+ },
+ "friends-birthday": {
+  "asset": 49,
+  "width": 1448,
+  "height": 1086,
+  "alpha": false,
+  "sourceKB": 2582,
+  "webpKB": 157
+ },
+ "friends-best": {
+  "asset": 50,
+  "width": 1122,
+  "height": 1402,
+  "alpha": false,
+  "sourceKB": 2892,
+  "webpKB": 227
+ },
+ "friends-group": {
+  "asset": 51,
+  "width": 1448,
+  "height": 1086,
+  "alpha": false,
+  "sourceKB": 2849,
+  "webpKB": 202
+ },
+ "friends-surprise": {
+  "asset": 52,
+  "width": 1122,
+  "height": 1402,
+  "alpha": false,
+  "sourceKB": 2560,
+  "webpKB": 153
+ }
+}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { publishing } from "@/lib/publishing";
-import { ACCENTS, cloneSample, readField, writeField } from "@/lib/templates/registry";
+import { ACCENTS, cloneSample, readField, restoreSamples, writeField } from "@/lib/templates/registry";
 import {
   PHOTO_RULES,
   clearDraft,
@@ -15,7 +15,7 @@ import {
   saveDraft,
   validatePhotoFile,
 } from "@/lib/storage/drafts";
-import type { AccentId, FieldDef, GiftContent, TemplateMeta } from "@/lib/templates/types";
+import type { AccentId, FieldDef, GiftContent, PhotoSlot, TemplateMeta } from "@/lib/templates/types";
 
 type Errors = Record<string, string>;
 type Tab = "edit" | "preview";
@@ -36,7 +36,7 @@ function validate(meta: TemplateMeta, c: GiftContent): Errors {
 }
 
 export function Editor({ meta }: { meta: TemplateMeta }) {
-  const [content, setContent] = useState<GiftContent>(() => cloneSample(meta));
+  const [content, setContent] = useState<GiftContent>(() => restoreSamples(meta, cloneSample(meta)));
   const [loaded, setLoaded] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -65,13 +65,14 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     hydratePhotos(meta.id, d.content).then((r) => {
       if (!live) return r.revoke();
       urls.current.push(...r.content.photos.flatMap((p) => (p.src ? [p.src] : [])));
-      setContent(r.content);
+      setContent(restoreSamples(meta, r.content));
       setStatus({ text: `Draft restored from this device (${new Date(d.updatedAt).toLocaleString()}).`, ok: true });
       setLoaded(true);
     });
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta.id]);
 
   useEffect(() => {
@@ -150,7 +151,17 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     const slot = content.photos[idx];
     if (!slot) return;
     await deletePhoto(meta.id, slot.id);
-    update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { id: p.id, caption: p.caption } : p)) });
+    update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: undefined, noSample: true } : p)) });
+  };
+  const showSampleArt = (idx: number) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: p.sampleSrc, noSample: false } : p)) });
+  const patchPhoto = (idx: number, patch: Partial<PhotoSlot>) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, ...patch } : p)) });
+  /** Slots move together with their ids, so each stored customer photo stays attached to the right slot. */
+  const movePhoto = (idx: number, d: -1 | 1) => {
+    const j = idx + d;
+    if (j < 0 || j >= content.photos.length) return;
+    const photos = [...content.photos];
+    [photos[idx], photos[j]] = [photos[j]!, photos[idx]!];
+    update({ ...content, photos });
   };
 
   const save = () => {
@@ -168,7 +179,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
 
   const reset = async () => {
     await clearDraft(meta.id);
-    setContent(cloneSample(meta));
+    setContent(restoreSamples(meta, cloneSample(meta)));
     setErrors({});
     setTouched({});
     setDirty(false);
@@ -252,35 +263,68 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
             {meta.photoSlots > 0 && (
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-midnight">Photographs and captions</legend>
-                <p className="mb-3 text-xs text-charcoal/60">JPG, PNG or WebP up to 12 MB. Photos are resized and stay on this device.</p>
-                <div className="space-y-4">
-                  {content.photos.map((p, i) => (
-                    <div key={p.id} className="rounded-2xl border border-plum/15 bg-white p-3">
-                      <div className="flex gap-3">
-                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-blush">
-                          {p.src ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={p.src} alt={`Photo ${i + 1} preview`} className="h-full w-full object-cover" />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/70">No photo</div>
-                          )}
-                        </div>
-                        <div className="flex-1">
-                          <label htmlFor={`cap-${p.id}`} className="sr-only">Caption for photo {i + 1}</label>
-                          <input id={`cap-${p.id}`} value={p.caption} maxLength={80} placeholder={`Caption ${i + 1}`} onChange={(e) => update({ ...content, photos: content.photos.map((q, j) => (j === i ? { ...q, caption: e.target.value } : q)) })} className={input + " !py-2 text-sm"} />
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <label className="btn btn-ghost !min-h-10 cursor-pointer !px-4 !py-1.5 text-sm">
-                              {p.src ? "Replace" : "Add photo"}
-                              <input type="file" accept={PHOTO_RULES.types.join(",")} className="sr-only" onChange={(e) => { void onPhoto(i, e.target.files?.[0]); e.target.value = ""; }} />
-                            </label>
-                            {p.src && <button type="button" onClick={() => void removePhoto(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Remove</button>}
+                <p className="mb-3 text-xs text-charcoal/60">JPG, PNG or WebP up to 12 MB. Photos are resized and stay on this device. Slots marked “Sample art” show demonstration artwork of fictional people so you can see the design. It is never published: replace it with your own photo, or remove it.</p>
+                <label className="mb-3 flex min-h-11 items-center gap-3 text-sm">
+                  <input type="checkbox" checked={content.extras.hidePhotos === "1"} onChange={(e) => update({ ...content, extras: { ...content.extras, hidePhotos: e.target.checked ? "1" : "" } })} className="h-5 w-5 accent-[var(--color-plum)]" />
+                  Hide the photo gallery in this gift
+                </label>
+                <ul className="space-y-4">
+                  {content.photos.map((p, i) => {
+                    const sample = !!p.src && p.src === p.sampleSrc;
+                    return (
+                      <li key={p.id} className="rounded-2xl border border-plum/15 bg-white p-3">
+                        <div className="flex gap-3">
+                          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-blush">
+                            {p.src ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={p.src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" }} />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/70">No photo</div>
+                            )}
+                            {sample && <span className="absolute inset-x-0 bottom-0 bg-midnight/70 py-0.5 text-center text-[0.55rem] uppercase tracking-wider text-ivory">Sample art</span>}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <label htmlFor={`cap-${p.id}`} className="sr-only">Caption for photo {i + 1}</label>
+                            <input id={`cap-${p.id}`} value={p.caption} maxLength={80} placeholder={`Caption ${i + 1}`} onChange={(e) => patchPhoto(i, { caption: e.target.value })} className={input + " !py-2 text-sm"} />
+                            <p className="mt-1 text-xs text-charcoal/55">{p.src ? (sample ? "Sample art, not published" : "Your photo") : "Empty. This spot is hidden in the gift."}</p>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <label className="btn btn-ghost !min-h-10 cursor-pointer !px-4 !py-1.5 text-sm">
+                                {p.src && !sample ? "Replace" : "Add your photo"}
+                                <input type="file" accept={PHOTO_RULES.types.join(",")} className="sr-only" onChange={(e) => { void onPhoto(i, e.target.files?.[0]); e.target.value = ""; }} />
+                              </label>
+                              {p.src && <button type="button" onClick={() => void removePhoto(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Remove</button>}
+                              {!p.src && p.sampleSrc && <button type="button" onClick={() => showSampleArt(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Show sample art</button>}
+                              <span className="ml-auto flex gap-1">
+                                <button type="button" onClick={() => movePhoto(i, -1)} disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`} className="h-10 w-10 rounded-full border border-plum/20 text-plum disabled:opacity-30">↑</button>
+                                <button type="button" onClick={() => movePhoto(i, 1)} disabled={i === content.photos.length - 1} aria-label={`Move photo ${i + 1} later`} className="h-10 w-10 rounded-full border border-plum/20 text-plum disabled:opacity-30">↓</button>
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      {photoErr[p.id] && <p role="alert" className="mt-2 text-sm text-red-600">{photoErr[p.id]}</p>}
-                    </div>
-                  ))}
-                </div>
+                        {p.src && (
+                          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-plum/10 pt-3 text-sm">
+                            <label className="col-span-2 block">
+                              <span className="mb-1 block text-xs text-charcoal/70">Fit</span>
+                              <select value={p.fit ?? "cover"} onChange={(e) => patchPhoto(i, { fit: e.target.value as "cover" | "contain" })} className={input + " !py-2 text-sm"}>
+                                <option value="cover">Fill the frame</option>
+                                <option value="contain">Show whole photo</option>
+                              </select>
+                            </label>
+                            <label className="block">
+                              <span className="mb-1 block text-xs text-charcoal/70">Focus left to right</span>
+                              <input type="range" min={0} max={100} value={p.focus?.x ?? 50} onChange={(e) => patchPhoto(i, { focus: { x: Number(e.target.value), y: p.focus?.y ?? 40 } })} className="h-11 w-full accent-[var(--color-plum)]" />
+                            </label>
+                            <label className="block">
+                              <span className="mb-1 block text-xs text-charcoal/70">Focus top to bottom</span>
+                              <input type="range" min={0} max={100} value={p.focus?.y ?? 40} onChange={(e) => patchPhoto(i, { focus: { x: p.focus?.x ?? 50, y: Number(e.target.value) } })} className="h-11 w-full accent-[var(--color-plum)]" />
+                            </label>
+                          </div>
+                        )}
+                        {photoErr[p.id] && <p role="alert" className="mt-2 text-sm text-red-600">{photoErr[p.id]}</p>}
+                      </li>
+                    );
+                  })}
+                </ul>
               </fieldset>
             )}
 
@@ -346,7 +390,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                 const ok = !!readField(content, f.key).trim();
                 return <li key={f.key} className="flex items-start gap-2"><span aria-hidden>{ok ? "✓" : "•"}</span><span className={ok ? "text-charcoal" : "text-red-700"}>{f.label}: {ok ? "ready" : "missing"}</span></li>;
               })}
-              <li className="flex items-start gap-2"><span aria-hidden>{content.photos.filter((p) => p.src).length ? "✓" : "•"}</span><span>{content.photos.filter((p) => p.src).length} of {meta.photoSlots} photos added</span></li>
+              <li className="flex items-start gap-2"><span aria-hidden>{content.photos.filter((p) => p.src && p.src !== p.sampleSrc).length ? "✓" : "•"}</span><span>{content.photos.filter((p) => p.src && p.src !== p.sampleSrc).length} of {meta.photoSlots} of your own photos added. Sample art is never published.</span></li>
             </ul>
             {missing > 0 && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{missing} field{missing > 1 ? "s" : ""} need attention before this can be published.</p>}
             <p role="status" className="mt-4 rounded-xl bg-lavender/40 px-4 py-3 text-sm">
