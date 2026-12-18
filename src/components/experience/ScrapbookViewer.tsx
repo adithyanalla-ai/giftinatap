@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from "@/components/ui/hooks";
  * that turn over the spine one at a time. Prev/Next buttons, keyboard arrows and swipe all work,
  * and page order is derived from a single index so it can never get out of sync.
  */
-export function ScrapbookViewer({ pages, title, subtitle, className = "" }: { pages: React.ReactNode[]; title: string; subtitle?: string; className?: string }) {
+export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeClass = "max-w-[460px]" }: { pages: React.ReactNode[]; title: string; subtitle?: string; className?: string; sizeClass?: string }) {
   const reduced = usePrefersReducedMotion();
   const [opened, setOpened] = useState(false);
   const [i, setI] = useState(0); // current page index
@@ -34,7 +34,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "" }: { pa
   const ease = "cubic-bezier(0.45, 0.05, 0.2, 1)";
 
   return (
-    <div ref={root} className={`mx-auto w-full max-w-[460px] ${className}`}>
+    <div ref={root} className={`mx-auto w-full ${sizeClass} ${className}`}>
       <div
         className="relative"
         style={{ aspectRatio: "864 / 1179", perspective: "2000px" }}

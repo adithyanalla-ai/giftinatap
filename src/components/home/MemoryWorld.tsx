@@ -1,19 +1,28 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { Reveal } from "@/components/ui/Reveal";
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
 import { ScrapbookViewer } from "@/components/experience/ScrapbookViewer";
 import { useInView } from "@/components/ui/hooks";
+import { Lightbox } from "@/templates/media";
 import { FilterLink } from "./FilterLink";
 
-const photo = (id: string, caption: string, f: string) => ({ id, caption, src: `/samples/${f}.webp`, sampleSrc: `/samples/${f}.webp` });
+const photo = (id: string, caption: string, f: string) => ({ id, caption, src: `/assets/v25/${f}.webp`, sampleSrc: `/assets/v25/${f}.webp` });
+// Fictional AI-generated sample people: demonstration artwork only, never real customers.
+const PH = [
+  photo("a", "Where it all began", "memory-first-date"),
+  photo("b", "Our first adventure", "memory-road-trip"),
+  photo("c", "The little moments", "memory-rain-walk"),
+  photo("d", "My favourite place is with you", "memory-sunset"),
+];
 
-const PAGES = [
+const PAGES = (open: (i: number) => void) => [
   <div key="p1" className="relative h-full">
     <p className="hand text-center text-xl text-plum/80">the first chapter</p>
-    <div className="absolute left-[2%] top-[11%] w-[62%]"><PolaroidFrame photo={photo("a", "Monsoon walk", "moon-hill")} note="We shared one umbrella and two cups of chai." rotate={-4} /></div>
-    <div className="absolute right-[0%] top-[44%] w-[60%]"><PolaroidFrame photo={photo("b", "Road trip", "lanterns")} note="The playlist broke at kilometre ten. We sang the rest." rotate={3.5} /></div>
+    <div className="absolute left-[2%] top-[11%] w-[62%]"><PolaroidFrame photo={PH[0]!} note="We shared one umbrella and two cups of chai." rotate={-4} onExpand={() => open(0)} /></div>
+    <div className="absolute right-[0%] top-[44%] w-[60%]"><PolaroidFrame photo={PH[1]!} note="The playlist broke at kilometre ten. We sang the rest." rotate={3.5} onExpand={() => open(1)} /></div>
     <p className="absolute inset-x-0 bottom-0 text-center text-[0.7rem] text-charcoal/55">Tap a photo to read its hidden note</p>
   </div>,
   <div key="p2" className="flex h-full flex-col justify-center text-center">
@@ -25,10 +34,10 @@ const PAGES = [
       <li className="border-l-2 border-gold pl-3"><span className="hand text-lg text-plum">2024</span> Still here. Still laughing.</li>
     </ul>
   </div>,
-  <div key="p3" className="flex h-full flex-col justify-center gap-[4%]">
-    <p className="hand text-center text-xl text-plum/80">festival evening</p>
-    <div className="mx-auto w-[88%]"><PolaroidFrame photo={photo("c", "Just us, being us", "frames")} note="Keep this one forever." rotate={-2} /></div>
-    <p className="hand text-center text-lg text-plum/80">tap it, there is a note</p>
+  <div key="p3" className="relative h-full">
+    <p className="hand text-center text-xl text-plum/80">rainy days and sunsets</p>
+    <div className="absolute left-[0%] top-[11%] w-[58%]"><PolaroidFrame photo={PH[2]!} note="Rain, umbrella, no plan. Perfect." rotate={3} onExpand={() => open(2)} /></div>
+    <div className="absolute right-[0%] top-[46%] w-[58%]"><PolaroidFrame photo={PH[3]!} note="Keep this one forever." rotate={-3} onExpand={() => open(3)} /></div>
   </div>,
   <div key="p4" className="flex h-full flex-col justify-center text-center">
     <p className="hand text-2xl text-plum">Dear you,</p>
@@ -39,6 +48,7 @@ const PAGES = [
 
 export function MemoryWorld() {
   const [ref, inView] = useInView<HTMLElement>({ threshold: 0.05 });
+  const [lbIdx, setLbIdx] = useState<number | null>(null);
   return (
     <section
       id="memories"
@@ -69,7 +79,8 @@ export function MemoryWorld() {
           </Reveal>
         </div>
         <div className="relative">
-          <ScrapbookViewer pages={PAGES} title="Our little memories" subtitle="for someone special" />
+          <ScrapbookViewer pages={PAGES(setLbIdx)} title="Our little memories" subtitle="for someone special" sizeClass="max-w-[460px] lg:max-w-[560px]" />
+          <Lightbox photos={PH} index={lbIdx} onClose={() => setLbIdx(null)} onIndex={setLbIdx} />
         </div>
       </div>
     </section>
