@@ -4,11 +4,11 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Art } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
-import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
 import { parseDate } from "@/lib/format";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { useScene } from "@/components/experience/useScene";
 import { Confetti, x, type TemplateProps } from "./shared";
+import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from "./media";
 
 type L = "idle" | "lit" | "released";
 const STARS = Array.from({ length: 28 }, (_, i) => ({ l: (i * 37) % 100, t: (i * 53) % 62, d: `${(i % 7) * 0.6}s`, s: 2 + (i % 3) }));
@@ -22,6 +22,8 @@ export function UnderTheStars({ content: c }: TemplateProps) {
   const [final, setFinal] = useState(0);
   const [days, setDays] = useState<number | null>(null);
   const timers = useRef<number[]>([]);
+  const lb = useLightbox();
+  const photos = usePhotos(c);
   const lanterns = [x(c, "lantern1", "Thinking of you."), x(c, "lantern2", "You make every day brighter."), x(c, "lantern3", "Always you.")];
   const memories = [x(c, "memory1"), x(c, "memory2"), x(c, "memory3")].filter(Boolean);
   const allReleased = state.every((s) => s === "released");
@@ -48,7 +50,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
 
       {/* Persistent night environment: one continuous artwork behind every section, no rectangular edges */}
       <div aria-hidden className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-[100svh] w-full overflow-hidden">
-        <Image src="/assets/world-romantic.webp" alt="" fill priority sizes="100vw" className="object-cover" style={{ opacity: 0.9, transform: `scale(${started ? 1.06 : 1})`, transition: reduced ? undefined : "transform 3.2s cubic-bezier(.22,.8,.28,1)" }} />
+        <Image src="/assets/v25/panorama-romantic.webp" alt="" fill priority sizes="100vw" className="object-cover [object-position:80%_50%] sm:[object-position:60%_50%] lg:[object-position:50%_50%]" style={{ opacity: 0.9, transform: `scale(${started ? 1.06 : 1})`, transition: reduced ? undefined : "transform 3.2s cubic-bezier(.22,.8,.28,1)" }} />
         <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(36,29,53,0.35), rgba(36,29,53,0.75))", opacity: started ? 1 : 0.35, transition: reduced ? undefined : "opacity 1.6s ease" }} />
         <div className="absolute inset-0" style={{ background: "radial-gradient(60% 50% at 50% 70%, rgba(255,196,120,0.4), transparent 70%)", opacity: Math.min(1, litCount * 0.4), transition: reduced ? undefined : "opacity 1.4s ease" }} />
       </div>
@@ -121,18 +123,50 @@ export function UnderTheStars({ content: c }: TemplateProps) {
             </Reveal>
           )}
 
-          {/* 4. Memory gallery */}
-          {(c.photos.length > 0 || memories.length > 0) && (
-            <section className="px-6 py-14">
-              <h2 className="text-center text-3xl font-medium">Moments I keep</h2>
-              {c.photos.length > 0 && (
-                <div className="mx-auto mt-8 grid max-w-2xl grid-cols-3 gap-3">
-                  {c.photos.map((p, i) => <PolaroidFrame key={p.id} photo={p} rotate={[-2, 1.5, -1][i % 3]} sizes="200px" />)}
-                </div>
-              )}
-              <ul className="mx-auto mt-8 max-w-md space-y-3">
-                {memories.map((m, i) => <li key={i} className="flex gap-4 rounded-2xl border border-white/15 px-5 py-4"><span className="font-heading text-[#e2bc76]">{String(i + 1).padStart(2, "0")}</span><span>{m}</span></li>)}
-              </ul>
+          {/* 4. Our story: framed photographs, alternating, each with its caption */}
+          {(photos.length > 0 || memories.length > 0) && (
+            <section className="px-5 py-14 sm:px-8 lg:py-24">
+              <div className="mx-auto max-w-[1100px]">
+                <Reveal className="text-center">
+                  <p className="hand text-3xl text-[#e2bc76]">our story</p>
+                  <h2 className="mt-1 text-[clamp(2rem,4.5vw,3.4rem)] font-medium">Moments I <em className="italic text-[#e2bc76]">keep</em></h2>
+                </Reveal>
+                {photos.length > 0 && (
+                  <ol className="mt-12 space-y-14 lg:space-y-24">
+                    {photos.map((p, i) => (
+                      <li key={p.id}>
+                        <Reveal className={`grid items-center gap-6 lg:grid-cols-2 lg:gap-14 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
+                          <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || `moment ${i + 1}`}`} className="group relative mx-auto block w-full max-w-md" style={{ transform: reduced ? undefined : `rotate(${i % 2 ? 1.4 : -1.4}deg)` }}>
+                            <span className="block rounded-[0.35rem] bg-[#fff6e8] p-3 pb-12 shadow-object">
+                              <span className={`relative block overflow-hidden rounded-sm ${p.id === "p4" ? "aspect-[4/3]" : "aspect-[4/5]"}`}>
+                                <SmartImg src={p.src!} alt="" slot={p} sizes="(min-width:1024px) 440px, 90vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
+                                {isSample(p) && <SampleTag className="left-2 top-2" />}
+                              </span>
+                            </span>
+                            <span className="hand absolute inset-x-0 bottom-3 text-center text-2xl text-plum">{p.caption}</span>
+                          </button>
+                          <div className="text-center lg:text-left">
+                            <p className="font-heading text-5xl text-[#e2bc76]/80">{String(i + 1).padStart(2, "0")}</p>
+                            <p className="mt-2 font-heading text-2xl italic sm:text-3xl">{p.caption}</p>
+                            {memories[i] && <p className="mx-auto mt-3 max-w-sm text-ivory/80 lg:mx-0">{memories[i]}</p>}
+                          </div>
+                        </Reveal>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {photos.length === 0 && (
+                  <ul className="mx-auto mt-8 max-w-md space-y-3">
+                    {memories.map((m, i) => <li key={i} className="flex gap-4 rounded-2xl border border-white/15 px-5 py-4"><span className="font-heading text-[#e2bc76]">{String(i + 1).padStart(2, "0")}</span><span>{m}</span></li>)}
+                  </ul>
+                )}
+                {photos.length > 0 && memories.length > photos.length && (
+                  <ul className="mx-auto mt-12 max-w-md space-y-3">
+                    {memories.slice(photos.length).map((m, i) => <li key={i} className="flex gap-4 rounded-2xl border border-white/15 px-5 py-4"><span className="font-heading text-[#e2bc76]">{String(photos.length + i + 1).padStart(2, "0")}</span><span>{m}</span></li>)}
+                  </ul>
+                )}
+              </div>
+              <Lightbox photos={photos} index={lb.index} onClose={lb.close} onIndex={lb.set} />
             </section>
           )}
 
