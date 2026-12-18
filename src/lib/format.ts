@@ -51,6 +51,29 @@ export function parseSchedule(text: string): ScheduleItem[] {
     });
 }
 
+export interface Ceremony { when: string; what: string; detail: string }
+/** Like parseSchedule but also accepts an optional third part: "when — ceremony — description". */
+export function parseCeremonies(text: string): Ceremony[] {
+  return text.split("\n").map((l) => l.trim()).filter(Boolean).map((line) => {
+    const parts = line.split(/\s+[—–]\s+/);
+    if (parts.length >= 3) return { when: parts[0]!.trim(), what: parts[1]!.trim(), detail: parts.slice(2).join(" — ").trim() };
+    const m = /^(.*?)\s+[—–-]\s+(.*)$/.exec(line);
+    return m ? { when: m[1]!.trim(), what: m[2]!.trim(), detail: "" } : { when: "", what: line, detail: "" };
+  });
+}
+
+export type CeremonyKind = "haldi" | "mehendi" | "sangeet" | "muhurtham" | "feast";
+/** Picks illustrative artwork for a ceremony from its name; undefined means use the neutral treatment. */
+export function ceremonyKind(name: string): CeremonyKind | undefined {
+  const n = name.toLowerCase();
+  if (/haldi|pasupu|pithi/.test(n)) return "haldi";
+  if (/mehend|mehnd|henna|gorintaku/.test(n)) return "mehendi";
+  if (/sangeet|sangit|garba|dandiya|music|dance|cocktail/.test(n)) return "sangeet";
+  if (/feast|lunch|dinner|bhojan|banquet|meal|reception/.test(n)) return "feast";
+  if (/muhurt|wedding|vivah|pelli|phera|nikah|mangal|marriage|ceremony|engagement|betroth|nischit/.test(n)) return "muhurtham";
+  return undefined;
+}
+
 export function initials(name: string): string {
   return name
     .split(/\s+/)

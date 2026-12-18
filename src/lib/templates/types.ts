@@ -23,6 +23,10 @@ export interface PhotoSlot {
   caption: string;
   /** Demonstration artwork shown ONLY in sample mode. Never persisted or published. */
   sampleSrc?: string;
+  /** How the photo sits in its frame. Customer-adjustable. */
+  fit?: "cover" | "contain";
+  /** Focal point (0-100) used as object-position so faces stay visible when cropped. */
+  focus?: { x: number; y: number };
 }
 
 /**
