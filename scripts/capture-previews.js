@@ -8,11 +8,11 @@ const BASE = process.argv[2] || "http://localhost:3100";
 const OUT = "public/previews";
 fs.mkdirSync(OUT, { recursive: true });
 const PLAN = {
-  "birthday-wonderland": { click: 'button[aria-label^="Tap to open"]', scrolls: [1.4, 2.6] },
-  "royal-vows": { click: 'button[aria-label*="seal" i], button[aria-label*="invitation" i]', scrolls: [1.1, 2.2] },
-  "sacred-beginnings": { click: 'button[aria-label*="doors" i], button[aria-label*="Open" i]', scrolls: [1.2, 2.4] },
-  "secret-celebration": { click: 'button[aria-label^="Break the seal"]', after: ['button:has-text("Reveal without scratching")'], scrolls: [1.0, 2.0] },
-  "under-the-stars": { click: 'button:has-text("Begin")', scrolls: [1.2, 2.2] },
+  "birthday-wonderland": { click: 'button[aria-label^="Tap to open"]', scrolls: [1.4, 4.2] },
+  "royal-vows": { click: 'button[aria-label*="seal" i], button[aria-label*="invitation" i]', scrolls: [1.1, 2.6] },
+  "sacred-beginnings": { click: 'button[aria-label^="Tap to enter"]', after: [], scrolls: [1.4, 3.4, 5.6] },
+  "secret-celebration": { click: 'button[aria-label^="Break the seal"]', after: ['button:has-text("Reveal without scratching")'], scrolls: [1.0, 2.6] },
+  "under-the-stars": { click: 'button:has-text("Begin")', scrolls: [1.3, 3.0] },
   "little-memories": { click: 'button[aria-label^="Open the scrapbook"]', after: ['button:has-text("Next")', 'button:has-text("Next")'], scrolls: [] },
 };
 (async () => {

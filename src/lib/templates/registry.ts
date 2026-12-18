@@ -182,7 +182,7 @@ export const TEMPLATES: TemplateMeta[] = [
   {
     id: "sacred-beginnings",
     features: ["Ceremony schedule","Venue details","Family introduction"],
-    previewShots: 4,
+    previewShots: 5,
     slug: "sacred-beginnings",
     name: "Sacred Beginnings",
     occasion: "wedding",
