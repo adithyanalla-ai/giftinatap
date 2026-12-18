@@ -8,13 +8,14 @@ import { Burst } from "@/components/experience/Burst";
 import { CandleWish } from "@/components/experience/CandleWish";
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
+import { chime } from "@/lib/sound";
+import { useScene } from "@/components/experience/useScene";
 import { formatLongDate } from "@/lib/format";
 import { BALLOON_SPRITES } from "@/lib/assets";
 import { Confetti, accentVars, x, type TemplateProps } from "./shared";
 
 export function BirthdayWonderland({ content: c }: TemplateProps) {
   const reduced = usePrefersReducedMotion();
-  const [open, setOpen] = useState(false);
   const [burst, setBurst] = useState(0);
   const [dim, setDim] = useState(false);
   const [state, setState] = useState<Record<number, "idle" | "popping" | "gone">>({});
@@ -26,8 +27,11 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
   const list = wishes.length ? wishes : ["Happy birthday!"];
   const name = c.recipientName || "you";
   const done = found.length === list.length;
+  const scene = useScene({ anticipate: 260, opening: 1900, reduced, onPhase: (p) => { if (p === "opening") { setBurst((b) => b + 1); chime([523, 659, 784]); } } });
+  const open = scene.phase === "opening" || scene.phase === "revealed";
+  const shaking = scene.phase === "anticipating";
 
-  const unwrap = () => { setOpen(true); setBurst((b) => b + 1); };
+  const unwrap = scene.start;
   const pop = useCallback((i: number) => {
     setState((s) => (s[i] && s[i] !== "idle" ? s : { ...s, [i]: "popping" }));
     timers.current.push(window.setTimeout(() => {
@@ -41,22 +45,28 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
     <div className="min-h-full text-midnight transition-colors duration-[1400ms]" style={{ ...accentVars(c.accent), background: dim ? "#3b2a45" : "#fdf1f4" }}>
       <Confetti burst={burst} />
 
-      {/* 1. Sealed gift opening */}
+      {/* 1. Sealed gift opening: the room transforms into the celebration */}
       <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center" style={{ background: "radial-gradient(70% 55% at 50% 30%, #fff 0%, #f6d9e3 60%, #dcd3f5 120%)" }}>
+        <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(80% 60% at 50% 62%, #ffe3c2 0%, #ffc9b0 38%, #f2b7d0 80%)", opacity: open ? 1 : 0, transition: `opacity ${reduced ? 0 : 1600}ms ease` }} />
+        <div aria-hidden className="absolute left-1/2 top-[58%] h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,240,200,0.95), rgba(255,220,160,0) 70%)", opacity: open ? 1 : 0, transform: `translate(-50%,-50%) scale(${open ? 1.25 : 0.4})`, transition: `opacity ${reduced ? 0 : 1200}ms ease, transform ${reduced ? 0 : 1800}ms cubic-bezier(.2,.8,.2,1)` }} />
         {BALLOON_SPRITES.slice(0, 5).map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={src} src={src} alt="" aria-hidden className="float absolute w-[14%] max-w-[90px]" style={{ left: `${[6, 78, 20, 66, 88][i]}%`, top: `${[10, 8, 62, 70, 40][i]}%`, ["--delay" as string]: `${-i}s`, ["--amp" as string]: "14px" }} />
+          <img key={src} src={src} alt="" aria-hidden className="float absolute w-[14%] max-w-[90px]" style={{ left: `${[6, 78, 20, 66, 88][i]}%`, top: `${[10, 8, 62, 70, 40][i]}%`, ["--delay" as string]: `${-i}s`, ["--amp" as string]: "14px", opacity: open ? 1 : 0.85, transform: open ? "translateY(-4vh)" : undefined, transition: "opacity 1s" }} />
         ))}
-        <p className="hand text-3xl text-[var(--accent)]">for {name}</p>
-        <h1 className="mt-2 text-[clamp(2.8rem,12vw,6rem)] font-medium leading-none">
+        <p className="hand relative text-3xl text-[var(--accent)]">for {name}</p>
+        <h1 className="relative mt-2 text-[clamp(2.8rem,12vw,6rem)] font-medium leading-none" style={{ opacity: open ? 1 : 0, transform: open ? "none" : "translateY(16px)", transition: `opacity ${reduced ? 0 : 800}ms ease ${open && !reduced ? 1100 : 0}ms, transform ${reduced ? 0 : 800}ms cubic-bezier(.22,.8,.28,1) ${open && !reduced ? 1100 : 0}ms` }} aria-hidden={!open}>
           Happy <em className="italic text-[var(--accent)]">Birthday</em>
           {x(c, "age") && <span className="mt-2 block text-[0.5em] text-charcoal/60">number {x(c, "age")}</span>}
         </h1>
-        <button type="button" onClick={unwrap} className="group relative mt-8 w-[min(70vw,300px)]" aria-label={open ? "Gift opened, scroll to continue" : "Tap to open your gift"}>
-          <Art asset={open ? "giftBoxOpen" : "giftBoxClosed"} alt="" sizes="300px" priority className="h-auto w-full drop-shadow-[0_24px_24px_rgba(107,54,87,0.3)] transition-transform duration-500 group-hover:-translate-y-1 group-active:scale-95" />
+        <button type="button" onClick={unwrap} disabled={scene.phase !== "closed"} className="group relative mt-10 w-[min(70vw,300px,36svh)] disabled:cursor-default" aria-label={open ? "Gift opened, scroll to continue" : "Tap to open your gift"}>
+          <span className="relative block" style={{ animation: shaking && !reduced ? "gift-shake 260ms ease-in-out" : undefined }}>
+            <Art asset="giftBoxClosed" alt="" sizes="300px" priority className="h-auto w-full drop-shadow-[0_24px_24px_rgba(107,54,87,0.3)] transition-[transform,opacity] duration-700 group-hover:-translate-y-1 group-active:scale-95" style={{ opacity: open ? 0 : 1 }} />
+            <Art asset="giftBoxOpen" alt="" sizes="300px" priority className="absolute inset-0 h-auto w-full drop-shadow-[0_24px_24px_rgba(107,54,87,0.3)]" style={{ opacity: open ? 1 : 0, transform: open ? "none" : "scale(0.97)", transition: `opacity ${reduced ? 0 : 700}ms ease ${open && !reduced ? 150 : 0}ms, transform ${reduced ? 0 : 900}ms cubic-bezier(.3,1.4,.5,1)` }} />
+          </span>
+          {open && !reduced && <Burst key={burst} count={22} spread={170} className="left-1/2 top-[22%]" />}
         </button>
-        <p className="mt-4 text-sm font-medium text-plum">{open ? "Scroll down, there is more" : "Tap the gift to open it"}</p>
-        {!open && <button type="button" onClick={unwrap} className="mt-2 text-xs text-charcoal/60 underline underline-offset-4">Skip the unwrapping</button>}
+        <p className="relative mt-4 text-sm font-medium text-plum">{open ? "Scroll down, there is more" : "Tap the gift to open it"}</p>
+        {!open && <button type="button" onClick={scene.skip} className="relative mt-2 text-xs text-charcoal/60 underline underline-offset-4">Skip the unwrapping</button>}
       </section>
 
       {open && (
@@ -139,7 +149,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
               <p className="mt-3 font-heading text-lg leading-relaxed">Thank you for being exactly who you are. Today is yours.</p>
               <p className="hand mt-5 text-2xl text-plum">{c.senderName ? `with love, ${c.senderName}` : "with love"}</p>
             </div>
-            <button type="button" onClick={() => { replay(); setOpen(false); setDim(false); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); }} className="btn btn-ghost mt-10 !min-h-11 !px-5 !py-2 text-sm">Replay the celebration</button>
+            <button type="button" onClick={() => { replay(); scene.replay(); setDim(false); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); }} className="btn btn-ghost mt-10 !min-h-11 !px-5 !py-2 text-sm">Replay the celebration</button>
           </section>
         </>
       )}

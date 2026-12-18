@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /* Captures real screenshots of each sample template (embed mode, mobile viewport)
  * for the homepage gallery. Usage: node scripts/capture-previews.js [baseUrl]
  * Requires a running server (npm run build && npm start -p 3100) and Playwright + Pillow-free: writes PNGs; run scripts/convert-previews.py afterwards to produce WebP and delete PNGs. */
@@ -28,9 +29,9 @@ const PLAN = {
       shots.push(i);
     };
     await snap(1);
-    if (plan.click) { try { await p.click(plan.click, { timeout: 3000 }); await p.waitForTimeout(1500); await snap(2); } catch (e) { console.log("no click", slug, e.message.split("\n")[0]); } }
+    if (plan.click) { try { await p.click(plan.click, { timeout: 3000 }); await p.waitForTimeout(1500); await snap(2); } catch { console.log("no click", slug); } }
     let n = shots.length;
-    for (const sel of plan.after || []) { try { await p.click(sel, { timeout: 3000 }); await p.waitForTimeout(1500); await snap(++n); } catch (e) { console.log("no after", slug, sel); } }
+    for (const sel of plan.after || []) { try { await p.click(sel, { timeout: 3000 }); await p.waitForTimeout(1500); await snap(++n); } catch { console.log("no after", slug, sel); } }
     for (const s of plan.scrolls) {
       await p.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(844 * s));
       await p.waitForTimeout(1100);

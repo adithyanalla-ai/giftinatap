@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Reveal } from "@/components/ui/Reveal";
 import { DiyaLighting } from "@/components/experience/DiyaLighting";
-import { RoyalDoors } from "@/components/experience/RoyalDoors";
+import { WeddingEntrance } from "@/components/experience/WeddingEntrance";
+import { useScene } from "@/components/experience/useScene";
+import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { formatLongDate, formatTime, parseSchedule } from "@/lib/format";
 import { AddToCalendar, Countdown, PhotoFrame, RsvpForm, x, type TemplateProps } from "./shared";
 
@@ -14,9 +16,10 @@ const Border = () => (
 );
 
 export function SacredBeginnings({ content: c }: TemplateProps) {
-  const [opened, setOpened] = useState(false);
   const [scroll, setScroll] = useState(false);
-  const [run, setRun] = useState(0);
+  const reduced = usePrefersReducedMotion();
+  const scene = useScene({ reduced });
+  const opened = scene.phase === "opening" || scene.phase === "revealed";
   const p1 = x(c, "partner1", "Bride");
   const p2 = x(c, "partner2", "Groom");
   const tz = x(c, "timezone") || undefined;
@@ -25,18 +28,17 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
 
   return (
     <div className="on-dark min-h-full bg-[#4a1226] text-[#fdf3e3]">
-      {/* 1. Royal doors */}
-      <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-12 text-center" style={{ background: "radial-gradient(70% 55% at 50% 40%, #6a1c37 0%, #4a1226 70%)" }}>
-        {script && <p className="telugu text-2xl text-[#e2bc76]">{script}</p>}
-        <p className="mt-1 text-xs uppercase tracking-[0.35em] text-[#e2bc76]/80">{c.occasion || "Wedding"} invitation</p>
-        <h1 className="mt-4 font-heading text-[clamp(2.6rem,11vw,5.5rem)] font-light leading-[0.95]">
-          {p1}
-          <span className="block text-[0.32em] italic text-[#e2bc76]">weds</span>
-          {p2}
-        </h1>
-        <div className="mt-8 w-full"><RoyalDoors key={run} dark onOpen={(o) => setOpened(o)} /></div>
-        {!opened && <button type="button" onClick={() => setOpened(true)} className="mt-4 text-xs text-[#fdf3e3]/70 underline underline-offset-4">Skip the doors</button>}
-      </section>
+      {/* 1. Cinematic entrance: doors open into the venue, then the invitation rises in */}
+      <WeddingEntrance
+        scene={scene}
+        names={[p1, p2]}
+        kicker={`${c.occasion || "Wedding"} invitation`}
+        script={script}
+        message={c.message}
+        dateText={c.eventDate ? formatLongDate(c.eventDate) : ""}
+        timeText={c.eventTime ? formatTime(c.eventTime) : ""}
+        family={(x(c, "family1") || x(c, "family2")) ? <>{x(c, "family1") && <p>{x(c, "family1")}</p>}{x(c, "family2") && <p className="mt-1">{x(c, "family2")}</p>}</> : undefined}
+      />
 
       {opened && (
         <>
@@ -48,8 +50,6 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
 
           {/* 3. Couple and family */}
           <Reveal as="section" className="px-6 py-16 text-center">
-            <p className="mx-auto max-w-lg font-heading text-xl italic leading-relaxed">{c.message}</p>
-            <Border />
             <div className="mx-auto grid max-w-2xl gap-8 sm:grid-cols-2">
               <div><p className="text-xs uppercase tracking-[0.25em] text-[#e2bc76]">The bride</p><p className="mt-2 font-heading text-2xl">{p1}</p><p className="mt-1 text-sm text-[#fdf3e3]/75">{x(c, "family1")}</p></div>
               <div><p className="text-xs uppercase tracking-[0.25em] text-[#e2bc76]">The groom</p><p className="mt-2 font-heading text-2xl">{p2}</p><p className="mt-1 text-sm text-[#fdf3e3]/75">{x(c, "family2")}</p></div>
@@ -123,7 +123,7 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
           <section className="px-6 pb-24 text-center">
             <Border />
             <p className="font-heading text-2xl italic">{x(c, "blessing", "Your presence and blessings are our greatest gift.")}</p>
-            <button type="button" onClick={() => { setOpened(false); setScroll(false); setRun((r) => r + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn btn-light mt-8 !min-h-11 !px-5 !py-2 text-sm">Replay the opening</button>
+            <button type="button" onClick={() => { scene.replay(); setScroll(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn btn-light mt-8 !min-h-11 !px-5 !py-2 text-sm">Replay the opening</button>
           </section>
         </>
       )}

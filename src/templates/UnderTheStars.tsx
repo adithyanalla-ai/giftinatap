@@ -7,6 +7,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
 import { parseDate } from "@/lib/format";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
+import { useScene } from "@/components/experience/useScene";
 import { Confetti, x, type TemplateProps } from "./shared";
 
 type L = "idle" | "lit" | "released";
@@ -14,7 +15,8 @@ const STARS = Array.from({ length: 28 }, (_, i) => ({ l: (i * 37) % 100, t: (i *
 
 export function UnderTheStars({ content: c }: TemplateProps) {
   const reduced = usePrefersReducedMotion();
-  const [started, setStarted] = useState(false);
+  const scene = useScene({ anticipate: 120, opening: 1400, reduced });
+  const started = scene.phase === "opening" || scene.phase === "revealed";
   const [state, setState] = useState<L[]>(["idle", "idle", "idle"]);
   const [order, setOrder] = useState<number[]>([]); // lantern indexes in release order; messages stay readable
   const [final, setFinal] = useState(0);
@@ -23,6 +25,8 @@ export function UnderTheStars({ content: c }: TemplateProps) {
   const lanterns = [x(c, "lantern1", "Thinking of you."), x(c, "lantern2", "You make every day brighter."), x(c, "lantern3", "Always you.")];
   const memories = [x(c, "memory1"), x(c, "memory2"), x(c, "memory3")].filter(Boolean);
   const allReleased = state.every((s) => s === "released");
+  const litCount = state.filter((v) => v !== "idle").length;
+  const nextIdx = state.findIndex((v) => v === "idle");
 
   useEffect(() => {
     const d = parseDate(c.eventDate);
@@ -42,22 +46,27 @@ export function UnderTheStars({ content: c }: TemplateProps) {
     <div className="on-dark min-h-full bg-midnight text-ivory">
       <Confetti burst={final} />
 
-      {/* 1. Moonlit opening: the artwork dissolves into the midnight page, no hard edge */}
-      <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center">
-        <Image src="/assets/world-romantic.webp" alt="" fill priority sizes="100vw" className="object-cover" style={{ WebkitMaskImage: "linear-gradient(180deg,#000 55%,transparent 98%)", maskImage: "linear-gradient(180deg,#000 55%,transparent 98%)", opacity: 0.85 }} />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-midnight/55 via-transparent to-midnight" />
+      {/* Persistent night environment: one continuous artwork behind every section, no rectangular edges */}
+      <div aria-hidden className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-[100svh] w-full overflow-hidden">
+        <Image src="/assets/world-romantic.webp" alt="" fill priority sizes="100vw" className="object-cover" style={{ opacity: 0.9, transform: `scale(${started ? 1.06 : 1})`, transition: reduced ? undefined : "transform 3.2s cubic-bezier(.22,.8,.28,1)" }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(36,29,53,0.35), rgba(36,29,53,0.75))", opacity: started ? 1 : 0.35, transition: reduced ? undefined : "opacity 1.6s ease" }} />
+        <div className="absolute inset-0" style={{ background: "radial-gradient(60% 50% at 50% 70%, rgba(255,196,120,0.4), transparent 70%)", opacity: Math.min(1, litCount * 0.4), transition: reduced ? undefined : "opacity 1.4s ease" }} />
+      </div>
+
+      {/* 1. Moonlit opening */}
+      <section className="relative z-10 flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           {STARS.map((s, i) => <span key={i} className="twinkle absolute rounded-full bg-ivory" style={{ left: `${s.l}%`, top: `${s.t}%`, width: s.s, height: s.s, ["--delay" as string]: s.d }} />)}
         </div>
         <div className="relative">
           <p className="hand text-3xl text-[#e2bc76]">for {c.recipientName || "you"}</p>
           <h1 className="mt-3 text-[clamp(2.6rem,11vw,5.5rem)] font-medium leading-[1.02]">Under the <em className="italic text-[#e2bc76]">stars</em></h1>
-          {!started ? <button type="button" onClick={() => setStarted(true)} className="btn btn-gold mt-10">Begin</button> : <p className="mt-8 text-sm text-ivory/80 hint-bob">Scroll down gently</p>}
+          {!started ? <button type="button" onClick={scene.start} className="btn btn-gold mt-10">Begin</button> : <p className="mt-8 text-sm text-ivory/80 hint-bob">Scroll down gently</p>}
         </div>
       </section>
 
       {started && (
-        <>
+        <div className="relative z-10">
           {/* 2. Lantern release */}
           <section className="relative overflow-hidden px-6 pb-8 pt-20 text-center">
             <h2 className="text-3xl font-medium sm:text-4xl">Release a lantern</h2>
@@ -66,8 +75,8 @@ export function UnderTheStars({ content: c }: TemplateProps) {
               {lanterns.map((_, i) => (
                 <div key={i} className="relative w-[27%]">
                   {state[i] !== "released" ? (
-                    <button type="button" disabled={state[i] !== "idle"} onClick={() => release(i)} aria-label={`Release lantern ${i + 1}`} className="float block w-full disabled:cursor-default" style={{ ["--delay" as string]: `${-i * 2}s`, ["--amp" as string]: "10px", animation: state[i] === "lit" && !reduced ? "lantern-rise 1.6s ease-in forwards" : undefined, ["--ly" as string]: "-120px" }}>
-                      <span className="block transition-[filter,transform] duration-1000" style={{ filter: state[i] === "lit" ? "brightness(1.3) drop-shadow(0 0 26px rgba(255,200,120,.95))" : "brightness(.62)" }}>
+                    <button type="button" disabled={state[i] !== "idle" || i !== nextIdx} onClick={() => release(i)} aria-label={i === nextIdx || state[i] !== "idle" ? `Release lantern ${i + 1}` : `Lantern ${i + 1}, available after the previous one is released`} className="float block w-full disabled:cursor-default" style={{ ["--delay" as string]: `${-i * 2}s`, ["--amp" as string]: "10px", animation: state[i] === "lit" && !reduced ? "lantern-rise 1.6s ease-in forwards" : undefined, ["--ly" as string]: "-120px" }}>
+                      <span className="block transition-[filter,transform] duration-1000" style={{ filter: state[i] === "lit" ? "brightness(1.3) drop-shadow(0 0 26px rgba(255,200,120,.95))" : i === nextIdx ? "brightness(1) drop-shadow(0 0 18px rgba(255,200,120,.55))" : "brightness(.4)" }}>
                         <Art asset="lantern" alt="" sizes="140px" className="h-auto w-full" />
                       </span>
                     </button>
@@ -84,7 +93,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
                 </div>
               ))}
             </div>
-            <p className="mt-6 text-sm text-ivory/60" aria-hidden={order.length > 0}>{order.length === 0 ? "Tap a lantern to release it" : ""}</p>
+            <p className="mt-6 text-sm text-ivory/60" aria-hidden={order.length > 0}>{order.length === 0 ? "Tap the glowing lantern to light it" : ""}</p>
             {/* messages stay readable and accessible after release */}
             <ol className="mx-auto mt-4 max-w-md space-y-3 text-left" aria-label="Messages from the lanterns" aria-live="polite">
               {order.map((i, k) => (
@@ -141,7 +150,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
             <button type="button" onClick={() => setFinal((n) => n + 1)} className="btn btn-gold">One more surprise</button>
             {final > 0 && <p className="note-in mx-auto mt-8 max-w-md font-heading text-3xl italic text-[#e2bc76]" role="status">{x(c, "finalLine", "Forever starts tonight.")}</p>}
           </section>
-        </>
+        </div>
       )}
     </div>
   );

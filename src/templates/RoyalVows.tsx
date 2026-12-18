@@ -23,16 +23,23 @@ export function RoyalVows({ content: c }: TemplateProps) {
       <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-10 text-center">
         <div aria-hidden className="absolute inset-4 border border-[#e2bc76]/70 sm:inset-8" />
         <div aria-hidden className="absolute inset-6 border border-[#e2bc76]/40 sm:inset-10" />
-        <p className={`text-xs uppercase tracking-[0.35em] ${GOLD}`}>Together with their families</p>
-        <h1 className="mt-5 font-heading text-[clamp(2.8rem,12vw,5.5rem)] font-light leading-[0.95] text-[var(--accent)]">
-          {p1}
-          <span className={`block text-[0.35em] italic ${GOLD}`}>and</span>
-          {p2}
-        </h1>
-        <p className="mt-4 font-heading text-lg italic">request the pleasure of your company</p>
-        <div className="mt-2 w-full max-w-[360px]" key={run}>
+        <p className={`text-xs uppercase tracking-[0.35em] ${GOLD}`}>{opened ? "Together with their families" : "By hand, with love"}</p>
+        <div className="relative">
+        <div aria-hidden={opened} className="absolute inset-0 flex flex-col items-center justify-center" style={{ opacity: opened ? 0 : 1, transition: "opacity 500ms ease", pointerEvents: "none" }}>
+          <p className="font-heading text-[clamp(2rem,8vw,3.4rem)] font-light italic leading-tight text-[var(--accent)]">An invitation<span className="block">awaits you</span></p>
+        </div>
+        <div style={{ opacity: opened ? 1 : 0, transform: opened ? "none" : "translateY(14px)", transition: "opacity 900ms cubic-bezier(.22,.8,.28,1), transform 900ms cubic-bezier(.22,.8,.28,1)" }} aria-hidden={!opened}>
+          <h1 className="mt-5 font-heading text-[clamp(2.4rem,10vw,5rem)] font-light leading-[0.95] text-[var(--accent)]">
+            {p1}
+            <span className={`block text-[0.35em] italic ${GOLD}`}>and</span>
+            {p2}
+          </h1>
+          <p className="mt-3 font-heading text-lg italic">request the pleasure of your company</p>
+        </div>
+        </div>
+        <div className="mt-1 w-full max-w-[min(420px,46svh)]" key={run}>
           <EnvelopeReveal onOpened={() => setOpened(true)} onReset={() => setOpened(false)} hint="Tap the wax seal" ariaLabel="Tap the wax seal to open the invitation">
-            <p className="hand text-[5cqw] leading-none text-plum">{c.senderName || "With love"}</p>
+            <p className="hand text-[5.4cqw] leading-none text-plum">{p1} &amp; {p2}</p>
             <p className="mt-[2.4cqw] font-heading text-[4.6cqw] italic leading-[1.25] text-midnight">invite you to celebrate their wedding</p>
             <p className="mt-[2.6cqw] font-heading text-[4.4cqw] text-plum">{formatLongDate(c.eventDate)}</p>
           </EnvelopeReveal>

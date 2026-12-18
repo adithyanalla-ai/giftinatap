@@ -84,7 +84,7 @@ export function RoyalDoors({ backdrop = "/assets/world-wedding-960.webp", backdr
 }
 
 const PETALS = [1, 3, 5, 7, 2, 8, 4, 6];
-function PetalDrift() {
+export function PetalDrift() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {PETALS.map((n, i) => (

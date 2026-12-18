@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useScene } from "@/components/experience/useScene";
+import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Art, Sprite } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
 import { ScratchReveal } from "@/components/experience/ScratchReveal";
@@ -9,7 +11,9 @@ import { formatLongDate, formatTime, formatWeekday } from "@/lib/format";
 import { AddToCalendar, Confetti, Countdown, accentVars, x, type TemplateProps } from "./shared";
 
 export function SecretCelebration({ content: c }: TemplateProps) {
-  const [broken, setBroken] = useState(false); // seal broken
+  const reduced = usePrefersReducedMotion();
+  const scene = useScene({ anticipate: 200, opening: 700, reduced });
+  const broken = scene.phase === "opening" || scene.phase === "revealed"; // seal broken
   const [revealed, setRevealed] = useState(false); // scratch complete
   const [burst, setBurst] = useState(0);
   const [finale, setFinale] = useState(false);
@@ -24,6 +28,8 @@ export function SecretCelebration({ content: c }: TemplateProps) {
       {/* 1. Sealed secret invitation */}
       <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-12 text-center">
         <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(60% 50% at 50% 40%, #4b3a78, #2a2143 70%)" }} />
+        <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(70% 55% at 50% 45%, #b8527a 0%, #6b3657 55%, #2a2143 100%)", opacity: revealed ? 1 : 0, transition: `opacity ${reduced ? 0 : 1500}ms ease` }} />
+        <div aria-hidden className="absolute left-1/2 top-[40%] h-[80vmin] w-[80vmin] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,210,140,0.55), transparent 70%)", opacity: revealed ? 1 : 0, transition: `opacity ${reduced ? 0 : 1500}ms ease` }} />
         {[0, 1, 2, 3].map((i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} src={BALLOON_SPRITES[i]} alt="" aria-hidden className="float absolute w-[12%] max-w-[70px] opacity-40" style={{ left: `${[6, 80, 14, 84][i]}%`, top: `${[12, 18, 70, 64][i]}%`, ["--delay" as string]: `${-i * 1.5}s` }} />
@@ -33,8 +39,8 @@ export function SecretCelebration({ content: c }: TemplateProps) {
           <h1 className="mt-3 text-[clamp(2.4rem,10vw,4.5rem)] font-medium leading-none">You are invited to a <em className="italic text-[#e2bc76]">secret.</em></h1>
 
           {!broken ? (
-            <button type="button" onClick={() => setBroken(true)} className="group mx-auto mt-10 block w-48" aria-label="Break the seal to reveal the secret">
-              <Art asset="bunny" alt="" sizes="192px" priority className="sway h-auto w-full drop-shadow-[0_20px_20px_rgba(0,0,0,0.4)] transition-transform group-active:scale-95" />
+            <button type="button" onClick={scene.start} disabled={scene.phase !== "closed"} className="group mx-auto mt-10 block w-48" aria-label="Break the seal to reveal the secret">
+              <Art asset="bunny" alt="" sizes="192px" priority style={{ animation: scene.phase === "anticipating" && !reduced ? "gift-shake 200ms ease-in-out" : undefined }} className="sway h-auto w-full drop-shadow-[0_20px_20px_rgba(0,0,0,0.4)] transition-transform group-active:scale-95" />
               <span className="mt-4 inline-block rounded-full border border-white/30 px-5 py-2 text-sm hint-bob">Tap to break the seal</span>
             </button>
           ) : (
@@ -47,6 +53,13 @@ export function SecretCelebration({ content: c }: TemplateProps) {
                   <p className="mt-1 font-heading text-4xl leading-none text-plum">{honoree}</p>
                 </div>
               </ScratchReveal>
+            </div>
+          )}
+          {revealed && (
+            <div className="note-in mt-6 grid gap-2 text-center">
+              <p className="font-heading text-xl">{formatWeekday(c.eventDate)}, {formatLongDate(c.eventDate)} · {formatTime(c.eventTime)}</p>
+              <p className="text-[#ffd9b8]">{c.location}</p>
+              <p className="mt-2 text-xs text-ivory/70">Scroll for the countdown and the full secret</p>
             </div>
           )}
           {x(c, "hint") && !broken && <p className="mt-4 text-sm text-ivory/70">{x(c, "hint")}</p>}
@@ -91,7 +104,7 @@ export function SecretCelebration({ content: c }: TemplateProps) {
             ) : (
               <p className="note-in mx-auto max-w-md font-heading text-3xl italic text-[#e2bc76]" role="status">Remember: act surprised. And bring your biggest smile.</p>
             )}
-            <div className="mt-8"><button type="button" onClick={() => { setBroken(false); setRevealed(false); setFinale(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn btn-light !min-h-11 !px-5 !py-2 text-sm">Replay</button></div>
+            <div className="mt-8"><button type="button" onClick={() => { scene.replay(); setRevealed(false); setFinale(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn btn-light !min-h-11 !px-5 !py-2 text-sm">Replay</button></div>
           </section>
         </>
       )}
