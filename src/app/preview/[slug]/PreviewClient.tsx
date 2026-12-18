@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { TemplateRenderer } from "@/templates/TemplateRenderer";
 import { accentVars } from "@/templates/shared";
-import { getTemplate, cloneSample } from "@/lib/templates/registry";
+import { getTemplate, cloneSample, withSamplePhotos } from "@/lib/templates/registry";
 import { hydratePhotos, loadDraft } from "@/lib/storage/drafts";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
@@ -19,7 +19,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   const meta = getTemplate(templateId)!;
   const mode = params.get("draft") === "1" ? "draft" : "sample";
   const embed = params.get("embed") === "1";
-  const [content, setContent] = useState<GiftContent>(() => cloneSample(meta));
+  const [content, setContent] = useState<GiftContent>(() => (mode === "sample" ? withSamplePhotos(cloneSample(meta)) : cloneSample(meta)));
   const [ready, setReady] = useState(mode === "sample");
   const revoke = useRef<() => void>(() => {});
   const [audioOn, setAudioOn] = useState(false);

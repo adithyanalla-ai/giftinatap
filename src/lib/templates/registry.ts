@@ -30,7 +30,8 @@ export const OCCASIONS: {
   { id: "festival", label: "Festivals", asset: "occasionFestival", line: "Light, colour and togetherness." },
 ];
 
-const photo = (id: string, caption: string) => ({ id, caption });
+const photo = (id: string, caption: string, sampleSrc?: string) => ({ id, caption, ...(sampleSrc ? { sampleSrc: `/samples/${sampleSrc}.webp` } : {}) });
+
 
 const COMMON_MESSAGE: FieldDef = {
   key: "message",
@@ -100,10 +101,10 @@ export const TEMPLATES: TemplateMeta[] = [
         wish3: "May you always be surrounded by people who adore you.",
       },
       photos: [
-        photo("p1", "The sunrise trek we nearly overslept"),
-        photo("p2", "Your terrible dance moves, immortalised"),
-        photo("p3", "Midnight chai that turned into a four hour chat"),
-        photo("p4", "The day we got completely lost and loved it"),
+        photo("p1", "The sunrise trek we nearly overslept", "balloons"),
+        photo("p2", "Your terrible dance moves, immortalised", "cake-table"),
+        photo("p3", "Midnight chai that turned into a four hour chat", "frames"),
+        photo("p4", "The day we got completely lost and loved it", "scrapbook-spread"),
       ],
     }),
   },
@@ -159,10 +160,10 @@ export const TEMPLATES: TemplateMeta[] = [
           "4:00 PM — Guests arrive\n5:00 PM — Ceremony\n6:30 PM — Cocktails and portraits\n8:00 PM — Dinner and dancing",
       },
       photos: [
-        photo("p1", "Where it began"),
-        photo("p2", "The question"),
-        photo("p3", "Our favourite place"),
-        photo("p4", "Us, always"),
+        photo("p1", "Where it began", "wedding-hall"),
+        photo("p2", "The question", "wedding-lamps"),
+        photo("p3", "Our favourite place", "moon-hill"),
+        photo("p4", "Us, always", "lanterns"),
       ],
     }),
   },
@@ -351,12 +352,12 @@ export const TEMPLATES: TemplateMeta[] = [
         closing: "Here's to the next hundred little moments.",
       },
       photos: [
-        photo("p1", "College canteen, every single day"),
-        photo("p2", "The road trip with the broken playlist"),
-        photo("p3", "That monsoon walk"),
-        photo("p4", "Festival night"),
-        photo("p5", "Study group that never studied"),
-        photo("p6", "Just us, being us"),
+        photo("p1", "College canteen, every single day", "scrapbook-spread"),
+        photo("p2", "The road trip with the broken playlist", "frames"),
+        photo("p3", "That monsoon walk", "moon-hill"),
+        photo("p4", "Festival night", "lanterns"),
+        photo("p5", "Study group that never studied", "cake-table"),
+        photo("p6", "Just us, being us", "balloons"),
       ],
     }),
   },
@@ -384,6 +385,11 @@ export function writeField(content: GiftContent, key: string, value: string): Gi
 
 export function cloneSample(meta: TemplateMeta): GiftContent {
   return JSON.parse(JSON.stringify(meta.sample)) as GiftContent;
+}
+
+/** Sample mode only: show the clearly-labelled demonstration artwork in photo slots. */
+export function withSamplePhotos(c: GiftContent): GiftContent {
+  return { ...c, photos: c.photos.map((p) => (p.sampleSrc ? { ...p, src: p.sampleSrc } : p)) };
 }
 
 /** Festival designs are not part of the first collection; these suit festive gatherings best. */

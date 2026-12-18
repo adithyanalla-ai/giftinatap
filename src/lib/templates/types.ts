@@ -21,6 +21,8 @@ export interface PhotoSlot {
   id: string;
   src?: string;
   caption: string;
+  /** Demonstration artwork shown ONLY in sample mode. Never persisted or published. */
+  sampleSrc?: string;
 }
 
 /**
