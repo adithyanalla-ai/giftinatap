@@ -5,7 +5,7 @@ import { Sprite } from "@/components/ui/Art";
 import { NotConfiguredError, publishing } from "@/lib/publishing";
 import { ACCENTS } from "@/lib/templates/registry";
 import type { AccentId, GiftContent, PhotoSlot } from "@/lib/templates/types";
-import { combineDateTime } from "@/lib/format";
+import { buildIcs, zonedDate } from "@/lib/format";
 
 export interface TemplateProps {
   content: GiftContent;
@@ -30,11 +30,12 @@ export function useCountdown(target: Date | null) {
   return { done: false, d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
 }
 
-export function Countdown({ date, time, className = "", labelClass = "" }: { date: string; time: string; className?: string; labelClass?: string }) {
-  const cd = useCountdown(combineDateTime(date, time));
+/** Respects the configured date AND timezone. Never shows negative values: an expired event shows a meaningful state. */
+export function Countdown({ date, time, tz, expiredText = "This celebration has taken place. Thank you for being part of it.", className = "", labelClass = "" }: { date: string; time: string; tz?: string; expiredText?: string; className?: string; labelClass?: string }) {
+  const cd = useCountdown(zonedDate(date, time, tz));
   if (!date) return null;
   if (!cd) return <div className={`h-20 ${className}`} aria-hidden />;
-  if (cd.done) return <p className={`font-heading text-2xl ${className}`}>The day has arrived.</p>;
+  if (cd.done) return <p className={`mx-auto max-w-sm text-center font-heading text-xl italic ${className}`}>{expiredText}</p>;
   const cells: [number, string][] = [[cd.d, "Days"], [cd.h, "Hours"], [cd.m, "Minutes"], [cd.s, "Seconds"]];
   return (
     <div className={`flex justify-center gap-3 sm:gap-5 ${className}`} role="timer" aria-label={`${cd.d} days, ${cd.h} hours and ${cd.m} minutes to go`}>
@@ -46,6 +47,24 @@ export function Countdown({ date, time, className = "", labelClass = "" }: { dat
       ))}
     </div>
   );
+}
+
+/** Downloads a real .ics file generated in the browser. Nothing is sent anywhere. */
+export function AddToCalendar({ title, date, time, tz, location, description, className = "" }: { title: string; date: string; time: string; tz?: string; location?: string; description?: string; className?: string }) {
+  const start = zonedDate(date, time, tz);
+  if (!start) return null;
+  const download = () => {
+    const blob = new Blob([buildIcs({ title, start, location, description })], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${title.replace(/[^\w]+/g, "-").toLowerCase()}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return <button type="button" onClick={download} className={className || "btn btn-ghost !min-h-11 !px-5 !py-2 text-sm"}>Add to Calendar</button>;
 }
 
 /** A photo, or an honest placeholder when none has been added. */

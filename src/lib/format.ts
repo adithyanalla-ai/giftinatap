@@ -59,3 +59,54 @@ export function initials(name: string): string {
     .map((p) => p[0]!.toUpperCase())
     .join("");
 }
+
+/* ---------- Timezone-aware event time ---------- */
+export const TIMEZONES: { value: string; label: string }[] = [
+  { value: "Asia/Kolkata", label: "India (IST)" },
+  { value: "Asia/Dubai", label: "Dubai (GST)" },
+  { value: "Asia/Singapore", label: "Singapore (SGT)" },
+  { value: "Europe/London", label: "London (GMT/BST)" },
+  { value: "Europe/Paris", label: "Central Europe (CET)" },
+  { value: "America/New_York", label: "New York (ET)" },
+  { value: "America/Chicago", label: "Chicago (CT)" },
+  { value: "America/Los_Angeles", label: "Los Angeles (PT)" },
+  { value: "Australia/Sydney", label: "Sydney (AEST)" },
+];
+
+function tzOffsetMs(at: Date, tz: string): number {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value]));
+  const asUtc = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second));
+  return asUtc - Math.floor(at.getTime() / 1000) * 1000;
+}
+
+/** The absolute instant for a wall-clock date/time in an IANA timezone (falls back to the viewer's zone). */
+export function zonedDate(date: string, time: string, tz?: string): Date | null {
+  if (!tz) return combineDateTime(date, time);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  try {
+    const [y, mo, d] = date.split("-").map(Number) as [number, number, number];
+    const m = /^(\d{2}):(\d{2})$/.exec(time);
+    const wall = Date.UTC(y, mo - 1, d, m ? Number(m[1]) : 0, m ? Number(m[2]) : 0);
+    let t = wall - tzOffsetMs(new Date(wall), tz);
+    t = wall - tzOffsetMs(new Date(t), tz); // second pass handles DST edges
+    return new Date(t);
+  } catch {
+    return combineDateTime(date, time);
+  }
+}
+
+/** Builds an iCalendar (.ics) body for an "Add to Calendar" download. */
+export function buildIcs(o: { title: string; start: Date; durationMinutes?: number; location?: string; description?: string; uid?: string }): string {
+  const z = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  const end = new Date(o.start.getTime() + (o.durationMinutes ?? 180) * 60000);
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GiftInATap//EN", "BEGIN:VEVENT",
+    `UID:${o.uid ?? `${o.start.getTime()}@giftinatap`}`, `DTSTAMP:${z(new Date())}`,
+    `DTSTART:${z(o.start)}`, `DTEND:${z(end)}`, `SUMMARY:${esc(o.title)}`,
+    ...(o.location ? [`LOCATION:${esc(o.location)}`] : []),
+    ...(o.description ? [`DESCRIPTION:${esc(o.description)}`] : []),
+    "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n");
+}

@@ -207,9 +207,14 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                 <div key={f.key}>
                   <label htmlFor={id} className="mb-1 flex justify-between text-sm font-medium text-midnight">
                     <span>{f.label}{f.required && <span className="text-plum"> *</span>}</span>
-                    {f.max && f.kind !== "date" && <span className="font-normal text-charcoal/50">{val.length}/{f.max}</span>}
+                    {f.max && f.kind !== "date" && f.kind !== "select" && <span className="font-normal text-charcoal/50">{val.length}/{f.max}</span>}
                   </label>
-                  {f.kind === "textarea" ? (
+                  {f.kind === "select" ? (
+                    <select id={id} value={val} onChange={(e) => onField(f, e.target.value)} className={input}>
+                      <option value="">Viewer&apos;s own timezone</option>
+                      {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  ) : f.kind === "textarea" ? (
                     <textarea id={id} rows={f.key === "message" ? 5 : 4} value={val} maxLength={f.max ? f.max + 50 : undefined} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />
                   ) : (
                     <input id={id} type={f.kind === "url" ? "url" : f.kind} value={val} placeholder={f.placeholder} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />

@@ -1,34 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
+import { useCallback, useRef, useState } from "react";
 import { Art, Sprite } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
+import { Burst } from "@/components/experience/Burst";
+import { CandleWish } from "@/components/experience/CandleWish";
+import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
+import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { formatLongDate } from "@/lib/format";
 import { BALLOON_SPRITES } from "@/lib/assets";
-import { Confetti, PhotoFrame, accentVars, x, type TemplateProps } from "./shared";
+import { Confetti, accentVars, x, type TemplateProps } from "./shared";
 
 export function BirthdayWonderland({ content: c }: TemplateProps) {
+  const reduced = usePrefersReducedMotion();
   const [open, setOpen] = useState(false);
   const [burst, setBurst] = useState(0);
-  const [popped, setPopped] = useState<number[]>([]);
-  const [wish, setWish] = useState("");
-  const wishes = [x(c, "wish1"), x(c, "wish2"), x(c, "wish3")].filter(Boolean);
+  const [dim, setDim] = useState(false);
+  const [state, setState] = useState<Record<number, "idle" | "popping" | "gone">>({});
+  const [found, setFound] = useState<number[]>([]);
+  const [gift, setGift] = useState(false);
+  const [run, setRun] = useState(0);
+  const timers = useRef<number[]>([]);
+  const wishes = ["wish1", "wish2", "wish3", "wish4", "wish5"].map((k) => x(c, k)).filter(Boolean);
+  const list = wishes.length ? wishes : ["Happy birthday!"];
   const name = c.recipientName || "you";
+  const done = found.length === list.length;
 
-  const unwrap = () => {
-    setOpen(true);
-    setBurst((b) => b + 1);
-  };
-  const pop = (i: number) => {
-    setPopped((p) => [...p, i]);
-    setWish(wishes.length ? wishes[i % wishes.length]! : "Happy birthday!");
-    window.setTimeout(() => setPopped((p) => p.filter((v) => v !== i)), 5000);
-  };
+  const unwrap = () => { setOpen(true); setBurst((b) => b + 1); };
+  const pop = useCallback((i: number) => {
+    setState((s) => (s[i] && s[i] !== "idle" ? s : { ...s, [i]: "popping" }));
+    timers.current.push(window.setTimeout(() => {
+      setState((s) => ({ ...s, [i]: "gone" }));
+      setFound((f) => (f.includes(i) ? f : [...f, i]));
+    }, reduced ? 0 : 340));
+  }, [reduced]);
+  const replay = () => { timers.current.forEach(clearTimeout); setState({}); setFound([]); setGift(false); setRun((r) => r + 1); };
 
   return (
-    <div className="min-h-full bg-[#fdf1f4] text-midnight" style={accentVars(c.accent)}>
+    <div className="min-h-full text-midnight transition-colors duration-[1400ms]" style={{ ...accentVars(c.accent), background: dim ? "#3b2a45" : "#fdf1f4" }}>
       <Confetti burst={burst} />
-      {/* Opening screen */}
+
+      {/* 1. Sealed gift opening */}
       <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center" style={{ background: "radial-gradient(70% 55% at 50% 30%, #fff 0%, #f6d9e3 60%, #dcd3f5 120%)" }}>
         {BALLOON_SPRITES.slice(0, 5).map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element
@@ -43,50 +56,90 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
           <Art asset={open ? "giftBoxOpen" : "giftBoxClosed"} alt="" sizes="300px" priority className="h-auto w-full drop-shadow-[0_24px_24px_rgba(107,54,87,0.3)] transition-transform duration-500 group-hover:-translate-y-1 group-active:scale-95" />
         </button>
         <p className="mt-4 text-sm font-medium text-plum">{open ? "Scroll down, there is more" : "Tap the gift to open it"}</p>
+        {!open && <button type="button" onClick={unwrap} className="mt-2 text-xs text-charcoal/60 underline underline-offset-4">Skip the unwrapping</button>}
       </section>
 
       {open && (
         <>
+          {/* 2. Cinematic message */}
           <section className="px-6 py-20 text-center">
             <Reveal>
-              <h2 className="text-4xl font-medium">A few wishes, <em className="italic text-[var(--accent)]">floating by</em></h2>
-              <p className="mt-3 text-charcoal/70">Pop a balloon to read one.</p>
+              <Sprite name="el-heart-pink" sizes="64px" className="mx-auto h-auto w-12" />
+              <p className="mx-auto mt-6 max-w-xl font-heading text-2xl leading-relaxed sm:text-3xl">{c.message}</p>
+              <p className="hand mt-6 text-3xl text-[var(--accent)]">with love, {c.senderName || "someone who adores you"}</p>
+              {c.eventDate && <p className="mt-4 text-sm text-charcoal/60">{formatLongDate(c.eventDate)}</p>}
             </Reveal>
-            <div className="relative mx-auto mt-8 h-72 max-w-md">
-              {[0, 1, 2, 3].map((i) => (
-                <button key={i} type="button" disabled={popped.includes(i)} onClick={() => pop(i)} aria-label={`Pop balloon ${i + 1}`} className="float absolute w-[22%] min-w-[56px] transition-all duration-300 disabled:scale-150 disabled:opacity-0" style={{ left: `${[2, 28, 54, 76][i]}%`, top: `${[20, 0, 30, 8][i]}%`, ["--delay" as string]: `${-i * 1.3}s`, ["--amp" as string]: "12px" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={BALLOON_SPRITES[i]} alt="" className="h-auto w-full" />
-                </button>
-              ))}
-            </div>
-            <p role="status" className="mx-auto min-h-[4rem] max-w-md font-heading text-2xl italic text-[var(--accent)]">{wish || "…"}</p>
           </section>
 
+          {/* 3. Cake + candles */}
+          <section className="relative overflow-hidden px-6 py-16 text-center">
+            <h2 className={`text-3xl font-medium transition-colors duration-1000 sm:text-4xl ${dim ? "text-ivory" : ""}`}>Make a <em className="italic text-[var(--accent)]">wish</em></h2>
+            <div className="mt-8"><CandleWish dark={dim} onChange={(p) => { setDim(p === "out"); if (p === "out") setBurst((b) => b + 1); }} message={`Wish made, ${name}. May it come true.`} /></div>
+          </section>
+
+          {/* 4. Balloon wishes */}
+          <section key={run} className="px-6 py-16 text-center">
+            <h2 className={`text-3xl font-medium transition-colors duration-1000 sm:text-4xl ${dim ? "text-ivory" : ""}`}>A few wishes, <em className="italic text-[var(--accent)]">floating by</em></h2>
+            <p className={`mt-2 ${dim ? "text-ivory/75" : "text-charcoal/70"}`}>Pop a balloon to read one.</p>
+            <div className="relative mx-auto mt-8 h-72 max-w-md">
+              {list.map((_, i) => {
+                const st = state[i] ?? "idle";
+                if (st === "gone") return null;
+                return (
+                  <button key={i} type="button" disabled={st !== "idle"} onClick={() => pop(i)} aria-label={`Pop balloon ${i + 1} to read a wish`} className={`float absolute w-[22%] min-w-[56px] ${st === "popping" ? "balloon-pop" : ""}`} style={{ left: `${[2, 24, 46, 66, 80][i % 5]}%`, top: `${[22, 0, 30, 6, 34][i % 5]}%`, ["--delay" as string]: `${-i * 1.3}s`, ["--amp" as string]: "12px" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={BALLOON_SPRITES[i % BALLOON_SPRITES.length]} alt="" className="h-auto w-full transition-transform active:[transform:scale(1.12,0.9)]" />
+                  </button>
+                );
+              })}
+              {found.length === 0 && <p className="absolute inset-x-0 bottom-0 text-sm text-charcoal/55">Tap a balloon</p>}
+            </div>
+            {/* wishes stay readable after the balloons are gone */}
+            <ul className="mx-auto mt-4 flex max-w-2xl flex-wrap justify-center gap-3" aria-label="Wishes you have found" aria-live="polite">
+              {found.map((w, k) => (
+                <li key={w} className="note-in max-w-[16rem] rounded-xl border border-plum/10 bg-ivory px-4 py-3 text-left text-sm leading-snug text-plum shadow-soft" style={{ ["--r" as string]: `${[-1.5, 1.2, -0.8, 1.6, -1][k % 5]}deg` }}>
+                  <span className="hand block text-lg text-gold-deep">wish {k + 1}</span>{list[w]}
+                </li>
+              ))}
+            </ul>
+            {done && (
+              <div className="relative mt-8" role="status">
+                {!reduced && <Burst count={24} spread={140} className="left-1/2 top-0" />}
+                <p className="note-in font-heading text-2xl italic text-[var(--accent)]">Every wish found. Now that is a celebration.</p>
+                <button type="button" onClick={replay} className="btn btn-ghost mt-4 !min-h-11 !px-5 !py-2 text-sm">Replay the balloons</button>
+              </div>
+            )}
+          </section>
+
+          {/* 5. Memories */}
           {c.photos.length > 0 && (
             <section className="bg-white/60 px-6 py-20">
-              <h2 className="text-center text-4xl font-medium">Memory <em className="italic text-[var(--accent)]">gallery</em></h2>
+              <h2 className="text-center text-3xl font-medium sm:text-4xl">Memory <em className="italic text-[var(--accent)]">gallery</em></h2>
+              <p className="mt-2 text-center text-sm text-charcoal/60">Tap a photo to flip it</p>
               <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-5">
                 {c.photos.map((p, i) => (
                   <Reveal key={p.id} delay={i * 80}>
-                    <figure className="bg-white p-2.5 pb-4 shadow-soft" style={{ transform: `rotate(${[-2.5, 2, 1.5, -2][i % 4]}deg)` }}>
-                      <div className="aspect-square overflow-hidden"><PhotoFrame slot={p} /></div>
-                      <figcaption className="hand mt-2 text-lg leading-tight text-plum">{p.caption}</figcaption>
-                    </figure>
+                    <PolaroidFrame photo={p} rotate={[-2.5, 2, 1.5, -2][i % 4]} note={p.caption ? `Remember: ${p.caption}` : undefined} />
                   </Reveal>
                 ))}
               </div>
             </section>
           )}
 
+          {/* 6. Hidden gift + final letter */}
           <section className="px-6 py-24 text-center">
-            <Reveal>
-              <Sprite name="el-heart-pink" sizes="64px" className="mx-auto h-auto w-12" />
-              <p className="mx-auto mt-6 max-w-xl font-heading text-2xl leading-relaxed sm:text-3xl">{c.message}</p>
-              <p className="hand mt-6 text-3xl text-[var(--accent)]">with love, {c.senderName || "someone who adores you"}</p>
-              {c.eventDate && <p className="mt-6 text-sm text-charcoal/60">{formatLongDate(c.eventDate)}</p>}
-              <div className="mx-auto mt-8 w-40"><Art asset="occasionBirthday" alt="" sizes="160px" className="h-auto w-full" /></div>
-            </Reveal>
+            <div className="relative mx-auto w-28">
+              <button type="button" onClick={() => { setGift((g) => !g); setBurst((b) => b + 1); }} aria-expanded={gift} aria-label={gift ? "Close the hidden gift" : "Open the hidden gift"} className="group block w-full">
+                <Image src="/assets/gift-box-closed-320.webp" alt="" width={320} height={320} sizes="112px" className="h-auto w-full drop-shadow-[0_14px_12px_rgba(107,54,87,0.3)] transition-transform duration-500 group-hover:-translate-y-1 group-active:scale-90" />
+              </button>
+            </div>
+            {!gift ? <p className="mt-3 text-sm text-charcoal/65">One last little gift is hiding here.</p> : <p className="note-in mx-auto mt-4 max-w-sm font-heading text-2xl italic text-[var(--accent)]" role="status">{x(c, "giftNote", "You are the best gift.")}</p>}
+            <div className="mx-auto mt-14 max-w-lg rounded-md bg-[#fff6e8] p-8 text-left shadow-object" style={{ backgroundImage: "url(/assets/paper-texture-640.webp)", backgroundSize: "cover" }}>
+              <p className="hand text-3xl text-plum">Dear {name},</p>
+              <p className="mt-3 font-heading text-lg leading-relaxed">Thank you for being exactly who you are. Today is yours.</p>
+              <p className="hand mt-5 text-2xl text-plum">{c.senderName ? `with love, ${c.senderName}` : "with love"}</p>
+            </div>
+            <button type="button" onClick={() => { replay(); setOpen(false); setDim(false); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); }} className="btn btn-ghost mt-10 !min-h-11 !px-5 !py-2 text-sm">Replay the celebration</button>
           </section>
         </>
       )}

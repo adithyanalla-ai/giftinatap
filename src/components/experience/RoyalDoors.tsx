@@ -14,17 +14,15 @@ import { Burst } from "./Burst";
 const LEAF_W = 626;
 const LEAF_H = 1699;
 
-export function RoyalDoors({ backdrop = "/assets/world-wedding-960.webp", backdropAlt = "The wedding pavilion revealed behind the doors", label = "Open the doors", onOpen }: { backdrop?: string; backdropAlt?: string; label?: string; onOpen?: (open: boolean) => void }) {
+export function RoyalDoors({ backdrop = "/assets/world-wedding-960.webp", backdropAlt = "The wedding pavilion revealed behind the doors", label = "Open the doors", dark = false, onOpen }: { backdrop?: string; backdropAlt?: string; label?: string; dark?: boolean; onOpen?: (open: boolean) => void }) {
   const reduced = usePrefersReducedMotion();
   const [open, setOpen] = useState(false);
   const [run, setRun] = useState(0);
   const toggle = () => {
-    setOpen((o) => {
-      const n = !o;
-      if (n) setRun((r) => r + 1);
-      onOpen?.(n);
-      return n;
-    });
+    const n = !open;
+    setOpen(n);
+    if (n) setRun((r) => r + 1);
+    onOpen?.(n);
   };
   const ease = "cubic-bezier(0.34, 1.12, 0.5, 1)";
   const dur = reduced ? "0.01s" : "1.7s";
@@ -79,7 +77,7 @@ export function RoyalDoors({ backdrop = "/assets/world-wedding-960.webp", backdr
       </div>
 
       <div className="mt-8 h-11 text-center">
-        <button type="button" onClick={toggle} tabIndex={open ? 0 : -1} aria-hidden={!open} className={`btn btn-ghost !min-h-11 !px-5 !py-2 text-sm transition-opacity ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}>Close the doors</button>
+        <button type="button" onClick={toggle} tabIndex={open ? 0 : -1} aria-hidden={!open} className={`btn ${dark ? "btn-light" : "btn-ghost"} !min-h-11 !px-5 !py-2 text-sm transition-opacity ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}>Close the doors</button>
       </div>
     </div>
   );

@@ -2,46 +2,75 @@
 
 import { useState } from "react";
 import { Art, Sprite } from "@/components/ui/Art";
+import { Reveal } from "@/components/ui/Reveal";
+import { ScratchReveal } from "@/components/experience/ScratchReveal";
+import { BALLOON_SPRITES } from "@/lib/assets";
 import { formatLongDate, formatTime, formatWeekday } from "@/lib/format";
-import { Confetti, Countdown, accentVars, x, type TemplateProps } from "./shared";
+import { AddToCalendar, Confetti, Countdown, accentVars, x, type TemplateProps } from "./shared";
 
 export function SecretCelebration({ content: c }: TemplateProps) {
-  const [revealed, setRevealed] = useState(false);
+  const [broken, setBroken] = useState(false); // seal broken
+  const [revealed, setRevealed] = useState(false); // scratch complete
   const [burst, setBurst] = useState(0);
-  const reveal = () => {
-    setRevealed(true);
-    setBurst((b) => b + 1);
-  };
+  const [finale, setFinale] = useState(false);
+  const tz = x(c, "timezone") || undefined;
+  const honoree = x(c, "honoree", "Someone special");
+  const reveal = () => { setRevealed(true); setBurst((b) => b + 1); };
+
   return (
-    <div className="min-h-full bg-[#2a2143] text-ivory" style={accentVars(c.accent)}>
+    <div className="on-dark min-h-full bg-[#2a2143] text-ivory" style={accentVars(c.accent)}>
       <Confetti burst={burst} />
-      {!revealed ? (
-        <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center">
-          <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(60% 50% at 50% 40%, #4b3a78, #2a2143 70%)" }} />
-          <div className="relative">
-            <p className="hand text-3xl text-[#ffb8a0]">psst, {c.recipientName || "you"}…</p>
-            <h1 className="mt-3 text-[clamp(2.6rem,11vw,5rem)] font-medium leading-none">You are invited to a <em className="italic text-[#e2bc76]">secret.</em></h1>
-            <button type="button" onClick={reveal} className="group mx-auto mt-10 block w-48" aria-label="Tap to reveal the secret">
+
+      {/* 1. Sealed secret invitation */}
+      <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-12 text-center">
+        <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(60% 50% at 50% 40%, #4b3a78, #2a2143 70%)" }} />
+        {[0, 1, 2, 3].map((i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} src={BALLOON_SPRITES[i]} alt="" aria-hidden className="float absolute w-[12%] max-w-[70px] opacity-40" style={{ left: `${[6, 80, 14, 84][i]}%`, top: `${[12, 18, 70, 64][i]}%`, ["--delay" as string]: `${-i * 1.5}s` }} />
+        ))}
+        <div className="relative w-full max-w-md">
+          <p className="hand text-3xl text-[#ffb8a0]">psst, {c.recipientName || "you"}…</p>
+          <h1 className="mt-3 text-[clamp(2.4rem,10vw,4.5rem)] font-medium leading-none">You are invited to a <em className="italic text-[#e2bc76]">secret.</em></h1>
+
+          {!broken ? (
+            <button type="button" onClick={() => setBroken(true)} className="group mx-auto mt-10 block w-48" aria-label="Break the seal to reveal the secret">
               <Art asset="bunny" alt="" sizes="192px" priority className="sway h-auto w-full drop-shadow-[0_20px_20px_rgba(0,0,0,0.4)] transition-transform group-active:scale-95" />
+              <span className="mt-4 inline-block rounded-full border border-white/30 px-5 py-2 text-sm hint-bob">Tap to break the seal</span>
             </button>
-            <p className="mt-6 inline-block rounded-full border border-white/30 px-5 py-2 text-sm hint-bob">Tap the bunny to reveal</p>
-            {x(c, "hint") && <p className="mt-4 text-sm text-ivory/70">{x(c, "hint")}</p>}
-          </div>
-        </section>
-      ) : (
+          ) : (
+            <div className="note-in mt-8">
+              {/* 2. Scratch (or button) reveal */}
+              <ScratchReveal onReveal={reveal} label="Scratch to reveal the secret" foil="#E2BC76">
+                <div className="bg-[#fff6e8] px-5 py-7 text-midnight" style={{ backgroundImage: "url(/assets/paper-texture-640.webp)", backgroundSize: "cover" }}>
+                  <Sprite name="el-star-gold" sizes="48px" className="twinkle mx-auto h-auto w-9" />
+                  <p className="mt-2 text-xs uppercase tracking-[0.3em] text-plum">Surprise party for</p>
+                  <p className="mt-1 font-heading text-4xl leading-none text-plum">{honoree}</p>
+                </div>
+              </ScratchReveal>
+            </div>
+          )}
+          {x(c, "hint") && !broken && <p className="mt-4 text-sm text-ivory/70">{x(c, "hint")}</p>}
+        </div>
+      </section>
+
+      {revealed && (
         <>
-          <section className="px-6 pb-12 pt-20 text-center">
-            <Sprite name="el-star-gold" sizes="48px" className="twinkle mx-auto h-auto w-10" />
-            <p className="mt-4 text-xs uppercase tracking-[0.3em] text-[#e2bc76]">Surprise party for</p>
-            <h1 className="mt-2 font-heading text-[clamp(3rem,14vw,6rem)] leading-none">{x(c, "honoree", "Someone special")}</h1>
-            <div className="mt-8"><Countdown date={c.eventDate} time={c.eventTime} /></div>
+          {/* 3. Announcement + countdown */}
+          <section className="px-6 pb-12 pt-16 text-center">
+            <p className="text-xs uppercase tracking-[0.3em] text-[#e2bc76]">The secret is out</p>
+            <h2 className="mt-2 font-heading text-[clamp(2.4rem,11vw,5rem)] leading-none">{honoree}</h2>
+            <div className="mt-8"><Countdown date={c.eventDate} time={c.eventTime} tz={tz} /></div>
           </section>
-          <section className="mx-5 rounded-3xl bg-white/10 p-6 text-center">
+
+          {/* 4. Personal note */}
+          <Reveal as="section" className="mx-5 rounded-3xl bg-white/10 p-6 text-center">
             <p className="text-xs uppercase tracking-[0.25em] text-[#ffb8a0]">The secret message</p>
             <p className="mx-auto mt-3 max-w-lg font-heading text-2xl leading-relaxed">{c.message}</p>
             <p className="hand mt-4 text-3xl text-[#e2bc76]">hosted by {c.senderName}</p>
-          </section>
-          <section className="mx-5 mb-16 mt-5 grid gap-3 text-center sm:grid-cols-3">
+          </Reveal>
+
+          {/* 5. Details */}
+          <section className="mx-5 mb-8 mt-5 grid gap-3 text-center sm:grid-cols-3">
             {[["When", `${formatWeekday(c.eventDate)}, ${formatLongDate(c.eventDate)}`], ["Time", formatTime(c.eventTime)], ["Where", c.location]].map(([k, v]) => (
               <div key={k} className="rounded-2xl border border-white/20 px-4 py-5">
                 <p className="text-xs uppercase tracking-[0.25em] text-[#ffb8a0]">{k}</p>
@@ -49,7 +78,20 @@ export function SecretCelebration({ content: c }: TemplateProps) {
               </div>
             ))}
             {x(c, "dressCode") && <p className="text-sm text-ivory/75 sm:col-span-3">{x(c, "dressCode")}</p>}
-            <button type="button" onClick={() => setBurst((b) => b + 1)} className="btn btn-gold mx-auto sm:col-span-3">More confetti</button>
+            <div className="flex flex-wrap items-center justify-center gap-3 sm:col-span-3">
+              <AddToCalendar className="btn btn-light !min-h-11 !px-5 !py-2 text-sm" title={`Surprise party for ${honoree}`} date={c.eventDate} time={c.eventTime} tz={tz} location={c.location} description="Shh. It's a surprise." />
+              <button type="button" onClick={() => setBurst((b) => b + 1)} className="btn btn-gold !min-h-11 !px-5 !py-2 text-sm">More confetti</button>
+            </div>
+          </section>
+
+          {/* 6. Final surprise */}
+          <section className="px-6 pb-24 pt-10 text-center">
+            {!finale ? (
+              <button type="button" onClick={() => { setFinale(true); setBurst((b) => b + 1); }} className="btn btn-gold">One last surprise</button>
+            ) : (
+              <p className="note-in mx-auto max-w-md font-heading text-3xl italic text-[#e2bc76]" role="status">Remember: act surprised. And bring your biggest smile.</p>
+            )}
+            <div className="mt-8"><button type="button" onClick={() => { setBroken(false); setRevealed(false); setFinale(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn btn-light !min-h-11 !px-5 !py-2 text-sm">Replay</button></div>
           </section>
         </>
       )}

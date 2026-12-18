@@ -44,7 +44,7 @@ export interface GiftContent {
   photos: PhotoSlot[];
 }
 
-export type FieldKind = "text" | "textarea" | "date" | "time" | "url";
+export type FieldKind = "text" | "textarea" | "date" | "time" | "url" | "select";
 
 export interface FieldDef {
   /** Top level GiftContent key, or `extras.someKey`. */
@@ -55,6 +55,7 @@ export interface FieldDef {
   help?: string;
   max?: number;
   required?: boolean;
+  options?: { value: string; label: string }[];
 }
 
 export interface TemplateMeta {
