@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Editor } from "@/components/editor/Editor";
+import { TEMPLATES, getTemplate } from "@/lib/templates/registry";
+
+export function generateStaticParams() {
+  return TEMPLATES.map((t) => ({ id: t.id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const t = getTemplate(id);
+  return { title: t ? `Make ${t.name} yours` : "Create", robots: { index: false, follow: false } };
+}
+
+export default async function CreatePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const t = getTemplate(id);
+  if (!t) notFound();
+  return (
+    <main id="main">
+      <Editor meta={t} />
+    </main>
+  );
+}

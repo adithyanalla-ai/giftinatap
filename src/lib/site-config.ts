@@ -1,0 +1,21 @@
+/**
+ * Central, configurable business settings. Nothing here is invented:
+ * contact channels stay empty until the business sets them via env vars,
+ * and the UI hides or labels anything that is not configured.
+ */
+export const siteConfig = {
+  name: "GiftInATap",
+  tagline: "A little tap. A big surprise.",
+  description:
+    "Turn your favourite memories, heartfelt words and special moments into a magical personalised website made just for them.",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  contact: {
+    email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
+    phone: process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "",
+    instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "",
+  },
+  /** Publishing, payments and cloud save are off until backend services exist. */
+  publishingEnabled: process.env.NEXT_PUBLIC_PUBLISHING_ENABLED === "true",
+  /** Pricing is intentionally unset; the business decides its commercial model. */
+  pricing: null as null | { label: string },
+} as const;

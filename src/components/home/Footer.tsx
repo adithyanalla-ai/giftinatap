@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { Wordmark } from "@/components/ui/Wordmark";
+import { siteConfig } from "@/lib/site-config";
+import { OCCASIONS } from "@/lib/templates/registry";
+import { FilterLink } from "./FilterLink";
+
+export function Footer() {
+  const { email, phone, instagram } = siteConfig.contact;
+  const hasContact = Boolean(email || phone || instagram);
+  return (
+    <footer className="on-dark bg-midnight text-ivory">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <div>
+          <Wordmark tone="ivory" />
+          <p className="mt-4 max-w-xs font-heading text-lg italic text-ivory/80">{siteConfig.tagline}</p>
+        </div>
+
+        <nav aria-label="Occasions">
+          <h2 className="font-body text-xs font-medium uppercase tracking-[0.2em] text-gold">Occasions</h2>
+          <ul className="mt-4 space-y-2 text-[0.95rem] text-ivory/80">
+            {OCCASIONS.map((o) => (
+              <li key={o.id}>
+                <FilterLink occasion={o.id} className="inline-block py-1 hover:text-gold">
+                  {o.label}
+                </FilterLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav aria-label="Explore">
+          <h2 className="font-body text-xs font-medium uppercase tracking-[0.2em] text-gold">Explore</h2>
+          <ul className="mt-4 space-y-2 text-[0.95rem] text-ivory/80">
+            <li><Link href="/#collection" className="inline-block py-1 hover:text-gold">Explore Gifts</Link></li>
+            <li><Link href="/#how-it-works" className="inline-block py-1 hover:text-gold">How It Works</Link></li>
+            <li><Link href="/privacy" className="inline-block py-1 hover:text-gold">Privacy Policy</Link></li>
+            <li><Link href="/terms" className="inline-block py-1 hover:text-gold">Terms of Service</Link></li>
+          </ul>
+        </nav>
+
+        <div>
+          <h2 className="font-body text-xs font-medium uppercase tracking-[0.2em] text-gold">Contact</h2>
+          <ul className="mt-4 space-y-2 text-[0.95rem] text-ivory/80">
+            {email && <li><a href={`mailto:${email}`} className="inline-block py-1 hover:text-gold">{email}</a></li>}
+            {phone && <li><a href={`tel:${phone.replace(/\s/g, "")}`} className="inline-block py-1 hover:text-gold">{phone}</a></li>}
+            {instagram && <li><a href={instagram} rel="noopener noreferrer" target="_blank" className="inline-block py-1 hover:text-gold">Instagram</a></li>}
+            {!hasContact && <li className="text-ivory/60">Contact details coming soon.</li>}
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-ivory/10">
+        <p className="mx-auto max-w-7xl px-5 py-6 text-xs text-ivory/55 sm:px-8">
+          © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
+        </p>
+      </div>
+    </footer>
+  );
+}

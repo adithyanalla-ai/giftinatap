@@ -1,0 +1,166 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import { Art } from "@/components/ui/Art";
+import { Reveal } from "@/components/ui/Reveal";
+import { useInView } from "@/components/ui/hooks";
+import { FilterLink } from "./FilterLink";
+
+const MESSAGES = [
+  "You make ordinary days feel like something worth keeping.",
+  "Of all the places I could be, I would still choose beside you.",
+  "Thank you for every quiet moment, and every loud one.",
+  "Wherever the night takes us, I hope it takes us together.",
+];
+
+const LANTERNS = [
+  { left: 4, top: 14, size: 17, dur: "9s", delay: "0s" },
+  { left: 24, top: 3, size: 12, dur: "11s", delay: "-3s" },
+  { left: 30, top: 30, size: 15, dur: "10s", delay: "-6s" },
+  { left: 9, top: 50, size: 11, dur: "12s", delay: "-2s" },
+];
+
+const STARS = [
+  [6, 8, 0], [14, 26, 1.4], [22, 12, 2.2], [33, 6, 0.6], [41, 18, 1.8], [52, 9, 2.6], [63, 4, 0.9],
+  [71, 15, 1.5], [82, 7, 2.1], [91, 19, 0.3], [95, 34, 1.1], [4, 44, 2.4], [47, 36, 0.2], [60, 28, 1.7],
+] as const;
+
+export function RomanticUniverse() {
+  const [ref, inView] = useInView<HTMLElement>({ threshold: 0.05 });
+  const [lit, setLit] = useState<number[]>([]);
+  const [active, setActive] = useState<number | null>(null);
+
+  const light = (i: number) => {
+    setLit((l) => (l.includes(i) ? l : [...l, i]));
+    setActive(i);
+  };
+  const lightNext = () => {
+    const i = LANTERNS.findIndex((_, idx) => !lit.includes(idx));
+    light(i === -1 ? (active === null ? 0 : (active + 1) % LANTERNS.length) : i);
+  };
+
+  return (
+    <section
+      id="romantic"
+      ref={ref}
+      data-paused={inView ? "false" : "true"}
+      aria-labelledby="romantic-title"
+      className="on-dark relative overflow-hidden bg-midnight text-ivory"
+    >
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-1/4 top-0 h-[70%] w-[90%] rounded-full bg-plum/40 blur-[120px]" />
+        {STARS.map(([l, t, d], i) => (
+          <span
+            key={i}
+            className="twinkle absolute block h-[3px] w-[3px] rounded-full bg-gold"
+            style={{ left: `${l}%`, top: `${t}%`, ["--delay" as string]: `${d}s`, ["--dur" as string]: `${3 + (i % 4)}s` }}
+          />
+        ))}
+      </div>
+
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[0.8fr_1.2fr] lg:gap-6">
+        <div className="relative z-10 lg:pr-4">
+          <Reveal>
+            <p className="text-[0.78rem] font-medium uppercase tracking-[0.24em] text-gold">Romantic Universe</p>
+            <h2 id="romantic-title" className="mt-3 text-4xl font-medium leading-[1.04] sm:text-5xl lg:text-[3.3rem]">
+              Some feelings deserve more than a <em className="italic text-gold">message.</em>
+            </h2>
+            <p className="mt-5 max-w-md text-base text-ivory/80 sm:text-lg">
+              Create something that reminds them how special they are.
+            </p>
+          </Reveal>
+
+          <div
+            className="mt-8 max-w-md rounded-[1.75rem] border border-gold/25 bg-midnight/70 p-5"
+            role="status"
+            aria-live="polite"
+          >
+            <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-gold/80">
+              {active === null ? "Tap a lantern" : `Lantern ${active + 1} of ${LANTERNS.length}`}
+            </p>
+            <p
+              key={active ?? -1}
+              className={`mt-2 min-h-[4.6rem] font-heading text-xl leading-snug sm:text-[1.45rem] ${
+                active === null ? "text-ivory/60" : "text-ivory"
+              }`}
+              style={active === null ? undefined : { animation: "pop-in .6s var(--ease-soft) both" }}
+            >
+              {active === null ? "Light one to read what it carries." : MESSAGES[active]}
+            </p>
+          </div>
+
+          <div className="mt-7 flex flex-wrap gap-3">
+            <FilterLink occasion="love" className="btn btn-gold">
+              Explore Romantic Gifts
+            </FilterLink>
+            <button type="button" onClick={lightNext} className="btn btn-light">
+              Light a lantern
+            </button>
+          </div>
+        </div>
+
+        <div className="relative lg:-ml-24">
+          <div className="relative mx-auto aspect-[4/3] w-full max-w-3xl lg:max-w-none">
+            <div
+              className="absolute inset-0 overflow-hidden rounded-[2.25rem] lg:rounded-[3rem] lg:[mask-image:linear-gradient(90deg,transparent_0%,#000_34%)] lg:[-webkit-mask-image:linear-gradient(90deg,transparent_0%,#000_34%)]"
+            >
+              <Image
+                src="/assets/world-romantic.webp"
+                alt="A moonlit lavender hillside with floating lanterns"
+                fill
+                sizes="(min-width:1280px) 760px, (min-width:1024px) 62vw, 92vw"
+                className="object-cover"
+              />
+              <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(36,29,53,0.55), rgba(36,29,53,0) 30%)" }} />
+            </div>
+
+            {LANTERNS.map((l, i) => {
+              const isLit = lit.includes(i);
+              return (
+                <div
+                  key={i}
+                  className="absolute"
+                  style={{ left: `${l.left}%`, top: `${l.top}%`, width: `max(48px, ${l.size}%)` }}
+                >
+                  <div
+                    className="transition-transform duration-[2800ms] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
+                    style={{ transform: isLit ? "translateY(-22px)" : "none" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => light(i)}
+                      aria-pressed={isLit}
+                      aria-label={`Lantern ${i + 1}: ${isLit ? "lit, read its message again" : "tap to light and read its message"}`}
+                      className="float group relative block w-full cursor-pointer rounded-[40%]"
+                      style={{ ["--amp" as string]: "10px", ["--dur" as string]: l.dur, ["--delay" as string]: l.delay, ["--rot" as string]: "1.5deg" }}
+                    >
+                      <span
+                        aria-hidden
+                        className="absolute left-1/2 top-1/2 block aspect-square w-[240%] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-1000"
+                        style={{
+                          background: "radial-gradient(closest-side, rgba(255,214,140,0.65), rgba(255,184,120,0.18) 55%, transparent 75%)",
+                          opacity: isLit ? 1 : 0,
+                        }}
+                      />
+                      <span
+                        className="relative block transition-[filter,transform] duration-1000 group-active:scale-95"
+                        style={{
+                          filter: isLit
+                            ? "brightness(1.18) saturate(1.25) drop-shadow(0 0 18px rgba(255,200,120,0.9))"
+                            : "brightness(0.62) saturate(0.8)",
+                        }}
+                      >
+                        <Art asset="lantern" alt="" sizes="(min-width:1024px) 140px, 20vw" className="h-auto w-full" />
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

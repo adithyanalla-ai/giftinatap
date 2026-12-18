@@ -1,0 +1,78 @@
+export type OccasionId =
+  | "birthday"
+  | "wedding"
+  | "love"
+  | "anniversary"
+  | "friendship"
+  | "festival";
+
+export type TemplateId =
+  | "birthday-wonderland"
+  | "royal-vows"
+  | "sacred-beginnings"
+  | "secret-celebration"
+  | "under-the-stars"
+  | "little-memories";
+
+export type AccentId = "plum" | "lavender" | "peach" | "gold" | "rose";
+
+/** One photo slot in a template. `src` is a resolved URL (asset path or blob URL). */
+export interface PhotoSlot {
+  id: string;
+  src?: string;
+  caption: string;
+}
+
+/**
+ * The single content model rendered by every template, whether it holds
+ * sample content, customer-entered content, or (later) published content.
+ */
+export interface GiftContent {
+  recipientName: string;
+  senderName: string;
+  occasion: string;
+  eventDate: string; // yyyy-mm-dd
+  eventTime: string; // HH:mm
+  location: string;
+  message: string;
+  accent: AccentId;
+  musicUrl: string;
+  /** Template specific text fields (partner names, schedule lines, notes…). */
+  extras: Record<string, string>;
+  photos: PhotoSlot[];
+}
+
+export type FieldKind = "text" | "textarea" | "date" | "time" | "url";
+
+export interface FieldDef {
+  /** Top level GiftContent key, or `extras.someKey`. */
+  key: string;
+  label: string;
+  kind: FieldKind;
+  placeholder?: string;
+  help?: string;
+  max?: number;
+  required?: boolean;
+}
+
+export interface TemplateMeta {
+  id: TemplateId;
+  slug: string;
+  name: string;
+  occasion: OccasionId;
+  occasionLabel: string;
+  /** Occasion filters this template appears under. */
+  occasions: OccasionId[];
+  blurb: string;
+  keywords: string[];
+  cover: string; // asset path used as an honest template cover
+  coverAlt: string;
+  coverFit: "cover" | "contain";
+  coverBg: string;
+  /** Number of editable photo slots. */
+  photoSlots: number;
+  supportsAccent: boolean;
+  supportsMusic: boolean;
+  fields: FieldDef[];
+  sample: GiftContent;
+}
