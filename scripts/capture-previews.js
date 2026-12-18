@@ -7,12 +7,12 @@ const BASE = process.argv[2] || "http://localhost:3100";
 const OUT = "public/previews";
 fs.mkdirSync(OUT, { recursive: true });
 const PLAN = {
-  "birthday-wonderland": { click: 'button[aria-label^="Tap to open"]', scrolls: [1.05] },
-  "royal-vows": { click: 'button[aria-label="Open the invitation"]', scrolls: [1.1] },
-  "sacred-beginnings": { click: null, scrolls: [0.9, 1.8] },
-  "secret-celebration": { click: 'button[aria-label="Tap to reveal the secret"]', scrolls: [1.1] },
-  "under-the-stars": { click: 'button:has-text("Begin")', scrolls: [1.1] },
-  "little-memories": { click: null, scrolls: [0.8, 1.8] },
+  "birthday-wonderland": { click: 'button[aria-label^="Tap to open"]', scrolls: [1.4, 2.6] },
+  "royal-vows": { click: 'button[aria-label*="seal" i], button[aria-label*="invitation" i]', scrolls: [1.1, 2.2] },
+  "sacred-beginnings": { click: 'button[aria-label*="doors" i], button[aria-label*="Open" i]', scrolls: [1.2, 2.4] },
+  "secret-celebration": { click: 'button[aria-label^="Break the seal"]', after: ['button:has-text("Reveal without scratching")'], scrolls: [1.0, 2.0] },
+  "under-the-stars": { click: 'button:has-text("Begin")', scrolls: [1.2, 2.2] },
+  "little-memories": { click: 'button[aria-label^="Open the scrapbook"]', after: ['button:has-text("Next")', 'button:has-text("Next")'], scrolls: [] },
 };
 (async () => {
   const b = await chromium.launch();
@@ -30,6 +30,7 @@ const PLAN = {
     await snap(1);
     if (plan.click) { try { await p.click(plan.click, { timeout: 3000 }); await p.waitForTimeout(1500); await snap(2); } catch (e) { console.log("no click", slug, e.message.split("\n")[0]); } }
     let n = shots.length;
+    for (const sel of plan.after || []) { try { await p.click(sel, { timeout: 3000 }); await p.waitForTimeout(1500); await snap(++n); } catch (e) { console.log("no after", slug, sel); } }
     for (const s of plan.scrolls) {
       await p.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(844 * s));
       await p.waitForTimeout(1100);

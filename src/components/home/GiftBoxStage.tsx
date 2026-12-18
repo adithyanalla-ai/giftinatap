@@ -94,7 +94,6 @@ export function GiftBoxStage() {
     later(() => setPhase("lift"), 420);
     later(() => setPhase("open"), 1250);
     later(() => setShowMessage(true), 1900);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, reduced]);
 
   const replay = () => {

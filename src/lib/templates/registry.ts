@@ -64,7 +64,7 @@ export const TEMPLATES: TemplateMeta[] = [
   {
     id: "birthday-wonderland",
     features: ["Gift unwrapping","Balloon wishes","Memory gallery"],
-    previewShots: 3,
+    previewShots: 4,
     slug: "birthday-wonderland",
     name: "Birthday Wonderland",
     occasion: "birthday",
@@ -119,7 +119,7 @@ export const TEMPLATES: TemplateMeta[] = [
   {
     id: "royal-vows",
     features: ["Wax-seal invitation","Live countdown","Event schedule","RSVP"],
-    previewShots: 3,
+    previewShots: 4,
     slug: "royal-vows",
     name: "The Royal Vows",
     occasion: "wedding",
@@ -180,7 +180,7 @@ export const TEMPLATES: TemplateMeta[] = [
   {
     id: "sacred-beginnings",
     features: ["Ceremony schedule","Venue details","Family introduction"],
-    previewShots: 3,
+    previewShots: 4,
     slug: "sacred-beginnings",
     name: "Sacred Beginnings",
     occasion: "wedding",
@@ -249,7 +249,7 @@ export const TEMPLATES: TemplateMeta[] = [
   {
     id: "secret-celebration",
     features: ["Tap to reveal","Live countdown","Confetti"],
-    previewShots: 3,
+    previewShots: 5,
     slug: "secret-celebration",
     name: "The Secret Celebration",
     occasion: "birthday",
@@ -291,7 +291,7 @@ export const TEMPLATES: TemplateMeta[] = [
   {
     id: "under-the-stars",
     features: ["Lantern messages","Personal letter","Final surprise"],
-    previewShots: 3,
+    previewShots: 4,
     slug: "under-the-stars",
     name: "Under the Stars",
     occasion: "love",
@@ -345,7 +345,7 @@ export const TEMPLATES: TemplateMeta[] = [
   {
     id: "little-memories",
     features: ["Tap-to-flip photos","Hidden notes","Handwritten letter"],
-    previewShots: 3,
+    previewShots: 4,
     slug: "little-memories",
     name: "Our Little Memories",
     occasion: "friendship",
