@@ -6,6 +6,7 @@ import { useReducedMotion } from "motion/react";
 import { Art } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
 import { useInView } from "@/components/ui/hooks";
+import { chime } from "@/lib/sound";
 import { FilterLink } from "./FilterLink";
 
 const MESSAGES = [
@@ -39,9 +40,11 @@ export function RomanticUniverse() {
     if (gone.includes(i)) return;
     if (lit.includes(i)) {
       setGone((g) => [...g, i]);
+      chime([880, 1175]);
       return;
     }
     setLit((l) => [...l, i]);
+    chime([659]);
     setActive(i);
   };
   const reset = () => { setLit([]); setGone([]); setActive(null); };

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { chime } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { Burst } from "./Burst";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
@@ -43,6 +44,7 @@ export function CandleWish({ onChange, dark = false, message = "Wish made. May e
     setPhase("out");
     onChange?.("out");
     setBurstKey((k) => k + 1);
+    chime([523, 659, 784, 1047]);
   };
   const relight = () => {
     setPhase("lit");

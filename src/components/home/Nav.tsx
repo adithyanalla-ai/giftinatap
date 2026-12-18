@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/ui/Wordmark";
+import { SoundToggle } from "@/components/ui/SoundToggle";
 
 const LINKS = [
   { href: "/#collection", label: "Explore Gifts" },
@@ -54,6 +55,7 @@ export function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <SoundToggle />
           <Link href="/#collection" className="btn btn-primary hidden !min-h-11 !px-5 !py-2 text-sm sm:inline-flex">
             Create a Gift
           </Link>
