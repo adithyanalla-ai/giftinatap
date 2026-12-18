@@ -149,7 +149,7 @@ export const TEMPLATES: TemplateMeta[] = [
         key: "extras.schedule",
         label: "Schedule",
         kind: "textarea",
-        max: 400,
+        max: 700,
         help: "One line per event, written as: time — event",
       },
       COMMON_MESSAGE,

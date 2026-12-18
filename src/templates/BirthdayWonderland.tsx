@@ -13,6 +13,7 @@ import { useScene } from "@/components/experience/useScene";
 import { formatLongDate } from "@/lib/format";
 import { BALLOON_SPRITES } from "@/lib/assets";
 import { Confetti, accentVars, x, type TemplateProps } from "./shared";
+import { Lightbox, useLightbox, usePhotos } from "./media";
 
 export function BirthdayWonderland({ content: c }: TemplateProps) {
   const reduced = usePrefersReducedMotion();
@@ -23,6 +24,8 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
   const [gift, setGift] = useState(false);
   const [run, setRun] = useState(0);
   const timers = useRef<number[]>([]);
+  const lb = useLightbox();
+  const photos = usePhotos(c);
   const wishes = ["wish1", "wish2", "wish3", "wish4", "wish5"].map((k) => x(c, k)).filter(Boolean);
   const list = wishes.length ? wishes : ["Happy birthday!"];
   const name = c.recipientName || "you";
@@ -72,7 +75,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
       {open && (
         <>
           {/* 2. Cinematic message */}
-          <section className="px-6 py-20 text-center">
+          <section className="px-6 py-14 text-center sm:py-20">
             <Reveal>
               <Sprite name="el-heart-pink" sizes="64px" className="mx-auto h-auto w-12" />
               <p className="mx-auto mt-6 max-w-xl font-heading text-2xl leading-relaxed sm:text-3xl">{c.message}</p>
@@ -91,7 +94,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
           <section key={run} className="px-6 py-16 text-center">
             <h2 className={`text-3xl font-medium transition-colors duration-1000 sm:text-4xl ${dim ? "text-ivory" : ""}`}>A few wishes, <em className="italic text-[var(--accent)]">floating by</em></h2>
             <p className={`mt-2 ${dim ? "text-ivory/75" : "text-charcoal/70"}`}>Pop a balloon to read one.</p>
-            <div className="relative mx-auto mt-8 h-72 max-w-md">
+            <div className="relative mx-auto mt-8 h-72 max-w-md sm:h-80 sm:max-w-2xl lg:max-w-3xl">
               {list.map((_, i) => {
                 const st = state[i] ?? "idle";
                 if (st === "gone") return null;
@@ -121,18 +124,27 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
             )}
           </section>
 
-          {/* 5. Memories */}
-          {c.photos.length > 0 && (
-            <section className="bg-white/60 px-6 py-20">
-              <h2 className="text-center text-3xl font-medium sm:text-4xl">Memory <em className="italic text-[var(--accent)]">gallery</em></h2>
-              <p className="mt-2 text-center text-sm text-charcoal/60">Tap a photo to flip it</p>
-              <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-5">
-                {c.photos.map((p, i) => (
-                  <Reveal key={p.id} delay={i * 80}>
-                    <PolaroidFrame photo={p} rotate={[-2.5, 2, 1.5, -2][i % 4]} note={p.caption ? `Remember: ${p.caption}` : undefined} />
-                  </Reveal>
-                ))}
+          {/* 5. Memory journey: chapters you can flip, enlarge and read */}
+          {photos.length > 0 && (
+            <section className="overflow-hidden px-5 py-14 sm:px-8 lg:py-24" style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.6), rgba(246,217,227,0.55))" }}>
+              <div className="mx-auto max-w-[1280px]">
+                <Reveal className="text-center">
+                  <p className="hand text-3xl text-[var(--accent)]">a little journey</p>
+                  <h2 className="text-[clamp(2rem,4.5vw,3.4rem)] font-medium">Memories we <em className="italic text-[var(--accent)]">made</em></h2>
+                  <p className="mt-2 text-sm text-charcoal/60">Tap a photo to flip it for a note, or enlarge it.</p>
+                </Reveal>
+                <ol className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+                  {photos.map((p, i) => (
+                    <li key={p.id} className={i % 2 ? "lg:mt-14" : ""}>
+                      <Reveal delay={i * 90}>
+                        <p className="hand mb-1 text-center text-xl text-plum/70">chapter {i + 1}</p>
+                        <PolaroidFrame photo={p} rotate={[-2.5, 2, 1.5, -2][i % 4]} note={p.caption ? `Remember: ${p.caption}` : undefined} onExpand={() => lb.open(i)} />
+                      </Reveal>
+                    </li>
+                  ))}
+                </ol>
               </div>
+              <Lightbox photos={photos} index={lb.index} onClose={lb.close} onIndex={lb.set} />
             </section>
           )}
 
