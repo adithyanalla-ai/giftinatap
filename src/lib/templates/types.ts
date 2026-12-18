@@ -64,6 +64,10 @@ export interface TemplateMeta {
   /** Occasion filters this template appears under. */
   occasions: OccasionId[];
   blurb: string;
+  /** Short, truthful list of the interactive moments inside this template. */
+  features: string[];
+  /** Number of real screenshots in /public/previews/<slug>-N.webp. */
+  previewShots: number;
   keywords: string[];
   cover: string; // asset path used as an honest template cover
   coverAlt: string;

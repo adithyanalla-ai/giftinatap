@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { AnimatePresence, motion } from "motion/react";
+import { DevicePhone } from "@/components/gallery/DevicePhone";
+import { QuickPreview } from "@/components/gallery/QuickPreview";
+import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Art } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
 import { siteConfig } from "@/lib/site-config";
@@ -22,6 +25,24 @@ const TILTS = ["-3deg", "2.5deg", "-2deg", "3deg", "-2.5deg", "2deg"];
 export function Boutique() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const reduced = usePrefersReducedMotion();
+  const [quick, setQuick] = useState<TemplateMeta | null>(null);
+  const origin = useRef<{ btn: HTMLElement; y: number } | null>(null);
+  const openQuick = (t: TemplateMeta, btn: HTMLElement) => {
+    origin.current = { btn, y: window.scrollY };
+    setQuick(t);
+  };
+  const closeQuick = useCallback(() => {
+    setQuick(null);
+    const o = origin.current;
+    // Restore exactly where the visitor was and return focus to the originating control.
+    requestAnimationFrame(() => {
+      if (o) {
+        window.scrollTo({ top: o.y, behavior: "instant" as ScrollBehavior });
+        o.btn.focus({ preventScroll: true });
+      }
+    });
+  }, []);
 
   useEffect(() => {
     const onFilter = (e: Event) => {
@@ -196,61 +217,66 @@ export function Boutique() {
               </button>
             </div>
           ) : (
-            <ul className="mt-8 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {shown.map((t, i) => (
-                <li key={t.id} className={`${shown.length > 3 && i % 3 === 1 ? "lg:mt-14" : ""}`}>
-                  <TemplateCard template={t} index={i} />
-                </li>
-              ))}
+            <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {shown.map((t, i) => (
+                  <motion.li
+                    key={t.id}
+                    layout={!reduced}
+                    initial={reduced ? false : { opacity: 0, y: 24, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={reduced ? undefined : { opacity: 0, scale: 0.96 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 28, delay: reduced ? 0 : i * 0.04 }}
+                  >
+                    <TemplateCard template={t} index={i} onQuick={(btn) => openQuick(t, btn)} />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ul>
           )}
           {siteConfig.pricing && (
             <p className="mt-10 text-center text-sm text-charcoal/70">{siteConfig.pricing.label}</p>
           )}
         </div>
+        <QuickPreview template={quick} onClose={closeQuick} />
       </section>
     </>
   );
 }
 
-function TemplateCard({ template: t, index }: { template: TemplateMeta; index: number }) {
+function TemplateCard({ template: t, index, onQuick }: { template: TemplateMeta; index: number; onQuick: (btn: HTMLElement) => void }) {
+  const [hot, setHot] = useState(false);
   return (
-    <article className="group flex h-full flex-col">
-      <Link
-        href={`/preview/${t.slug}`}
-        tabIndex={-1}
-        aria-hidden
-        className="relative block overflow-hidden rounded-[2rem] shadow-soft transition-transform duration-500 [transition-timing-function:var(--ease-soft)] group-hover:-translate-y-1.5"
-        style={{ background: t.coverBg, aspectRatio: "5 / 4" }}
+    <article
+      className="group flex h-full flex-col"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHot(true)}
+      onPointerLeave={() => setHot(false)}
+      onFocusCapture={() => setHot(true)}
+      onBlurCapture={() => setHot(false)}
+    >
+      <div
+        className="relative overflow-hidden rounded-[2rem] px-4 pb-6 pt-8 shadow-soft"
+        style={{ background: `radial-gradient(90% 70% at 50% 28%, #fffaf3 0%, ${t.coverBg} 78%)` }}
       >
-        {t.coverFit === "cover" ? (
-          <Image
-            src={t.cover}
-            alt={t.coverAlt}
-            fill
-            sizes="(min-width:1024px) 400px, (min-width:640px) 46vw, 92vw"
-            className="object-cover transition-transform duration-[1200ms] group-hover:scale-105"
-            loading={index < 2 ? "eager" : "lazy"}
-          />
-        ) : (
-          <Image
-            src={t.cover}
-            alt={t.coverAlt}
-            fill
-            sizes="(min-width:1024px) 400px, (min-width:640px) 46vw, 92vw"
-            className="object-contain p-8 drop-shadow-[0_24px_20px_rgba(107,54,87,0.25)] transition-transform duration-700 group-hover:scale-105"
-          />
-        )}
-        <span className="absolute left-4 top-4 rounded-full bg-ivory/90 px-3 py-1 text-[0.72rem] font-medium uppercase tracking-[0.14em] text-plum">
-          {t.occasionLabel}
-        </span>
-        <span className="absolute bottom-3 right-4 rounded-full bg-midnight/70 px-3 py-1 text-[0.68rem] tracking-wide text-ivory">
-          Illustrative cover
-        </span>
-      </Link>
-      <div className="mt-5 flex flex-1 flex-col">
-        <h3 className="text-[1.7rem] font-medium leading-tight text-midnight">{t.name}</h3>
-        <p className="mt-2 flex-1 text-[0.95rem] leading-relaxed text-charcoal/75">{t.blurb}</p>
+        <div className={`transition-transform duration-700 [transition-timing-function:var(--ease-soft)] ${hot ? "-translate-y-2 [transform:perspective(900px)_rotateX(3deg)_rotateY(-4deg)_translateY(-8px)]" : ""}`}>
+          <DevicePhone slug={t.slug} name={t.name} shots={t.previewShots} active={hot} priority={index < 3} />
+        </div>
+        <p className="mt-5 text-center text-[0.72rem] font-medium uppercase tracking-[0.2em] text-plum/75">{t.occasionLabel}</p>
+        <button
+          type="button"
+          onClick={(e) => onQuick(e.currentTarget)}
+          className="absolute right-3 top-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-ivory/95 px-4 text-sm font-medium text-plum shadow-soft transition-transform active:scale-95"
+          aria-haspopup="dialog"
+        >
+          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><rect x="6" y="2.5" width="8" height="15" rx="2" /><path d="M9 15h2" /></svg>
+          Quick Preview
+          <span className="sr-only"> of {t.name}</span>
+        </button>
+      </div>
+      <div className="mt-5 flex flex-1 flex-col px-1">
+        <h3 className="text-[1.65rem] font-medium leading-tight text-midnight">{t.name}</h3>
+        <p className="mt-2 text-[0.95rem] leading-relaxed text-charcoal/75">{t.blurb}</p>
+        <p className="mt-3 flex-1 text-[0.8rem] leading-relaxed text-plum/80">{t.features.join("  ·  ")}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href={`/preview/${t.slug}`} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm">
             Preview Experience
