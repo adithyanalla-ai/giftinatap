@@ -85,7 +85,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "" }: { pa
         {/* cover (Asset 27): swings open about the spine */}
         <div
           className="absolute inset-0 z-[40]"
-          style={{ transformOrigin: "0% 50%", transform: opened ? "rotateY(-168deg)" : "none", transition: `transform ${dur} ${ease}`, transformStyle: "preserve-3d", pointerEvents: opened ? "none" : "auto", opacity: opened ? 0 : 1, transitionProperty: "transform, opacity", transitionDuration: `${dur}, 0.2s`, transitionDelay: opened ? "0s, 0.85s" : "0s" }}
+          style={{ transformOrigin: "0% 50%", transform: opened ? "rotateY(-168deg)" : "none", transformStyle: "preserve-3d", pointerEvents: opened ? "none" : "auto", opacity: opened ? 0 : 1, transitionProperty: "transform, opacity", transitionDuration: `${dur}, 0.2s`, transitionTimingFunction: ease, transitionDelay: opened ? "0s, 0.85s" : "0s" }}
         >
           <Image src="/assets/v2/scrapbook-640.webp" alt="" width={640} height={873} sizes="460px" className="h-full w-full" priority={false} />
           {!opened && (
