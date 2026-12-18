@@ -65,9 +65,9 @@ export function QuickPreview({ template, onClose }: Props) {
       className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-midnight/80 backdrop:backdrop-blur-sm"
     >
       <div className="flex h-full flex-col bg-[#241d35] text-ivory sm:m-4 sm:h-[calc(100dvh-2rem)] sm:rounded-[2rem] sm:border sm:border-gold/30">
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
           <div className="min-w-0 flex-1">
-            <p className="text-[0.68rem] uppercase tracking-[0.2em] text-gold">Quick preview · sample content</p>
+            <p className="hidden text-[0.68rem] uppercase tracking-[0.2em] text-gold sm:block">Quick preview · sample content</p>
             <h2 id="qp-title" className="truncate font-heading text-xl">{template.name}</h2>
           </div>
           <div role="group" aria-label="Preview size" className="hidden rounded-full border border-ivory/25 p-0.5 sm:flex">
@@ -91,10 +91,12 @@ export function QuickPreview({ template, onClose }: Props) {
           </button>
         </header>
 
-        <div className="relative flex min-h-0 flex-1 items-stretch justify-center px-0 pb-0 sm:px-6 sm:pb-2">
+        <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden sm:px-6 sm:pb-2" style={{ background: "radial-gradient(60% 70% at 50% 45%, rgba(226,188,118,0.14), transparent 70%)" }}>
           <div
-            className={`relative h-full overflow-hidden bg-midnight transition-[width] duration-500 [transition-timing-function:var(--ease-soft)] sm:rounded-[1.6rem] ${
-              mobile ? "w-full sm:w-[min(390px,100%)] sm:border-[7px] sm:border-[#ecdcc4]" : "w-full sm:border sm:border-ivory/20"
+            className={`relative overflow-hidden bg-midnight transition-[width] duration-500 [transition-timing-function:var(--ease-soft)] ${
+              mobile
+                ? "h-full w-full sm:h-[min(100%,880px)] sm:w-auto sm:aspect-[9/19.5] sm:max-w-full sm:rounded-[2.4rem] sm:border-[9px] sm:border-[#ecdcc4] sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)]"
+                : "h-full w-full sm:rounded-2xl sm:border sm:border-ivory/20 sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)]"
             }`}
           >
             <iframe
@@ -107,7 +109,7 @@ export function QuickPreview({ template, onClose }: Props) {
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-center gap-3 px-4 py-3 sm:px-6">
+        <footer className="flex flex-wrap items-center justify-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
           <Link href={`/preview/${template.slug}`} className="btn btn-light !min-h-11 !px-5 !py-2 text-sm">Open Full Experience</Link>
           <Link href={`/create/${template.id}`} className="btn btn-gold !min-h-11 !px-5 !py-2 text-sm">Make It Yours</Link>
         </footer>

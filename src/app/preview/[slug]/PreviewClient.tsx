@@ -47,6 +47,15 @@ function Inner({ templateId }: { templateId: TemplateId }) {
 
   useEffect(() => {
     if (!embed) return;
+    // Embedded previews hide the scrollbar chrome; scrolling itself is untouched.
+    const st = document.createElement("style");
+    st.textContent = "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}";
+    document.head.appendChild(st);
+    return () => st.remove();
+  }, [embed]);
+
+  useEffect(() => {
+    if (!embed) return;
     const onMsg = (e: MessageEvent<PreviewMessage>) => {
       if (e.origin !== window.location.origin || e.data?.type !== "giat:content") return;
       setContent(e.data.content);
