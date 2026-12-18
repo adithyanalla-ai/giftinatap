@@ -63,6 +63,8 @@ export function RomanticUniverse() {
       aria-labelledby="romantic-title"
       className="on-dark relative overflow-hidden bg-midnight text-ivory"
     >
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-[#fbeee6] to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-[#f9e9ee] to-transparent" />
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute -left-1/4 top-0 h-[70%] w-[90%] rounded-full bg-plum/40 blur-[120px]" />
         {STARS.map(([l, t, d], i) => (
@@ -131,7 +133,7 @@ export function RomanticUniverse() {
         <div className="relative lg:-ml-24">
           <div className="relative mx-auto aspect-[4/3] w-full max-w-3xl lg:max-w-none">
             <div
-              className="absolute inset-0 overflow-hidden rounded-[2.25rem] lg:rounded-[3rem] lg:[mask-image:linear-gradient(90deg,transparent_0%,#000_34%)] lg:[-webkit-mask-image:linear-gradient(90deg,transparent_0%,#000_34%)]"
+              className="parallax-y absolute inset-0 overflow-hidden [--px:18px] [mask-image:radial-gradient(ellipse_72%_72%_at_55%_50%,#000_55%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_72%_72%_at_55%_50%,#000_55%,transparent_100%)]"
             >
               <Image
                 src="/assets/world-romantic.webp"

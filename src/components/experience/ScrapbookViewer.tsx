@@ -51,7 +51,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "" }: { pa
         {/* back board of the open book */}
         <div aria-hidden className="absolute inset-0 rounded-[10px]" style={{ background: "linear-gradient(135deg,#cdb9ea,#b9a2de 60%,#c5b0e6)", boxShadow: "0 22px 34px -22px rgba(36,29,53,0.55), inset 0 0 0 2px rgba(226,188,118,0.75)", opacity: opened ? 1 : 0, transition: "opacity 0.4s" }} />
         {/* the pages (under the cover) */}
-        <div className="absolute inset-[2.5%_3%_2.5%_6%] overflow-visible" style={{ transformStyle: "preserve-3d" }}>
+        <div className="absolute inset-[2.5%_3%_2.5%_6%] overflow-visible" style={{ transformStyle: "preserve-3d", opacity: opened ? 1 : 0, transition: opened ? "opacity 0.25s ease 0.15s" : "opacity 0.2s ease 0.7s" }} aria-hidden={!opened}>
           {pages.map((pg, k) => {
             const turned = k < i;
             const nearTurn = k === i - 1;
@@ -75,6 +75,8 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "" }: { pa
                 }}
               >
                 <div className="h-full w-full overflow-y-auto p-[7%] no-scrollbar" tabIndex={k === i ? 0 : -1}>{pg}</div>
+                {/* turning shade: darkens as the leaf lifts and swings over */}
+                <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(36,29,53,0.5), rgba(36,29,53,0.05))", opacity: turned ? 1 : 0, transition: `opacity ${dur} ${ease}` }} />
                 {/* page-edge shadow that changes while turning */}
                 <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-[8%]" style={{ background: "linear-gradient(90deg, rgba(36,29,53,0.22), transparent)" }} />
               </section>

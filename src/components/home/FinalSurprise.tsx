@@ -14,7 +14,7 @@ export function FinalSurprise() {
     <section
       id="final-surprise"
       aria-labelledby="final-title"
-      className="relative overflow-hidden px-5 pb-20 pt-20 sm:px-8 sm:pb-28 sm:pt-28"
+      className="relative overflow-hidden px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-20"
       style={{ background: "linear-gradient(180deg,#fff8f0 0%, #f6d9e3 55%, #dcd3f5 140%)" }}
     >
       <div className="mx-auto max-w-3xl text-center">

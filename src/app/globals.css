@@ -278,3 +278,18 @@ p { text-wrap: pretty; }
   25% { transform: rotate(-2.5deg) scale(1.02); }
   60% { transform: rotate(2deg) scale(1.02); }
 }
+
+/* Lightweight scroll parallax: CSS-only scroll-driven animation, no JS, ignored where unsupported or reduced motion. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .parallax-y {
+      animation: parallax-y linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    @keyframes parallax-y {
+      from { transform: translateY(var(--px, 28px)); }
+      to { transform: translateY(calc(var(--px, 28px) * -1)); }
+    }
+  }
+}

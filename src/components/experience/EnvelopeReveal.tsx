@@ -105,11 +105,11 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
                 />
               </div>
 
-              {/* 3. the letter: an independently rendered HTML layer */}
+              {/* 3. the letter: an independently rendered HTML layer, clipped at the envelope's bottom edge so it can never hang below the pocket */}
+              <div className="absolute inset-0" style={{ zIndex: 4, clipPath: "inset(-150% -10% 13% -10%)", pointerEvents: "none" }}>
               <div
                 className="absolute left-[12%] w-[76%] overflow-hidden rounded-[3px] text-left shadow-[0_10px_30px_-10px_rgba(36,29,53,0.45)]"
                 style={{
-                  zIndex: 4,
                   top: "64%",
                   height: "74%",
                   backgroundColor: "#fffaf2",
@@ -120,6 +120,7 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
                 }}
               >
                 <div className="px-[7%] pt-[7%]" aria-hidden={!letterUp}>{children}</div>
+              </div>
               </div>
 
               {/* 4. front pocket (Asset 28 clipped below the V) + ribbon tails */}
