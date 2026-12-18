@@ -21,7 +21,7 @@ const PLAN = {
     if (slug === "little-memories") { for (let i = 0; i < 3; i++) { await p.evaluate(() => [...document.querySelectorAll("button")].find((e) => /^next$/i.test((e.textContent || "").trim()))?.click()); await p.waitForTimeout(1700); } }
     else {
       const H = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-      await p.evaluate(async (H) => { await new Promise((res) => { let y = 0; const f = () => { y += 5; scrollTo(0, y); y < H ? requestAnimationFrame(f) : res(); }; f(); }); }, H);
+      await p.evaluate(async (H) => { await new Promise((res) => { let y = 0; const f = () => { y += 5; scrollTo(0, y); if (y < H) requestAnimationFrame(f); else res(); }; f(); }); }, H);
     }
     await p.waitForTimeout(1200);
     const v = p.video();
