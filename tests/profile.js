@@ -13,7 +13,7 @@ async function metrics(cdp) {
 async function frames(p, ms) {
   return p.evaluate((ms) => new Promise((res) => {
     const t = []; let last = performance.now(); const end = last + ms;
-    const tick = (n) => { t.push(n - last); last = n; n < end ? requestAnimationFrame(tick) : res(t); };
+    const tick = (n) => { t.push(n - last); last = n; if (n < end) requestAnimationFrame(tick); else res(t); };
     requestAnimationFrame(tick);
   }), ms);
 }
