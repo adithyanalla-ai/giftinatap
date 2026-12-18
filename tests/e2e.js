@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /* Interaction regression tests (Playwright). Usage:
  *   npm run build && npx next start -p 3100 &   then   BASE=http://localhost:3100 npm run test:e2e
  * Requires `playwright` resolvable (global install: NODE_PATH=$(npm root -g)). */
