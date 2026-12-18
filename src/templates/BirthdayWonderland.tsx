@@ -8,6 +8,7 @@ import { Burst } from "@/components/experience/Burst";
 import { CandleWish } from "@/components/experience/CandleWish";
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
+import { chime } from "@/lib/sound";
 import { useScene } from "@/components/experience/useScene";
 import { formatLongDate } from "@/lib/format";
 import { BALLOON_SPRITES } from "@/lib/assets";
@@ -26,7 +27,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
   const list = wishes.length ? wishes : ["Happy birthday!"];
   const name = c.recipientName || "you";
   const done = found.length === list.length;
-  const scene = useScene({ anticipate: 260, opening: 1900, reduced, onPhase: (p) => { if (p === "opening") setBurst((b) => b + 1); } });
+  const scene = useScene({ anticipate: 260, opening: 1900, reduced, onPhase: (p) => { if (p === "opening") { setBurst((b) => b + 1); chime([523, 659, 784]); } } });
   const open = scene.phase === "opening" || scene.phase === "revealed";
   const shaking = scene.phase === "anticipating";
 
@@ -57,7 +58,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
           Happy <em className="italic text-[var(--accent)]">Birthday</em>
           {x(c, "age") && <span className="mt-2 block text-[0.5em] text-charcoal/60">number {x(c, "age")}</span>}
         </h1>
-        <button type="button" onClick={unwrap} disabled={scene.phase !== "closed"} className="group relative mt-8 w-[min(70vw,300px)] disabled:cursor-default" aria-label={open ? "Gift opened, scroll to continue" : "Tap to open your gift"}>
+        <button type="button" onClick={unwrap} disabled={scene.phase !== "closed"} className="group relative mt-10 w-[min(70vw,300px,36svh)] disabled:cursor-default" aria-label={open ? "Gift opened, scroll to continue" : "Tap to open your gift"}>
           <span className="relative block" style={{ animation: shaking && !reduced ? "gift-shake 260ms ease-in-out" : undefined }}>
             <Art asset="giftBoxClosed" alt="" sizes="300px" priority className="h-auto w-full drop-shadow-[0_24px_24px_rgba(107,54,87,0.3)] transition-[transform,opacity] duration-700 group-hover:-translate-y-1 group-active:scale-95" style={{ opacity: open ? 0 : 1 }} />
             <Art asset="giftBoxOpen" alt="" sizes="300px" priority className="absolute inset-0 h-auto w-full drop-shadow-[0_24px_24px_rgba(107,54,87,0.3)]" style={{ opacity: open ? 1 : 0, transform: open ? "none" : "scale(0.97)", transition: `opacity ${reduced ? 0 : 700}ms ease ${open && !reduced ? 150 : 0}ms, transform ${reduced ? 0 : 900}ms cubic-bezier(.3,1.4,.5,1)` }} />

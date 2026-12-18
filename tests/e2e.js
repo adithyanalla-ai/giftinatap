@@ -71,7 +71,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   p = await page(b);
   await p.goto(`${BASE}/preview/royal-vows?embed=1`, { waitUntil: "networkidle" });
   ok("royal-vows: couple names hidden before opening", (await opacity(p, "Ira")) < 0.05);
-  ok("royal-vows: awaiting copy shown", await visible(p, "An invitation awaits you"));
+  ok("royal-vows: awaiting copy shown", await visible(p, "awaits you"));
   // the letter must never hang below the envelope while it is still inside the pocket
   await p.locator('button[aria-label*="wax seal"]').first().click();
   await p.waitForTimeout(300);

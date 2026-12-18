@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { Art } from "@/components/ui/Art";
+import { whoosh } from "@/lib/sound";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 
 /**
@@ -43,6 +44,7 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
 
   const openIt = () => {
     if (stage !== "closed") return;
+    whoosh("paper");
     if (reduced) {
       setStage("open"); setFlapBehind(true); setLetterUp(true); onOpened?.();
       return;

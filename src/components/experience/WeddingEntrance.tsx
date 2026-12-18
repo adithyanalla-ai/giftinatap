@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { PetalDrift } from "./RoyalDoors";
 import { useScene, type ScenePhase } from "./useScene";
+import { chime, whoosh } from "@/lib/sound";
 
 /**
  * Full-viewport cinematic wedding entrance. The two original door leaves form an
@@ -45,9 +46,9 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
   });
 
   return (
-    <section aria-label="Wedding invitation entrance" className="relative isolate h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#2a0b17]" data-phase={phase}>
+    <section aria-label="Wedding invitation entrance" className="relative isolate h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#2a0b17] [contain:paint]" data-phase={phase}>
       {/* venue: dominant scene once the doors open */}
-      <div aria-hidden className="absolute inset-0" style={{ transform: going ? "scale(1.14)" : "scale(1)", transition: `transform ${d(2600)}ms ${ease}`, willChange: going && !done ? "transform" : undefined }}>
+      <div aria-hidden className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: going ? "scale(1.14) translateZ(0)" : "scale(1) translateZ(0)", transition: `transform ${d(2600)}ms ${ease}`, willChange: going && !done ? "transform" : undefined }}>
         <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover" />
       </div>
       <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(42,11,23,0.6) 0%, rgba(42,11,23,0.5) 45%, rgba(42,11,23,0.85) 100%)", opacity: going ? 1 : 0, transition: `opacity ${d(1400)}ms ease ${d(600)}ms` }} />
@@ -61,7 +62,7 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
           {/* gold casing */}
           <div aria-hidden className="absolute -inset-[1.6%] rounded-t-[2rem]" style={{ background: "linear-gradient(145deg,#f3dc9f,#b98f3e 45%,#f1dc9d)", opacity: going ? 0 : 1, transition: `opacity ${d(900)}ms ease ${d(900)}ms`, boxShadow: "0 0 80px rgba(243,220,159,0.25)" }} />
           {/* seam light */}
-          <div aria-hidden className="absolute inset-y-0 left-1/2 z-[1] w-[14%] -translate-x-1/2" style={{ background: "linear-gradient(90deg, transparent, rgba(255,226,160,0.95), transparent)", filter: "blur(6px)", opacity: phase === "closed" ? 0.22 : going ? 0 : 0.95, transition: `opacity ${phase === "anticipating" ? 200 : d(1000)}ms ease ${going ? d(500) : 0}ms` }} />
+          <div aria-hidden className="absolute inset-y-0 left-1/2 z-[1] w-[14%] -translate-x-1/2" style={{ background: "linear-gradient(90deg, transparent, rgba(255,226,160,0.55) 30%, rgba(255,236,190,0.95) 50%, rgba(255,226,160,0.55) 70%, transparent)", opacity: phase === "closed" ? 0.22 : going ? 0 : 0.95, transition: `opacity ${phase === "anticipating" ? 200 : d(1000)}ms ease ${going ? d(500) : 0}ms` }} />
           {(["left", "right"] as const).map((side) => {
             const left = side === "left";
             const rot = left ? 88 : -88;
@@ -97,7 +98,7 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
         <p className="font-heading text-[clamp(1.5rem,5vw,2.4rem)] font-light italic">You are warmly invited</p>
       </div>
       {closed && (
-        <button type="button" onClick={start} disabled={phase !== "closed"} aria-label="Tap to enter the wedding invitation" className="absolute inset-0 z-[4] flex cursor-pointer items-end justify-center pb-[max(2.5rem,7svh)] outline-offset-[-8px]">
+        <button type="button" onClick={() => { whoosh("door"); window.setTimeout(() => chime([523, 784]), 1500); start(); }} disabled={phase !== "closed"} aria-label="Tap to enter the wedding invitation" className="absolute inset-0 z-[4] flex cursor-pointer items-end justify-center pb-[max(2.5rem,7svh)] outline-offset-[-8px]">
           <span className="rounded-full bg-[#e2bc76] px-7 py-3 text-sm font-medium tracking-wide text-midnight shadow-object transition-transform active:scale-95">Tap to enter</span>
         </button>
       )}
