@@ -433,6 +433,22 @@ export function withSamplePhotos(c: GiftContent): GiftContent {
   return { ...c, photos: c.photos.map((p) => (p.sampleSrc ? { ...p, src: p.sampleSrc } : p)) };
 }
 
+/**
+ * Studio only: bring back the labelled demonstration artwork for slots the customer has not filled
+ * (unless they removed it). It is never persisted and never part of a published or recipient view.
+ */
+export function restoreSamples(meta: TemplateMeta, c: GiftContent): GiftContent {
+  const art = new Map(meta.sample.photos.map((p) => [p.id, p.sampleSrc] as const));
+  return {
+    ...c,
+    photos: c.photos.map((p) => {
+      const s = art.get(p.id);
+      if (!s) return p;
+      return { ...p, sampleSrc: s, src: p.src ?? (p.noSample ? undefined : s) };
+    }),
+  };
+}
+
 /** Festival designs are not part of the first collection; these suit festive gatherings best. */
 export const FESTIVAL_FALLBACK: TemplateId[] = ["sacred-beginnings", "secret-celebration"];
 

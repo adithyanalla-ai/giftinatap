@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GiftContent, PhotoSlot } from "@/lib/templates/types";
 
 /** Only photos that actually have an image are rendered. Empty optional galleries therefore disappear. */
-export const usePhotos = (c: GiftContent): PhotoSlot[] => c.photos.filter((p) => !!p.src);
+export const usePhotos = (c: GiftContent): PhotoSlot[] => (c.extras.hidePhotos === "1" ? [] : c.photos.filter((p) => !!p.src));
 export const photoById = (c: GiftContent, id: string) => c.photos.find((p) => p.id === id && p.src);
 export const isSample = (p: PhotoSlot) => !!p.sampleSrc && p.src === p.sampleSrc;
 const pos = (p?: PhotoSlot) => (p?.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%");
