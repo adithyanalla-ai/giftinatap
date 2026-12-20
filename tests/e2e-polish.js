@@ -55,6 +55,19 @@ async function axe(p) {
   await p.keyboard.press("Escape"); await p.waitForTimeout(700);
   ok("dialog: closes with Escape and restores focus", await p.locator("dialog[open]").count() === 0 && /Quick Preview/.test(await p.evaluate(() => document.activeElement?.textContent || "")));
 
+  // ---- Quick Preview preserves the homepage scroll position ----
+  for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    p = await page(b, { viewport: vp }); await p.goto(BASE, { waitUntil: "networkidle" });
+    await p.evaluate(() => scrollTo({ top: 2600, behavior: "instant" })); await p.waitForTimeout(600);
+    const bt = p.locator('#collection button:has-text("Quick Preview")').first(); await bt.scrollIntoViewIfNeeded(); await p.waitForTimeout(900);
+    const y0 = await p.evaluate(() => scrollY);
+    await bt.click(); await p.waitForTimeout(1500); await p.keyboard.press("Escape"); await p.waitForTimeout(1000);
+    const y1 = await p.evaluate(() => scrollY);
+    await bt.click(); await p.waitForTimeout(1200); await p.getByRole("button", { name: "Close", exact: true }).click(); await p.waitForTimeout(1000);
+    const y2 = await p.evaluate(() => scrollY);
+    ok(`quick preview: scroll position preserved (${vp.width}px)`, Math.abs(y0 - y1) < 4 && Math.abs(y0 - y2) < 4, `${y0}/${y1}/${y2}`);
+  }
+
   // ---- Touch targets (WCAG 2.2 SC 2.5.8: at least 24x24 CSS px) on primary screens ----
   for (const r of ["/", "/gifts", "/account/sign-in", "/demo/checkout"]) {
     p = await page(b, { hasTouch: true }); await p.goto(BASE + r, { waitUntil: "networkidle" }); await p.waitForTimeout(900);

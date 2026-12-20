@@ -214,11 +214,11 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   await p.locator("#collection").scrollIntoViewIfNeeded(); await p.waitForTimeout(800);
   const cards = p.locator("#collection article");
   await cards.nth(0).hover(); await p.waitForTimeout(600);
-  ok("cards: hover plays a preview", await p.locator('img[src*="-film.webp"]').count() === 1);
+  ok("cards: hover plays a preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
   await cards.nth(1).hover(); await p.waitForTimeout(600);
-  ok("cards: only one preview plays at a time", await p.locator('img[src*="-film.webp"]').count() === 1);
+  ok("cards: only one preview plays at a time", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
   await p.getByRole("button", { name: /Stop of/ }).first().click({ force: true }); await p.waitForTimeout(300);
-  ok("cards: stop ends the preview", await p.locator('img[src*="-film.webp"]').count() === 0);
+  ok("cards: stop ends the preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 0);
   ok("cards: no console errors (desktop)", p.errs.length === 0, JSON.stringify(p.errs));
   p = await page(b, { viewport: { width: 390, height: 844 }, hasTouch: true });
   await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
@@ -226,9 +226,9 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   const playBtn = p.getByRole("button", { name: /Play preview/ }).first();
   ok("cards: mobile shows a Play preview action", await playBtn.count() === 1);
   await playBtn.scrollIntoViewIfNeeded(); await playBtn.tap({ force: true }); await p.waitForTimeout(500);
-  ok("cards: mobile Play starts the preview", await p.locator('img[src*="-film.webp"]').count() === 1);
+  ok("cards: mobile Play starts the preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
   await p.getByRole("button", { name: /Stop of/ }).first().click({ force: true }); await p.waitForTimeout(300);
-  ok("cards: mobile Stop ends it", await p.locator('img[src*="-film.webp"]').count() === 0);
+  ok("cards: mobile Stop ends it", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 0);
 
   // Scroll engine measures the iframe's own viewport (Quick Preview), not the parent page
   p = await page(b, { viewport: { width: 1440, height: 900 } });
