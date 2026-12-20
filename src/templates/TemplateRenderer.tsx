@@ -11,6 +11,12 @@ const load = {
   "secret-celebration": dynamic(() => import("./SecretCelebration").then((m) => m.SecretCelebration)),
   "under-the-stars": dynamic(() => import("./UnderTheStars").then((m) => m.UnderTheStars)),
   "little-memories": dynamic(() => import("./LittleMemories").then((m) => m.LittleMemories)),
+  "will-you-be-mine": dynamic(() => import("./WillYouBeMine").then((m) => m.WillYouBeMine)),
+  "my-favourite-human": dynamic(() => import("./MyFavouriteHuman").then((m) => m.MyFavouriteHuman)),
+  "partners-in-crime": dynamic(() => import("./PartnersInCrime").then((m) => m.PartnersInCrime)),
+  "sorry-my-favourite-person": dynamic(() => import("./SorryMyFavouritePerson").then((m) => m.SorryMyFavouritePerson)),
+  "reasons-youre-special": dynamic(() => import("./ReasonsYoureSpecial").then((m) => m.ReasonsYoureSpecial)),
+  "little-birthday-surprise": dynamic(() => import("./LittleBirthdaySurprise").then((m) => m.LittleBirthdaySurprise)),
 } as const;
 
 /**

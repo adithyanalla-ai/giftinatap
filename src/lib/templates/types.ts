@@ -4,7 +4,10 @@ export type OccasionId =
   | "love"
   | "anniversary"
   | "friendship"
-  | "festival";
+  | "festival"
+  | "proposal"
+  | "apology"
+  | "memories";
 
 export type TemplateId =
   | "birthday-wonderland"
@@ -12,7 +15,13 @@ export type TemplateId =
   | "sacred-beginnings"
   | "secret-celebration"
   | "under-the-stars"
-  | "little-memories";
+  | "little-memories"
+  | "will-you-be-mine"
+  | "my-favourite-human"
+  | "partners-in-crime"
+  | "sorry-my-favourite-person"
+  | "reasons-youre-special"
+  | "little-birthday-surprise";
 
 export type AccentId = "plum" | "lavender" | "peach" | "gold" | "rose";
 

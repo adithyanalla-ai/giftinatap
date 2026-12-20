@@ -69,6 +69,9 @@ export const ASSETS = {
     alt: "",
     transparent: true,
   } as AssetDef,
+  occasionProposal: { src: "/assets/v3/proposal-4.webp", width: 390, height: 367, alt: "The bear kneels with a ring box in front of the panda", transparent: true } as AssetDef,
+  occasionApology: { src: "/assets/v3/wait-1.webp", width: 322, height: 494, alt: "The bear holds a pink heart, hoping", transparent: true } as AssetDef,
+  occasionMemories: { src: "/assets/v3/selfie-6.webp", width: 386, height: 394, alt: "The bear and panda take a selfie", transparent: true } as AssetDef,
   lantern: sq("floating-lantern", "A softly glowing paper lantern"),
 } as const;
 
