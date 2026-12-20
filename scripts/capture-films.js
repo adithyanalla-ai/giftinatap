@@ -8,7 +8,8 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 const BASE = process.argv[2] || "http://localhost:3100";
 const OUT = ".films";
-fs.rmSync(OUT, { recursive: true, force: true });
+const ONLY = (process.env.ONLY || "").split(",").filter(Boolean); // ONLY=slug1,slug2 limits the run
+if (!ONLY.length) fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 const H = 844;
 const PLAN = {
@@ -18,17 +19,24 @@ const PLAN = {
   "secret-celebration": { open: 'button[aria-label^="Break the seal"]', then: 'button:has-text("Reveal without scratching")', wait: 3000 },
   "under-the-stars": { open: 'button:has-text("Begin")', wait: 2500 },
   "little-memories": { open: 'button[aria-label^="Open the scrapbook"]', book: 3, wait: 1800 },
+  "will-you-be-mine": { open: 'button[aria-label^="Tap to open the letter"]', wait: 1200 },
+  "my-favourite-human": { wait: 800 },
+  "partners-in-crime": { wait: 800 },
+  "sorry-my-favourite-person": { wait: 800 },
+  "reasons-youre-special": { open: 'button[aria-label="Tap to open the gift"]', wait: 1200 },
+  "little-birthday-surprise": { wait: 800 },
 };
 (async () => {
   const b = await chromium.launch();
   for (const [slug, plan] of Object.entries(PLAN)) {
+    if (ONLY.length && !ONLY.includes(slug)) continue;
     const ctx = await b.newContext({ viewport: { width: 390, height: H }, deviceScaleFactor: 1.25, isMobile: true, hasTouch: true });
     const p = await ctx.newPage();
     await p.goto(`${BASE}/preview/${slug}?embed=1`, { waitUntil: "networkidle" });
     await p.addStyleTag({ content: "[data-ribbon]{display:none!important}" });
     await p.waitForTimeout(1200);
     if (plan.js) await p.evaluate((re) => { const r = new RegExp(re, "i"); [...document.querySelectorAll("button")].find((x) => r.test(x.textContent || ""))?.click(); }, plan.js);
-    else await p.click(plan.open, { force: true, timeout: 4000 }).catch(() => console.log("no open", slug));
+    else if (plan.open) await p.click(plan.open, { force: true, timeout: 4000 }).catch(() => console.log("no open", slug));
     if (plan.then) { await p.waitForTimeout(1500); await p.click(plan.then, { force: true, timeout: 4000 }).catch(() => console.log("no then", slug)); }
     await p.waitForTimeout(plan.wait);
     const tiles = [];

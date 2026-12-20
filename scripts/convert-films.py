@@ -2,7 +2,7 @@
 and write public/previews/films.json with each film's tile count. Usage: python3 scripts/convert-films.py"""
 import glob, json, os, re
 from PIL import Image
-out = {}
+out = json.load(open('public/previews/films.json')) if os.path.exists('public/previews/films.json') else {}
 for slug in sorted({re.sub(r"-\d+\.png$", "", os.path.basename(f)) for f in glob.glob(".films/*.png")}):
     files = sorted(glob.glob(f".films/{slug}-*.png"), key=lambda f: int(re.search(r"-(\d+)\.png$", f).group(1)))
     ims = [Image.open(f).convert("RGB") for f in files]
