@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { sfx } from "@/lib/sound";
 import { ScrollScene } from "@/components/scroll";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox } from "@/templates/media";
@@ -81,7 +82,7 @@ export function TapHearts({ items, noun = "reason", tone = "light", onAll, glyph
     if (!done.current && n > 0 && found.size === n) { done.current = true; onAll?.(); }
   }, [found, n, onAll]);
   if (n === 0) return null;
-  const tap = (i: number) => { setOpen(i); setFound((f) => new Set(f).add(i)); };
+  const tap = (i: number) => { sfx(found.size + 1 >= n && !found.has(i) ? "confetti" : "heart"); setOpen(i); setFound((f) => new Set(f).add(i)); };
   const pct = Math.round((found.size / n) * 100);
   return (
     <div className="mx-auto max-w-3xl text-center">

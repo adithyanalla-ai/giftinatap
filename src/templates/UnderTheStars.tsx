@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { sfx } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { Art } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
@@ -39,6 +40,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
 
   const release = (i: number) => {
     if (state[i] !== "idle") return;
+    sfx("chime");
     setState((s) => s.map((v, k) => (k === i ? "lit" : v)));
     setOrder((o) => (o.includes(i) ? o : [...o, i]));
     timers.current.push(window.setTimeout(() => setState((s) => s.map((v, k) => (k === i ? "released" : v))), reduced ? 100 : 1100));

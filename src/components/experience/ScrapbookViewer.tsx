@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 
@@ -17,7 +18,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
   const root = useRef<HTMLDivElement>(null);
   const start = useRef<number | null>(null);
   const n = pages.length;
-  const go = useCallback((d: number) => setI((v) => Math.max(0, Math.min(n - 1, v + d))), [n]);
+  const go = useCallback((d: number) => { sfx("pageTurn"); setI((v) => Math.max(0, Math.min(n - 1, v + d))); }, [n]);
 
   useEffect(() => {
     const el = root.current;

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Art } from "@/components/ui/Art";
 import { RecipientView } from "@/components/gifts/RecipientView";
 import { serverRepository } from "@/lib/gifts/repository";
 import type { RecipientUnavailable } from "@/lib/gifts/types";
@@ -30,8 +31,9 @@ export default async function RecipientPage({ params }: { params: Promise<{ slug
   if (res.ok) return <RecipientView templateId={res.gift.templateId} content={res.gift.content} />;
   const c = COPY[res.reason];
   return (
-    <main id="main" className="flex min-h-screen flex-col items-center justify-center bg-ivory px-6 text-center" data-gift-state={res.reason}>
-      <h1 className="text-3xl font-medium text-midnight">{c.title}</h1>
+    <main id="main" className="flex min-h-screen flex-col items-center justify-center px-6 py-12 text-center" style={{ background: "linear-gradient(180deg,#fff8f0 0%,#f6e4ea 60%,#ece4f8 100%)" }} data-gift-state={res.reason}>
+      <div className="w-40 sm:w-48"><Art asset="bunny" alt="" sizes="192px" priority className="h-auto w-full drop-shadow-[0_16px_16px_rgba(107,54,87,0.2)]" /></div>
+      <h1 className="mt-6 text-3xl font-medium text-midnight sm:text-4xl">{c.title}</h1>
       <p className="mt-3 max-w-md text-charcoal/80">{c.body}</p>
       <Link href="/" className="btn btn-primary mt-8">Visit GiftInATap</Link>
     </main>

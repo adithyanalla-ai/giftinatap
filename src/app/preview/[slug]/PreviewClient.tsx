@@ -113,10 +113,16 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   );
 }
 
+/** Server-rendered sample, so the page paints before JavaScript runs (the search-params read below otherwise forces client rendering). */
+function SampleFallback({ templateId }: { templateId: TemplateId }) {
+  const meta = getTemplate(templateId)!;
+  return <TemplateRenderer templateId={templateId} content={withSamplePhotos(cloneSample(meta))} />;
+}
+
 export function PreviewClient({ templateId }: { templateId: TemplateId }) {
   return (
     <main id="main">
-      <Suspense fallback={null}>
+      <Suspense fallback={<SampleFallback templateId={templateId} />}>
         <Inner templateId={templateId} />
       </Suspense>
     </main>

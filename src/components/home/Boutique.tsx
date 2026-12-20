@@ -98,7 +98,7 @@ export function Boutique() {
           </div>
 
           <ul className="mx-auto mt-6 grid max-w-6xl grid-cols-3 gap-x-2 gap-y-8 sm:grid-cols-5 sm:gap-x-4 lg:grid-cols-9">
-            {OCCASIONS.filter((o) => o.id === "festival" || templatesFor(o.id).length > 0).map((o, i) => {
+            {OCCASIONS.filter((o) => templatesFor(o.id).length > 0).map((o, i) => {
               const active = filter === o.id;
               return (
                 <li key={o.id} className="flex justify-center">
@@ -145,6 +145,9 @@ export function Boutique() {
                     <span className="mt-1 hidden max-w-[11rem] text-center text-xs leading-snug text-charcoal/75 md:block">
                       {o.line}
                     </span>
+                    <span className="mt-1 text-[0.72rem] font-medium tracking-wide text-plum/85">
+                      {`${templatesFor(o.id).length} ${templatesFor(o.id).length === 1 ? "experience" : "experiences"}`}
+                    </span>
                   </button>
                 </li>
               );
@@ -154,7 +157,7 @@ export function Boutique() {
       </section>
 
       {/* SECTION 04 — THE GIFT WEBSITE COLLECTION */}
-      <section id="collection" aria-labelledby="collection-title" className="relative px-5 pb-20 pt-14 sm:px-8 sm:pb-28 sm:pt-20">
+      <section id="collection" aria-labelledby="collection-title" className="relative px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 h-full"

@@ -33,7 +33,7 @@ export interface EnvelopeHandle { reset: () => void }
  * interior (Asset 28) → flap (Asset 21, passes behind) → HTML letter → front pocket (Asset 28 clipped) .
  * `children` is the letter content (sized in container-query units, so it scales with the envelope).
  */
-export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.ReactNode; onOpened?: () => void; onReset?: () => void; hint?: string; ariaLabel?: string }>(function EnvelopeReveal({ children, onOpened, onReset, hint = "Tap the wax seal", ariaLabel = "Tap the wax seal to open the envelope" }, ref) {
+export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.ReactNode; onOpened?: () => void; onReset?: () => void; hint?: string; ariaLabel?: string; priority?: boolean }>(function EnvelopeReveal({ priority, children, onOpened, onReset, hint = "Tap the wax seal", ariaLabel = "Tap the wax seal to open the envelope" }, ref) {
   const reduced = usePrefersReducedMotion();
   const [stage, setStage] = useState<EnvelopeStage>("closed");
   const [flapBehind, setFlapBehind] = useState(false);
@@ -133,7 +133,7 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
           ) : (
             /* Closed, wax-sealed state: the real Asset 15 on the shared canvas */
             <div className="absolute" style={{ ...canvasStyle, zIndex: 3 }}>
-              <Art asset="envelope" alt="" sizes="(min-width:640px) 640px, 100vw" className="h-full w-full drop-shadow-[0_22px_22px_rgba(107,54,87,0.22)]" />
+              <Art asset="envelope" alt="" priority={priority} sizes="(min-width:640px) 640px, 100vw" className="h-full w-full drop-shadow-[0_22px_22px_rgba(107,54,87,0.22)]" />
             </div>
           )}
 

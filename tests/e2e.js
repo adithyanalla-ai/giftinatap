@@ -91,7 +91,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   p = await page(b);
   await p.goto(`${BASE}/preview/secret-celebration?embed=1`, { waitUntil: "networkidle" });
   ok("secret: venue hidden before opening", !(await p.getByText("The secret is out").count()));
-  await p.click('button[aria-label^="Break the seal"]'); await p.waitForTimeout(1400);
+  await p.click('button[aria-label*="break the seal"]'); await p.waitForTimeout(1400);
   await p.click('button:has-text("Reveal without scratching")'); await p.waitForTimeout(1200);
   ok("secret: announcement after reveal", await visible(p, "The secret is out"));
   ok("secret: no console errors", p.errs.length === 0, JSON.stringify(p.errs));

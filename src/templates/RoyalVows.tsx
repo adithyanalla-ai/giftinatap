@@ -44,8 +44,8 @@ export function RoyalVows({ content: c }: TemplateProps) {
           <p className="mt-3 font-heading text-lg italic">request the pleasure of your company</p>
         </div>
         </div>
-        <div className="mt-1 w-full max-w-[min(420px,46svh)]" key={run}>
-          <EnvelopeReveal onOpened={() => setOpened(true)} onReset={() => setOpened(false)} hint="Tap the wax seal" ariaLabel="Tap the wax seal to open the invitation">
+        <div className="mt-1 w-full max-w-[min(480px,50svh)]" key={run}>
+          <EnvelopeReveal priority onOpened={() => setOpened(true)} onReset={() => setOpened(false)} hint="Tap the wax seal" ariaLabel="Tap the wax seal to open the invitation">
             <p className="hand text-[5.4cqw] leading-none text-plum">{p1} &amp; {p2}</p>
             <p className="mt-[2.4cqw] font-heading text-[4.6cqw] italic leading-[1.25] text-midnight">invite you to celebrate their wedding</p>
             <p className="mt-[2.6cqw] font-heading text-[4.4cqw] text-plum">{formatLongDate(c.eventDate)}</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Art, Sprite } from "@/components/ui/Art";
@@ -83,6 +84,7 @@ export function GiftBoxStage() {
       setWobble(true);
       return;
     }
+    sfx("giftOpen");
     setArmed(true);
     clearTimers();
     if (reduced) {
@@ -308,7 +310,7 @@ export function GiftBoxStage() {
       </div>
 
       {/* Reveal message (space is reserved so layout never shifts) */}
-      <div className="mt-9 min-h-[8.5rem] text-center sm:mt-10" role="status" aria-live="polite">
+      <div className="mt-9 min-h-[7rem] text-center sm:mt-8" role="status" aria-live="polite">
         <div
           className="transition-all duration-700 [transition-timing-function:var(--ease-soft)]"
           style={{ opacity: showMessage ? 1 : 0, transform: showMessage ? "none" : "translateY(10px)", visibility: showMessage ? "visible" : "hidden" }}
