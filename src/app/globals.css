@@ -12,9 +12,9 @@
   --color-plum-soft: #8b5a78;
   --color-gold-deep: #8a6a1e;
 
-  --font-heading: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-body: var(--font-poppins), var(--font-telugu), ui-sans-serif, system-ui, sans-serif;
-  --font-hand: var(--font-caveat), "Segoe Script", cursive;
+  --font-heading: var(--font-fraunces), var(--font-telugu), var(--font-devanagari), ui-serif, Georgia, serif;
+  --font-body: var(--font-poppins), var(--font-telugu), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-caveat), var(--font-telugu), var(--font-devanagari), "Segoe Script", cursive;
   --font-telugu: var(--font-telugu), var(--font-poppins), sans-serif;
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);

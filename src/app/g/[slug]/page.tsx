@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { RecipientView } from "@/components/gifts/RecipientView";
+import { serverRepository } from "@/lib/gifts/repository";
+import type { RecipientUnavailable } from "@/lib/gifts/types";
+
+/** Never indexed, and metadata never contains private names, messages or photos. */
+export const metadata: Metadata = {
+  title: "A gift for you",
+  description: "Someone made you a little interactive gift.",
+  robots: { index: false, follow: false, nocache: true },
+  openGraph: { title: "A gift for you", description: "Someone made you a little interactive gift. Tap to open.", images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "GiftInATap" }] },
+  referrer: "no-referrer",
+};
+export const dynamic = "force-dynamic";
+
+const COPY: Record<RecipientUnavailable, { title: string; body: string }> = {
+  invalid: { title: "This link does not look right", body: "It may have been cut short when it was shared. Ask the sender to send it again." },
+  not_found: { title: "We couldn't find this gift", body: "The link may be mistyped, or the gift may no longer exist. Ask the sender to check." },
+  unpublished: { title: "This gift isn't available right now", body: "The sender has paused it. They can turn it back on whenever they like." },
+  deleted: { title: "This gift has been removed", body: "The sender deleted it. If you were expecting something, you can ask them about it." },
+  expired: { title: "This gift has expired", body: "The sender set it to be available for a limited time, and that time has passed." },
+  unconfigured: { title: "Gifts can't be opened here yet", body: "Sharing is not switched on yet, so there is nothing to show at this link. If someone sent it to you, please ask them to try again later." },
+  network: { title: "We couldn't load this gift", body: "Something went wrong on our side. Please try again in a moment." },
+};
+
+export default async function RecipientPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const res = await serverRepository().getRecipientGift(slug);
+  if (res.ok) return <RecipientView templateId={res.gift.templateId} content={res.gift.content} />;
+  const c = COPY[res.reason];
+  return (
+    <main id="main" className="flex min-h-screen flex-col items-center justify-center bg-ivory px-6 text-center" data-gift-state={res.reason}>
+      <h1 className="text-3xl font-medium text-midnight">{c.title}</h1>
+      <p className="mt-3 max-w-md text-charcoal/70">{c.body}</p>
+      <Link href="/" className="btn btn-primary mt-8">Visit GiftInATap</Link>
+    </main>
+  );
+}

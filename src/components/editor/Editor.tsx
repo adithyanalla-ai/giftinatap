@@ -1,80 +1,104 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Wordmark } from "@/components/ui/Wordmark";
-import { publishing } from "@/lib/publishing";
+import { ownPhotos, validateContent } from "@/lib/gifts/validate";
 import { ACCENTS, cloneSample, readField, restoreSamples, writeField } from "@/lib/templates/registry";
 import {
   PHOTO_RULES,
-  clearDraft,
+  createDraft,
+  deleteDraft,
   deletePhoto,
+  duplicateDraft,
+  getDraft,
   hydratePhotos,
-  loadDraft,
+  latestDraftFor,
   putPhoto,
-  saveDraft,
+  renameDraft,
+  saveDraftContent,
   validatePhotoFile,
 } from "@/lib/storage/drafts";
+import { originLabel } from "@/lib/storage/photo-store";
 import type { AccentId, FieldDef, GiftContent, PhotoSlot, TemplateMeta } from "@/lib/templates/types";
 
-type Errors = Record<string, string>;
 type Tab = "edit" | "preview";
 type Device = "mobile" | "desktop";
+type Group = "details" | "messages" | "experience";
+type StepId = Group | "photos" | "style" | "review";
+type Save = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; at: number } | { kind: "error"; text: string };
 
-function validate(meta: TemplateMeta, c: GiftContent): Errors {
-  const e: Errors = {};
-  for (const f of meta.fields) {
-    const v = readField(c, f.key).trim();
-    if (f.required && !v) e[f.key] = `${f.label} is required.`;
-    else if (f.max && v.length > f.max) e[f.key] = `Please keep this under ${f.max} characters.`;
-    else if (f.kind === "date" && v && Number.isNaN(Date.parse(v))) e[f.key] = "Enter a valid date.";
-  }
-  if (c.musicUrl && !/^https?:\/\/\S+\.(mp3|m4a|ogg|wav)(\?\S*)?$/i.test(c.musicUrl)) {
-    e.musicUrl = "Use a direct link to an audio file you are licensed to use (mp3, m4a, ogg or wav).";
-  }
-  return e;
-}
+const groupOf = (f: FieldDef): Group => {
+  if (["recipientName", "senderName", "eventDate", "eventTime", "location", "extras.title", "extras.greeting"].includes(f.key)) return "details";
+  if (f.kind === "textarea" || f.key === "message") return "messages";
+  return "experience";
+};
+const STEP_LABEL: Record<StepId, string> = { details: "Details", messages: "Messages", photos: "Photographs", experience: "This experience", style: "Style and music", review: "Preview and publish" };
 
 export function Editor({ meta }: { meta: TemplateMeta }) {
+  const router = useRouter();
+  const params = useSearchParams();
   const [content, setContent] = useState<GiftContent>(() => restoreSamples(meta, cloneSample(meta)));
   const [loaded, setLoaded] = useState(false);
-  const [errors, setErrors] = useState<Errors>({});
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [photoErr, setPhotoErr] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
+  const [save, setSave] = useState<Save>({ kind: "idle" });
   const [dirty, setDirty] = useState(false);
+  const [restored, setRestored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("edit");
   const [device, setDevice] = useState<Device>("mobile");
-  const [confirmReset, setConfirmReset] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
-  const [review, setReview] = useState(false);
+  const [dialog, setDialog] = useState<null | "reset" | "delete">(null);
+  const [step, setStep] = useState(0);
+  const [drag, setDrag] = useState(false);
   const urls = useRef<string[]>([]);
   const iframe = useRef<HTMLIFrameElement>(null);
   const frameReady = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const idRef = useRef<string | null>(null);
+  const contentRef = useRef(content);
+  contentRef.current = content;
 
-  /* Load a saved draft (text + photos) for this exact template. */
+  const steps = useMemo(() => {
+    const groups = new Set(meta.fields.map(groupOf));
+    const s: StepId[] = [];
+    if (groups.has("details")) s.push("details");
+    if (groups.has("messages")) s.push("messages");
+    if (meta.photoSlots > 0) s.push("photos");
+    if (groups.has("experience")) s.push("experience");
+    if (meta.supportsAccent || meta.supportsMusic) s.push("style");
+    s.push("review");
+    return s;
+  }, [meta]);
+  const cur = steps[Math.min(step, steps.length - 1)]!;
+
+  /* Load: ?d=<id> opens that draft; otherwise resume the newest draft of this template; otherwise start from the sample. */
   useEffect(() => {
     let live = true;
-    const d = loadDraft(meta.id);
-    if (!d) {
-      setLoaded(true);
-      return;
-    }
-    hydratePhotos(meta.id, d.content).then((r) => {
+    const want = params.get("d");
+    const fresh = params.get("new") === "1";
+    const d = want ? getDraft(want) : fresh ? null : (() => { const m = latestDraftFor(meta.id); return m ? getDraft(m.id) : null; })();
+    if (!d || d.meta.templateId !== meta.id) { setLoaded(true); return; }
+    idRef.current = d.meta.id; setDraftId(d.meta.id); setName(d.meta.name);
+    if (!want) window.history.replaceState(null, "", `?d=${d.meta.id}`);
+    hydratePhotos(d.meta.id, d.content).then((r) => {
       if (!live) return r.revoke();
       urls.current.push(...r.content.photos.flatMap((p) => (p.src ? [p.src] : [])));
       setContent(restoreSamples(meta, r.content));
-      setStatus({ text: `Draft restored from this device (${new Date(d.updatedAt).toLocaleString()}).`, ok: true });
+      setRestored(`Draft restored from this device (saved ${new Date(d.updatedAt).toLocaleString()}).`);
       setLoaded(true);
     });
-    return () => {
-      live = false;
-    };
+    return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta.id]);
 
+  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
   useEffect(() => {
     if (!dirty) return;
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
@@ -82,129 +106,170 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     return () => window.removeEventListener("beforeunload", h);
   }, [dirty]);
 
-  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  /** Creates the draft on first need and keeps the address bar pointing at it. */
+  const ensureDraft = useCallback((c: GiftContent): string | null => {
+    if (idRef.current) return idRef.current;
+    const id = createDraft(meta.id, c, name || undefined);
+    if (!id) return null;
+    idRef.current = id; setDraftId(id);
+    if (!name) setName(getDraft(id)?.meta.name ?? "");
+    window.history.replaceState(null, "", `?d=${id}`);
+    return id;
+  }, [meta.id, name]);
 
-  /* Push content to the live preview frame. */
-  const push = useCallback(() => {
-    iframe.current?.contentWindow?.postMessage({ type: "giat:content", content }, window.location.origin);
-  }, [content]);
+  const persist = useCallback(() => {
+    const c = contentRef.current;
+    const id = ensureDraft(c);
+    if (!id) { setSave({ kind: "error", text: "Your browser blocked saving. Check that site storage is enabled." }); return false; }
+    const r = saveDraftContent(id, c);
+    if (r === "ok") { setSave({ kind: "saved", at: Date.now() }); setDirty(false); return true; }
+    setSave({ kind: "error", text: r === "quota" ? "This device is out of storage space, so the draft could not be saved. Remove a photo or free some space." : "Your browser blocked saving." });
+    return false;
+  }, [ensureDraft]);
+
+  /* Autosave shortly after the last change. */
   useEffect(() => {
-    if (frameReady.current) push();
-  }, [push]);
+    if (!dirty) return;
+    setSave({ kind: "saving" });
+    const t = window.setTimeout(() => { persist(); }, 1200);
+    return () => window.clearTimeout(t);
+  }, [content, dirty, persist]);
+
+  /* Live preview plumbing. */
+  const push = useCallback(() => { iframe.current?.contentWindow?.postMessage({ type: "giat:content", content }, window.location.origin); }, [content]);
+  useEffect(() => { if (frameReady.current) push(); }, [push]);
   useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.data?.type === "giat:ready") {
-        frameReady.current = true;
-        push();
-      }
-    };
+    const onMsg = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === "giat:ready") { frameReady.current = true; push(); } };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
   }, [push]);
-
-  /* Scale the frame to fit its container. */
   useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
+    const el = wrap.current; if (!el) return;
     const ro = new ResizeObserver(() => {
-      const w = el.clientWidth - 24;
-      const h = el.clientHeight;
-      const fw = device === "mobile" ? 390 : 1280;
-      const fh = device === "mobile" ? 780 : 800;
+      const w = el.clientWidth - 24, h = el.clientHeight;
+      const fw = device === "mobile" ? 390 : 1280, fh = device === "mobile" ? 780 : 800;
       setScale(Math.min(1, w / fw, h / fh));
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, [device, tab]);
 
-  const update = (next: GiftContent) => {
-    setContent(next);
-    setDirty(true);
-    setStatus(null);
-  };
-
+  const update = (next: GiftContent) => { setContent(next); setDirty(true); };
   const onField = (f: FieldDef, v: string) => {
-    update(writeField(content, f.key, v));
-    if (touched[f.key]) setErrors((e) => ({ ...e, [f.key]: validate(meta, writeField(content, f.key, v))[f.key] ?? "" }));
+    const next = writeField(content, f.key, v);
+    update(next);
+    if (touched[f.key]) setErrors((e) => ({ ...e, [f.key]: validateContent(meta, next)[f.key] ?? "" }));
   };
-  const blur = (f: FieldDef) => {
-    setTouched((t) => ({ ...t, [f.key]: true }));
-    setErrors((e) => ({ ...e, [f.key]: validate(meta, content)[f.key] ?? "" }));
-  };
+  const blur = (f: FieldDef) => { setTouched((t) => ({ ...t, [f.key]: true })); setErrors((e) => ({ ...e, [f.key]: validateContent(meta, content)[f.key] ?? "" })); };
 
-  const onPhoto = async (idx: number, file: File | undefined) => {
-    const slot = content.photos[idx];
-    if (!file || !slot) return;
+  /* ----- photos ----- */
+  const addFileToSlot = async (idx: number, file: File) => {
+    const slot = contentRef.current.photos[idx];
+    if (!slot) return;
     const bad = validatePhotoFile(file);
-    if (bad) return setPhotoErr((p) => ({ ...p, [slot.id]: bad }));
+    if (bad) { setPhotoErr((p) => ({ ...p, [slot.id]: bad })); return; }
+    const id = ensureDraft(contentRef.current);
+    if (!id) { setPhotoErr((p) => ({ ...p, [slot.id]: "Your browser blocked saving photos on this device." })); return; }
     try {
-      const blob = await putPhoto(meta.id, slot.id, file);
+      const blob = await putPhoto(id, slot.id, file);
       const url = URL.createObjectURL(blob);
       urls.current.push(url);
       setPhotoErr((p) => ({ ...p, [slot.id]: "" }));
-      update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: url } : p)) });
-    } catch {
-      setPhotoErr((p) => ({ ...p, [slot.id]: "That image could not be read. Try a different file." }));
+      setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, src: url, noSample: false } : p)) }; contentRef.current = n; return n; });
+      setDirty(true);
+    } catch (e) {
+      const quota = e instanceof DOMException && e.name === "QuotaExceededError";
+      setPhotoErr((p) => ({ ...p, [slot.id]: quota ? "This device is out of storage space for photos." : "That image could not be read. Try a different file." }));
     }
   };
+  /** Several files at once fill the empty or sample slots in order, then replace from the top. */
+  const addMany = async (files: FileList | File[]) => {
+    const list = [...files];
+    const order = contentRef.current.photos.map((p, i) => ({ p, i }));
+    const free = order.filter(({ p }) => !p.src || p.src === p.sampleSrc).map(({ i }) => i);
+    const rest = order.map(({ i }) => i).filter((i) => !free.includes(i));
+    const targets = [...free, ...rest];
+    for (let k = 0; k < Math.min(list.length, targets.length); k++) await addFileToSlot(targets[k]!, list[k]!);
+  };
   const removePhoto = async (idx: number) => {
-    const slot = content.photos[idx];
-    if (!slot) return;
-    await deletePhoto(meta.id, slot.id);
+    const slot = content.photos[idx]; if (!slot) return;
+    if (draftId) await deletePhoto(draftId, slot.id);
     update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: undefined, noSample: true } : p)) });
   };
   const showSampleArt = (idx: number) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: p.sampleSrc, noSample: false } : p)) });
   const patchPhoto = (idx: number, patch: Partial<PhotoSlot>) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, ...patch } : p)) });
-  /** Slots move together with their ids, so each stored customer photo stays attached to the right slot. */
   const movePhoto = (idx: number, d: -1 | 1) => {
-    const j = idx + d;
-    if (j < 0 || j >= content.photos.length) return;
-    const photos = [...content.photos];
-    [photos[idx], photos[j]] = [photos[j]!, photos[idx]!];
+    const j = idx + d; if (j < 0 || j >= content.photos.length) return;
+    const photos = [...content.photos]; [photos[idx], photos[j]] = [photos[j]!, photos[idx]!];
     update({ ...content, photos });
   };
 
-  const save = () => {
-    const errs = validate(meta, content);
-    setErrors(errs);
-    setTouched(Object.fromEntries(meta.fields.map((f) => [f.key, true])));
-    const ok = saveDraft(meta.id, content);
-    setDirty(!ok);
-    setStatus(
-      ok
-        ? { text: `Draft saved on this device at ${new Date().toLocaleTimeString()}. It is not uploaded anywhere.`, ok: true }
-        : { text: "Your browser blocked saving. Check that storage is enabled.", ok: false },
-    );
-  };
-
-  const reset = async () => {
-    await clearDraft(meta.id);
+  /* ----- draft management ----- */
+  const doReset = async () => {
+    if (idRef.current) await deleteDraft(idRef.current);
+    idRef.current = null; setDraftId(null); setName("");
+    window.history.replaceState(null, "", `?new=1`);
     setContent(restoreSamples(meta, cloneSample(meta)));
-    setErrors({});
-    setTouched({});
-    setDirty(false);
-    setConfirmReset(false);
-    setStatus({ text: "Back to the sample content. Your saved draft was removed from this device.", ok: true });
+    setErrors({}); setTouched({}); setDirty(false); setDialog(null); setRestored(null);
+    setSave({ kind: "idle" });
   };
+  const doDelete = async () => { if (idRef.current) await deleteDraft(idRef.current); setDirty(false); router.push("/gifts"); };
+  const doDuplicate = async () => {
+    if (!persist() || !idRef.current) return;
+    const id = await duplicateDraft(idRef.current);
+    if (id) { setDirty(false); window.location.assign(`/create/${meta.id}?d=${id}`); }
+  };
+  const doRename = (v: string) => { setName(v); };
+  const commitName = () => { if (idRef.current && name.trim()) renameDraft(idRef.current, name); };
 
-  const missing = useMemo(() => Object.values(validate(meta, content)).length, [meta, content]);
+  const problems = useMemo(() => validateContent(meta, content), [meta, content]);
+  const missing = Object.keys(problems).length;
+  const own = ownPhotos(content).length;
   const input = "w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base text-charcoal placeholder:text-charcoal/40 focus:border-plum focus:outline-none aria-[invalid=true]:border-red-500";
-
-  const fw = device === "mobile" ? 390 : 1280;
-  const fh = device === "mobile" ? 780 : 800;
+  const fw = device === "mobile" ? 390 : 1280, fh = device === "mobile" ? 780 : 800;
+  const saveText = save.kind === "saving" ? "Saving on this device…" : save.kind === "saved" ? `Saved on this device at ${new Date(save.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : save.kind === "error" ? save.text : dirty ? "Unsaved changes" : draftId ? "All changes saved on this device" : "Not saved yet. It saves as you type.";
 
   if (!loaded) return <div className="min-h-screen bg-ivory" aria-busy />;
 
+  const fieldsFor = (g: Group) => meta.fields.filter((f) => groupOf(f) === g);
+  const renderField = (f: FieldDef) => {
+    const id = `f-${f.key.replace(".", "-")}`;
+    const err = errors[f.key]; const val = readField(content, f.key);
+    return (
+      <div key={f.key}>
+        <label htmlFor={id} className="mb-1 flex justify-between gap-3 text-sm font-medium text-midnight">
+          <span>{f.label}{f.required && <span className="text-plum"> *</span>}</span>
+          {f.max && f.kind !== "date" && f.kind !== "select" && <span className="font-normal text-charcoal/50">{[...val].length}/{f.max}</span>}
+        </label>
+        {f.kind === "select" ? (
+          <select id={id} value={val} onChange={(e) => onField(f, e.target.value)} className={input}>
+            <option value="">Viewer&apos;s own timezone</option>
+            {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        ) : f.kind === "textarea" ? (
+          <textarea id={id} rows={f.key === "message" || f.max! > 500 ? 6 : 4} value={val} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />
+        ) : (
+          <input id={id} type={f.kind === "url" ? "url" : f.kind} value={val} placeholder={f.placeholder} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />
+        )}
+        {f.help && !err && <p id={`${id}-h`} className="mt-1 text-xs text-charcoal/60">{f.help}</p>}
+        {err && <p id={`${id}-e`} role="alert" className="mt-1 text-sm text-red-600">{err}</p>}
+      </div>
+    );
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
-      <header className="sticky top-0 z-40 border-b border-plum/10 bg-ivory/95">
-        <div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-plum/10 bg-ivory/95 backdrop-blur-sm">
+        <div className="mx-auto flex min-h-16 max-w-[1500px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
           <Wordmark />
-          <div className="flex items-center gap-2">
-            <Link href="/#collection" className="hidden px-3 text-sm text-plum underline-offset-4 hover:underline sm:inline">All templates</Link>
-            <button type="button" onClick={save} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm">Save draft</button>
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+            <label className="sr-only" htmlFor="draft-name">Draft name</label>
+            <input id="draft-name" value={name} placeholder="Name this draft" onChange={(e) => doRename(e.target.value)} onBlur={commitName} maxLength={80} className="hidden h-11 w-48 rounded-full border border-plum/20 bg-white px-4 text-sm sm:block" />
+            <Link href="/gifts" className="hidden px-3 text-sm text-plum underline-offset-4 hover:underline sm:inline">My gifts</Link>
+            <button type="button" onClick={persist} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm">Save draft</button>
           </div>
         </div>
+        <p role="status" aria-live="polite" className={`mx-auto max-w-[1500px] px-4 pb-2 text-xs sm:px-6 ${save.kind === "error" ? "text-red-700" : "text-charcoal/60"}`}>{saveText}</p>
         <div className="flex border-t border-plum/10 lg:hidden" role="tablist" aria-label="Editor view">
           {(["edit", "preview"] as const).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-12 flex-1 text-sm font-medium capitalize ${tab === t ? "border-b-2 border-plum text-plum" : "text-charcoal/60"}`}>{t === "edit" ? "Edit" : "Live preview"}</button>
@@ -212,58 +277,37 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1500px] flex-1 lg:grid-cols-[minmax(380px,460px)_1fr]">
-        <section aria-label="Personalise" className={`${tab === "edit" ? "block" : "hidden"} px-4 py-6 sm:px-6 lg:block lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto`}>
+      <div className="mx-auto grid w-full max-w-[1500px] flex-1 lg:grid-cols-[minmax(380px,480px)_1fr]">
+        <section aria-label="Personalise" className={`${tab === "edit" ? "block" : "hidden"} px-4 pb-10 pt-5 sm:px-6 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto`}>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-plum/70">{meta.occasionLabel}</p>
           <h1 className="mt-1 text-3xl font-medium text-midnight">{meta.name}</h1>
-          <p className="mt-2 text-sm text-charcoal/70">You are starting from the sample. Replace the words with your own and the preview updates as you type.</p>
+          {restored ? <p className="mt-2 text-sm text-charcoal/70">{restored}</p> : <p className="mt-2 text-sm text-charcoal/70">You are starting from the sample. Replace the words with your own; the preview updates as you type.</p>}
+
+          <ol className="mt-5 flex gap-1 overflow-x-auto pb-1" aria-label="Steps">
+            {steps.map((s, i) => (
+              <li key={s} className="shrink-0">
+                <button type="button" onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={`min-h-11 rounded-full px-4 text-sm ${i === step ? "bg-plum text-ivory" : "border border-plum/20 text-plum"}`}>
+                  <span aria-hidden className="mr-1.5 opacity-70">{i + 1}</span>{STEP_LABEL[s]}
+                </button>
+              </li>
+            ))}
+          </ol>
 
           <div className="mt-6 space-y-5">
-            {meta.fields.map((f) => {
-              const id = `f-${f.key.replace(".", "-")}`;
-              const err = errors[f.key];
-              const val = readField(content, f.key);
-              return (
-                <div key={f.key}>
-                  <label htmlFor={id} className="mb-1 flex justify-between text-sm font-medium text-midnight">
-                    <span>{f.label}{f.required && <span className="text-plum"> *</span>}</span>
-                    {f.max && f.kind !== "date" && f.kind !== "select" && <span className="font-normal text-charcoal/50">{val.length}/{f.max}</span>}
-                  </label>
-                  {f.kind === "select" ? (
-                    <select id={id} value={val} onChange={(e) => onField(f, e.target.value)} className={input}>
-                      <option value="">Viewer&apos;s own timezone</option>
-                      {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  ) : f.kind === "textarea" ? (
-                    <textarea id={id} rows={f.key === "message" ? 5 : 4} value={val} maxLength={f.max ? f.max + 50 : undefined} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />
-                  ) : (
-                    <input id={id} type={f.kind === "url" ? "url" : f.kind} value={val} placeholder={f.placeholder} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />
-                  )}
-                  {f.help && !err && <p id={`${id}-h`} className="mt-1 text-xs text-charcoal/60">{f.help}</p>}
-                  {err && <p id={`${id}-e`} role="alert" className="mt-1 text-sm text-red-600">{err}</p>}
-                </div>
-              );
-            })}
+            {(cur === "details" || cur === "messages" || cur === "experience") && fieldsFor(cur).map(renderField)}
 
-            {meta.supportsAccent && (
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium text-midnight">Accent colour</legend>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(ACCENTS) as AccentId[]).map((a) => (
-                    <label key={a} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm ${content.accent === a ? "border-plum bg-plum/5" : "border-plum/20"}`}>
-                      <input type="radio" name="accent" className="sr-only" checked={content.accent === a} onChange={() => update({ ...content, accent: a })} />
-                      <span className="h-4 w-4 rounded-full" style={{ background: ACCENTS[a].main }} />{ACCENTS[a].label}
-                    </label>
-                  ))}
-                </div>
-                <p className="mt-1 text-xs text-charcoal/60">Some templates use their own palette and apply the accent lightly.</p>
-              </fieldset>
-            )}
-
-            {meta.photoSlots > 0 && (
+            {cur === "photos" && (
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-midnight">Photographs and captions</legend>
-                <p className="mb-3 text-xs text-charcoal/60">JPG, PNG or WebP up to 12 MB. Photos are resized and stay on this device. Slots marked “Sample art” show demonstration artwork of fictional people so you can see the design. It is never published: replace it with your own photo, or remove it.</p>
+                <p className="mb-3 text-xs text-charcoal/60">JPG, PNG or WebP up to 12 MB. Photos are resized and stay on this device until publishing is available. “Sample art” shows fictional demonstration artwork so you can see the design. It is never published.</p>
+                <label
+                  onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+                  onDrop={(e) => { e.preventDefault(); setDrag(false); void addMany(e.dataTransfer.files); }}
+                  className={`mb-3 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-5 text-center text-sm ${drag ? "border-plum bg-lavender/40" : "border-plum/30 bg-white"}`}>
+                  <span className="font-medium text-plum">Choose photos or drop them here</span>
+                  <span className="mt-1 text-xs text-charcoal/60">Several at once fill the empty spots in order</span>
+                  <input type="file" multiple accept={PHOTO_RULES.types.join(",")} className="sr-only" aria-label="Add photos" onChange={(e) => { if (e.target.files) void addMany(e.target.files); e.target.value = ""; }} />
+                </label>
                 <label className="mb-3 flex min-h-11 items-center gap-3 text-sm">
                   <input type="checkbox" checked={content.extras.hidePhotos === "1"} onChange={(e) => update({ ...content, extras: { ...content.extras, hidePhotos: e.target.checked ? "1" : "" } })} className="h-5 w-5 accent-[var(--color-plum)]" />
                   Hide the photo gallery in this gift
@@ -271,6 +315,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                 <ul className="space-y-4">
                   {content.photos.map((p, i) => {
                     const sample = !!p.src && p.src === p.sampleSrc;
+                    const origin = p.src ? (sample ? "sample" : "local") : null;
                     return (
                       <li key={p.id} className="rounded-2xl border border-plum/15 bg-white p-3">
                         <div className="flex gap-3">
@@ -278,19 +323,17 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                             {p.src ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={p.src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" }} />
-                            ) : (
-                              <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/70">No photo</div>
-                            )}
+                            ) : <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/70">No photo</div>}
                             {sample && <span className="absolute inset-x-0 bottom-0 bg-midnight/70 py-0.5 text-center text-[0.55rem] uppercase tracking-wider text-ivory">Sample art</span>}
                           </div>
                           <div className="min-w-0 flex-1">
                             <label htmlFor={`cap-${p.id}`} className="sr-only">Caption for photo {i + 1}</label>
                             <input id={`cap-${p.id}`} value={p.caption} maxLength={80} placeholder={`Caption ${i + 1}`} onChange={(e) => patchPhoto(i, { caption: e.target.value })} className={input + " !py-2 text-sm"} />
-                            <p className="mt-1 text-xs text-charcoal/55">{p.src ? (sample ? "Sample art, not published" : "Your photo") : "Empty. This spot is hidden in the gift."}</p>
+                            <p className="mt-1 text-xs text-charcoal/55">{origin ? (sample ? "Sample art, not published" : originLabel.local) : "Empty. This spot is hidden in the gift."}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <label className="btn btn-ghost !min-h-10 cursor-pointer !px-4 !py-1.5 text-sm">
                                 {p.src && !sample ? "Replace" : "Add your photo"}
-                                <input type="file" accept={PHOTO_RULES.types.join(",")} className="sr-only" onChange={(e) => { void onPhoto(i, e.target.files?.[0]); e.target.value = ""; }} />
+                                <input type="file" accept={PHOTO_RULES.types.join(",")} className="sr-only" aria-label={`${p.src && !sample ? "Replace" : "Add"} photo ${i + 1}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) void addFileToSlot(i, f); e.target.value = ""; }} />
                               </label>
                               {p.src && <button type="button" onClick={() => void removePhoto(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Remove</button>}
                               {!p.src && p.sampleSrc && <button type="button" onClick={() => showSampleArt(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Show sample art</button>}
@@ -304,20 +347,16 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                         {p.src && (
                           <div className="mt-3 grid grid-cols-2 gap-3 border-t border-plum/10 pt-3 text-sm">
                             <label className="col-span-2 block">
-                              <span className="mb-1 block text-xs text-charcoal/70">Fit</span>
+                              <span className="mb-1 block text-xs text-charcoal/70">Framing</span>
                               <select value={p.fit ?? "cover"} onChange={(e) => patchPhoto(i, { fit: e.target.value as "cover" | "contain" })} className={input + " !py-2 text-sm"}>
-                                <option value="cover">Fill the frame</option>
-                                <option value="contain">Show whole photo</option>
+                                <option value="cover">Fill the frame (crop to fit)</option>
+                                <option value="contain">Show the whole photo</option>
                               </select>
                             </label>
-                            <label className="block">
-                              <span className="mb-1 block text-xs text-charcoal/70">Focus left to right</span>
-                              <input type="range" min={0} max={100} value={p.focus?.x ?? 50} onChange={(e) => patchPhoto(i, { focus: { x: Number(e.target.value), y: p.focus?.y ?? 40 } })} className="h-11 w-full accent-[var(--color-plum)]" />
-                            </label>
-                            <label className="block">
-                              <span className="mb-1 block text-xs text-charcoal/70">Focus top to bottom</span>
-                              <input type="range" min={0} max={100} value={p.focus?.y ?? 40} onChange={(e) => patchPhoto(i, { focus: { x: p.focus?.x ?? 50, y: Number(e.target.value) } })} className="h-11 w-full accent-[var(--color-plum)]" />
-                            </label>
+                            <label className="block"><span className="mb-1 block text-xs text-charcoal/70">Focus left to right</span>
+                              <input type="range" min={0} max={100} value={p.focus?.x ?? 50} onChange={(e) => patchPhoto(i, { focus: { x: Number(e.target.value), y: p.focus?.y ?? 40 } })} className="h-11 w-full accent-[var(--color-plum)]" /></label>
+                            <label className="block"><span className="mb-1 block text-xs text-charcoal/70">Focus top to bottom</span>
+                              <input type="range" min={0} max={100} value={p.focus?.y ?? 40} onChange={(e) => patchPhoto(i, { focus: { x: p.focus?.x ?? 50, y: Number(e.target.value) } })} className="h-11 w-full accent-[var(--color-plum)]" /></label>
                           </div>
                         )}
                         {photoErr[p.id] && <p role="alert" className="mt-2 text-sm text-red-600">{photoErr[p.id]}</p>}
@@ -328,50 +367,71 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
               </fieldset>
             )}
 
-            {meta.supportsMusic && (
-              <div>
-                <label htmlFor="music" className="mb-1 block text-sm font-medium text-midnight">Background music link (optional)</label>
-                <input id="music" type="url" value={content.musicUrl} placeholder="https://…/your-song.mp3" onChange={(e) => update({ ...content, musicUrl: e.target.value })} onBlur={() => setErrors((e) => ({ ...e, musicUrl: validate(meta, content).musicUrl ?? "" }))} aria-invalid={!!errors.musicUrl} className={input} />
-                <p className="mt-1 text-xs text-charcoal/60">Only use audio you created or are licensed to use. Visitors press play themselves.</p>
-                {errors.musicUrl && <p role="alert" className="mt-1 text-sm text-red-600">{errors.musicUrl}</p>}
+            {cur === "style" && (
+              <>
+                {meta.supportsAccent && (
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-medium text-midnight">Accent colour</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {(Object.keys(ACCENTS) as AccentId[]).map((a) => (
+                        <label key={a} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm focus-within:outline focus-within:outline-2 focus-within:outline-plum ${content.accent === a ? "border-plum bg-plum/5" : "border-plum/20"}`}>
+                          <input type="radio" name="accent" className="sr-only" checked={content.accent === a} onChange={() => update({ ...content, accent: a })} />
+                          <span className="h-4 w-4 rounded-full" style={{ background: ACCENTS[a].main }} />{ACCENTS[a].label}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-charcoal/60">Some templates use their own palette and apply the accent lightly.</p>
+                  </fieldset>
+                )}
+                {meta.supportsMusic && (
+                  <div>
+                    <label htmlFor="music" className="mb-1 block text-sm font-medium text-midnight">Background music link (optional)</label>
+                    <input id="music" type="url" value={content.musicUrl} placeholder="https://…/your-song.mp3" onChange={(e) => update({ ...content, musicUrl: e.target.value })} onBlur={() => setErrors((e) => ({ ...e, musicUrl: validateContent(meta, content).musicUrl ?? "" }))} aria-invalid={!!errors.musicUrl} className={input} />
+                    <p className="mt-1 text-xs text-charcoal/60">Only use audio you created or are licensed to use. It never plays by itself: visitors press play.</p>
+                    {errors.musicUrl && <p role="alert" className="mt-1 text-sm text-red-600">{errors.musicUrl}</p>}
+                  </div>
+                )}
+              </>
+            )}
+
+            {cur === "review" && (
+              <div className="space-y-4">
+                <ul className="space-y-2 text-sm" aria-label="Checklist">
+                  {meta.fields.filter((f) => f.required).map((f) => { const ok = !problems[f.key] && !!readField(content, f.key).trim(); return <li key={f.key} className="flex gap-2"><span aria-hidden>{ok ? "✓" : "•"}</span><span className={ok ? "" : "text-red-700"}>{f.label}: {ok ? "ready" : "needs attention"}</span></li>; })}
+                  <li className="flex gap-2"><span aria-hidden>{own ? "✓" : "•"}</span><span>{own} of {meta.photoSlots} of your own photos added. Sample art is never published.</span></li>
+                </ul>
+                {missing > 0 && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{missing} field{missing > 1 ? "s" : ""} need attention before this can be published.</p>}
+                <div className="flex flex-wrap gap-3">
+                  <Link href={`/preview/${meta.slug}?draft=${draftId ?? "1"}`} onClick={() => persist()} className="btn btn-ghost">Full-screen preview</Link>
+                  <Link href={`/create/${meta.id}/publish${draftId ? `?d=${draftId}` : ""}`} onClick={() => persist()} className="btn btn-gold">Continue to publishing</Link>
+                </div>
+                <p className="text-xs text-charcoal/65">Publishing and payment are not switched on yet. You can still review everything; nothing is uploaded and no link is created.</p>
               </div>
             )}
           </div>
 
-          <div className="mt-8 space-y-3 border-t border-plum/10 pt-6">
-            {status && <p role="status" className={`rounded-xl px-4 py-3 text-sm ${status.ok ? "bg-lavender/40" : "bg-red-50 text-red-700"}`}>{status.text}</p>}
-            {dirty && <p className="text-xs text-charcoal/60">You have changes that are not saved to this device yet.</p>}
-            {missing > 0 && <p className="text-xs text-charcoal/60">{missing} field{missing > 1 ? "s" : ""} still need attention before this is ready to publish.</p>}
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={save} className="btn btn-primary">Save draft</button>
-              <Link href={`/preview/${meta.slug}?draft=1`} onClick={save} className="btn btn-ghost">Full-screen preview</Link>
-              {!confirmReset ? (
-                <button type="button" onClick={() => setConfirmReset(true)} className="min-h-12 px-3 text-sm text-plum underline-offset-4 hover:underline">Reset changes</button>
-              ) : (
-                <span className="flex items-center gap-2 text-sm">
-                  Discard your edits and draft?
-                  <button type="button" onClick={() => void reset()} className="btn btn-primary !min-h-10 !px-4 !py-1.5 text-sm">Yes, reset</button>
-                  <button type="button" onClick={() => setConfirmReset(false)} className="px-2 underline">Cancel</button>
-                </span>
-              )}
-            </div>
-            <div className="rounded-2xl border border-gold/50 bg-gold/10 p-4">
-              <button type="button" onClick={() => { save(); setReview(true); }} className="btn btn-gold w-full">Review and publish</button>
-              <p className="mt-2 text-xs text-charcoal/70">Review your gift before publishing. Publishing is not enabled yet, so nothing is uploaded and no link is created. Your draft stays on this device.</p>
-            </div>
+          <div className="mt-8 flex items-center justify-between gap-3 border-t border-plum/10 pt-5">
+            <button type="button" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm disabled:opacity-40">Back</button>
+            <button type="button" disabled={step >= steps.length - 1} onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm disabled:opacity-40">Next</button>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <button type="button" onClick={() => void doDuplicate()} className="min-h-11 text-plum underline-offset-4 hover:underline">Duplicate draft</button>
+            <button type="button" onClick={() => setDialog("reset")} className="min-h-11 text-plum underline-offset-4 hover:underline">Reset changes</button>
+            {draftId && <button type="button" onClick={() => setDialog("delete")} className="min-h-11 text-[#9b2c3f] underline-offset-4 hover:underline">Delete draft</button>}
+            <Link href="/gifts" className="inline-flex min-h-11 items-center text-plum underline-offset-4 hover:underline sm:hidden">My gifts</Link>
           </div>
         </section>
 
-        <section aria-label="Live preview" className={`${tab === "preview" ? "flex" : "hidden"} min-w-0 flex-col overflow-hidden bg-lavender/25 lg:flex lg:max-h-[calc(100vh-4rem)]`}>
+        <section aria-label="Live preview" className={`${tab === "preview" ? "flex" : "hidden"} min-w-0 flex-col overflow-hidden bg-lavender/25 lg:flex lg:max-h-[calc(100vh-6rem)]`}>
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <p className="text-sm font-medium text-midnight">Live preview</p>
             <div className="flex items-center gap-2">
-            <button type="button" onClick={() => { frameReady.current = false; setReplayKey((k) => k + 1); }} className="min-h-10 rounded-full border border-plum/20 bg-white px-4 text-sm text-plum">Replay</button>
-            <div className="flex rounded-full border border-plum/20 bg-white p-0.5" role="group" aria-label="Preview size">
-              {(["mobile", "desktop"] as const).map((d) => (
-                <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`min-h-10 rounded-full px-4 text-sm capitalize ${device === d ? "bg-plum text-ivory" : "text-plum"}`}>{d}</button>
-              ))}
-            </div>
+              <button type="button" onClick={() => { frameReady.current = false; setReplayKey((k) => k + 1); }} className="min-h-10 rounded-full border border-plum/20 bg-white px-4 text-sm text-plum">Replay</button>
+              <div className="flex rounded-full border border-plum/20 bg-white p-0.5" role="group" aria-label="Preview size">
+                {(["mobile", "desktop"] as const).map((d) => (
+                  <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`min-h-10 rounded-full px-4 text-sm capitalize ${device === d ? "bg-plum text-ivory" : "text-plum"}`}>{d}</button>
+                ))}
+              </div>
             </div>
           </div>
           <div ref={wrap} className="flex min-h-[70vh] flex-1 items-start justify-center overflow-hidden px-3 pb-6 lg:min-h-0">
@@ -381,29 +441,9 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
           </div>
         </section>
       </div>
-      {review && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-midnight/60 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="rev-t" onKeyDown={(e) => e.key === "Escape" && setReview(false)}>
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-ivory p-6 shadow-object">
-            <h2 id="rev-t" className="text-2xl font-medium text-midnight">Review before publishing</h2>
-            <ul className="mt-4 space-y-2 text-sm">
-              {meta.fields.filter((f) => f.required).map((f) => {
-                const ok = !!readField(content, f.key).trim();
-                return <li key={f.key} className="flex items-start gap-2"><span aria-hidden>{ok ? "✓" : "•"}</span><span className={ok ? "text-charcoal" : "text-red-700"}>{f.label}: {ok ? "ready" : "missing"}</span></li>;
-              })}
-              <li className="flex items-start gap-2"><span aria-hidden>{content.photos.filter((p) => p.src && p.src !== p.sampleSrc).length ? "✓" : "•"}</span><span>{content.photos.filter((p) => p.src && p.src !== p.sampleSrc).length} of {meta.photoSlots} of your own photos added. Sample art is never published.</span></li>
-            </ul>
-            {missing > 0 && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{missing} field{missing > 1 ? "s" : ""} need attention before this can be published.</p>}
-            <p role="status" className="mt-4 rounded-xl bg-lavender/40 px-4 py-3 text-sm">
-              {publishing.isConfigured() ? "Ready to publish." : "Publishing is not available yet, so no link can be created. Your draft is saved on this device and nothing has been uploaded."}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={`/preview/${meta.slug}?draft=1`} className="btn btn-ghost">Full-screen preview</Link>
-              <button type="button" disabled={!publishing.isConfigured() || missing > 0} className="btn btn-gold disabled:cursor-not-allowed disabled:opacity-50">Publish</button>
-              <button type="button" autoFocus onClick={() => setReview(false)} className="min-h-12 px-3 text-sm text-plum underline">Back to editing</button>
-            </div>
-          </div>
-        </div>
-      )}
+
+      <ConfirmDialog open={dialog === "reset"} title="Reset to the sample?" body="Your edits and this saved draft, including its photos, will be removed from this device. This cannot be undone." confirmLabel="Yes, reset" onConfirm={() => void doReset()} onCancel={() => setDialog(null)} />
+      <ConfirmDialog open={dialog === "delete"} title="Delete this draft?" body="The draft and its photos will be removed from this device. This cannot be undone." confirmLabel="Delete draft" danger onConfirm={() => void doDelete()} onCancel={() => setDialog(null)} />
     </div>
   );
 }
