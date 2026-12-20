@@ -23,3 +23,10 @@
 
 ## Local development
 `npm install`, `npm run dev`. Without any env vars every integration shows its honest unavailable state; `/demo/*` and `/admin/*` work in development.
+
+## Storefront / packs / enquiries
+- [ ] Owner confirms tax treatment and pack prices.
+- [ ] Live Formspree delivery verified once with a labelled test (not yet done).
+- [ ] Migration 0002 reviewed and applied; Supabase repository + outbox implemented.
+- [ ] Razorpay order + webhook + entitlement creation implemented.
+- [ ] Retention period and contact details decided and added to the privacy page.

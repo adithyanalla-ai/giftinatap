@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:unit": "tsx --conditions react-server --test tests/unit/*.test.ts",
-    "test:e2e": "node tests/e2e.js && node tests/e2e-v3.js && node tests/e2e-launch.js && node tests/e2e-polish.js",
+    "test:e2e": "node tests/e2e.js && node tests/e2e-v3.js && node tests/e2e-launch.js && node tests/e2e-polish.js && node tests/e2e-storefront.js",
     "test": "npm run test:unit && npm run test:e2e"
   },
   "dependencies": {

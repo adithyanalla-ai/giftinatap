@@ -87,6 +87,8 @@ export interface TemplateMeta {
   /** Number of real screenshots in /public/previews/<slug>-N.webp. */
   previewShots: number;
   keywords: string[];
+  /** Cinematic 4:3 product thumbnail (central registry in lib/catalog/thumbnails). */
+  thumbnail: import("@/lib/catalog/thumbnails").Thumbnail;
   cover: string; // asset path used as an honest template cover
   coverAlt: string;
   coverFit: "cover" | "contain";

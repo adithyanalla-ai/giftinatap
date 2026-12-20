@@ -1,14 +1,21 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { Sprite } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
 import { EnvelopeReveal, type EnvelopeHandle } from "@/components/experience/EnvelopeReveal";
-import { FilterLink } from "./FilterLink";
 
 export function FinalSurprise() {
   const env = useRef<EnvelopeHandle>(null);
   const [showCta, setShowCta] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  /** The sticky header must never cover the rising flap: nudge the envelope into the clear if it sits under it. */
+  const keepFlapClear = () => {
+    const r = wrap.current?.getBoundingClientRect(); if (!r) return;
+    const need = 88 - r.top;
+    if (need > 0) window.scrollBy({ top: -need - 8, behavior: "smooth" });
+  };
 
   return (
     <section
@@ -25,7 +32,7 @@ export function FinalSurprise() {
           </h2>
         </Reveal>
 
-        <div className="relative mt-6">
+        <div ref={wrap} className="relative mt-6">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[16%]">
             {[
               { n: "el-star-gold", l: 8, t: 40, w: 7, d: "0s" },
@@ -38,7 +45,7 @@ export function FinalSurprise() {
               </span>
             ))}
           </div>
-          <EnvelopeReveal ref={env} onOpened={() => setShowCta(true)} onReset={() => setShowCta(false)}>
+          <EnvelopeReveal ref={env} onOpening={keepFlapClear} onOpened={() => setShowCta(true)} onReset={() => setShowCta(false)}>
             <p className="hand text-[4.8cqw] leading-none text-plum">Dear you,</p>
             <p className="mt-[2.4cqw] font-heading text-[4.6cqw] italic leading-[1.25] text-midnight">
               The best gifts aren&apos;t always things. Sometimes, they&apos;re feelings.
@@ -50,7 +57,7 @@ export function FinalSurprise() {
         <div className="mt-14 min-h-[7.5rem]" role="status" aria-live="polite">
           <p className="sr-only">{showCta ? "The best gifts aren't always things. Sometimes, they're feelings." : ""}</p>
           <div className="transition-all duration-700 [transition-timing-function:var(--ease-soft)]" style={{ opacity: showCta ? 1 : 0, transform: showCta ? "none" : "translateY(10px)", visibility: showCta ? "visible" : "hidden" }}>
-            <FilterLink occasion="all" className="btn btn-primary !px-8 !py-3.5 text-base">Make Someone Smile</FilterLink>
+            <Link href="/#collection" className="btn btn-primary !px-8 !py-3.5 text-base">Create a Gift</Link>
             <div className="mt-3">
               <button type="button" onClick={() => env.current?.reset()} className="text-sm text-plum underline-offset-4 hover:underline">Close the envelope</button>
             </div>
@@ -60,7 +67,7 @@ export function FinalSurprise() {
         {/* The CTA stays usable even if the animation is skipped. */}
         {!showCta && (
           <p className="mt-2 text-sm text-charcoal/75">
-            Prefer to skip? <FilterLink occasion="all" className="text-plum underline underline-offset-4">Make Someone Smile</FilterLink>
+            Prefer to skip? <Link href="/#collection" className="text-plum underline underline-offset-4">Create a Gift</Link>
           </p>
         )}
       </div>

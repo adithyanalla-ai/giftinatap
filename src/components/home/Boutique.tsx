@@ -1,14 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { DevicePhone } from "@/components/gallery/DevicePhone";
-import { QuickPreview } from "@/components/gallery/QuickPreview";
+import { GiftCard } from "@/components/catalog/GiftCard";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Art } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
-import { siteConfig } from "@/lib/site-config";
 import {
   FESTIVAL_FALLBACK,
   OCCASIONS,
@@ -16,6 +13,7 @@ import {
   getTemplate,
   templatesFor,
 } from "@/lib/templates/registry";
+import { PACKS } from "@/lib/catalog/packs";
 import type { OccasionId, TemplateMeta } from "@/lib/templates/types";
 
 type Filter = OccasionId | "all";
@@ -26,24 +24,6 @@ export function Boutique() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const reduced = usePrefersReducedMotion();
-  const [quick, setQuick] = useState<TemplateMeta | null>(null);
-  const origin = useRef<{ btn: HTMLElement; y: number } | null>(null);
-  const openQuick = (t: TemplateMeta, btn: HTMLElement) => {
-    origin.current = { btn, y: window.scrollY };
-    setQuick(t);
-  };
-  const closeQuick = useCallback(() => {
-    setQuick(null);
-    const o = origin.current;
-    // Restore exactly where the visitor was and return focus to the originating control.
-    requestAnimationFrame(() => {
-      if (o) {
-        window.scrollTo({ top: o.y, behavior: "instant" as ScrollBehavior });
-        o.btn.focus({ preventScroll: true });
-      }
-    });
-  }, []);
-
   useEffect(() => {
     const onFilter = (e: Event) => {
       const detail = (e as CustomEvent<Filter>).detail;
@@ -157,7 +137,7 @@ export function Boutique() {
       </section>
 
       {/* SECTION 04 — THE GIFT WEBSITE COLLECTION */}
-      <section id="collection" aria-labelledby="collection-title" className="relative px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16">
+      <section id="collection" aria-labelledby="collection-title" className="relative px-5 pb-6 pt-10 sm:px-8 sm:pb-8 sm:pt-14">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 h-full"
@@ -166,6 +146,7 @@ export function Boutique() {
         <div className="relative mx-auto max-w-7xl">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <Reveal className="max-w-2xl">
+              <CollectionTabs current="gifts" />
               <h2 id="collection-title" className="text-4xl font-medium leading-[1.05] text-midnight sm:text-5xl lg:text-[3.4rem]">
                 Find the surprise that feels like <em className="italic text-plum">them.</em>
               </h2>
@@ -231,77 +212,27 @@ export function Boutique() {
                     exit={reduced ? undefined : { opacity: 0, scale: 0.96 }}
                     transition={{ type: "spring", stiffness: 260, damping: 28, delay: reduced ? 0 : i * 0.04 }}
                   >
-                    <TemplateCard template={t} index={i} onQuick={(btn) => openQuick(t, btn)} />
+                    <GiftCard template={t} priority={i < 3} />
                   </motion.li>
                 ))}
               </AnimatePresence>
             </ul>
           )}
-          {siteConfig.pricing && (
-            <p className="mt-10 text-center text-sm text-charcoal/80">{siteConfig.pricing.label}</p>
-          )}
         </div>
-        <QuickPreview template={quick} onClose={closeQuick} />
       </section>
     </>
   );
 }
 
-function TemplateCard({ template: t, index, onQuick }: { template: TemplateMeta; index: number; onQuick: (btn: HTMLElement) => void }) {
-  const [hot, setHot] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const play = useCallback(() => { window.dispatchEvent(new CustomEvent("giat:film", { detail: t.slug })); setPlaying(true); }, [t.slug]);
-  const stop = useCallback(() => setPlaying(false), []);
-  // Only one animated preview plays at a time.
-  useEffect(() => {
-    const h = (e: Event) => { if ((e as CustomEvent).detail !== t.slug) setPlaying(false); };
-    window.addEventListener("giat:film", h);
-    return () => window.removeEventListener("giat:film", h);
-  }, [t.slug]);
+export { TEMPLATES };
+
+/** Clear route into both product categories (gift packs are reachable without scrolling through every gift). */
+export function CollectionTabs({ current }: { current: "gifts" | "packs" }) {
+  const base = "inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium transition-colors";
   return (
-    <article
-      className="group flex h-full flex-col"
-      onPointerEnter={(e) => { if (e.pointerType === "mouse") { setHot(true); play(); } }}
-      onPointerLeave={(e) => { setHot(false); if (e.pointerType === "mouse") stop(); }}
-      onFocusCapture={() => setHot(true)}
-      onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHot(false); }}
-    >
-      <div
-        className="relative overflow-hidden rounded-[2rem] px-4 pb-6 pt-8 shadow-soft"
-        style={{ background: `radial-gradient(90% 70% at 50% 28%, #fffaf3 0%, ${t.coverBg} 78%)` }}
-      >
-        <div className={`transition-transform duration-700 [transition-timing-function:var(--ease-soft)] ${hot ? "-translate-y-2 [transform:perspective(900px)_rotateX(3deg)_rotateY(-4deg)_translateY(-8px)]" : ""}`}>
-          <DevicePhone slug={t.slug} name={t.name} shots={t.previewShots} playing={playing} onPlay={play} onStop={stop} priority={index < 3} />
-        </div>
-        <p className="mt-5 text-center text-[0.72rem] font-medium uppercase tracking-[0.2em] text-plum/75">{t.occasionLabel}</p>
-        <button
-          type="button"
-          onClick={(e) => onQuick(e.currentTarget)}
-          className="absolute right-3 top-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-ivory/95 px-4 text-sm font-medium text-plum shadow-soft transition-transform active:scale-95"
-          aria-haspopup="dialog"
-        >
-          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><rect x="6" y="2.5" width="8" height="15" rx="2" /><path d="M9 15h2" /></svg>
-          Quick Preview
-          <span className="sr-only"> of {t.name}</span>
-        </button>
-      </div>
-      <div className="mt-5 flex flex-1 flex-col px-1">
-        <h3 className="text-[1.65rem] font-medium leading-tight text-midnight">{t.name}</h3>
-        <p className="mt-2 text-[0.95rem] leading-relaxed text-charcoal/75">{t.blurb}</p>
-        <p className="mt-3 flex-1 text-[0.8rem] leading-relaxed text-plum/80">{t.features.join("  ·  ")}</p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link href={`/preview/${t.slug}`} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm">
-            Preview Experience
-            <span className="sr-only"> of {t.name}</span>
-          </Link>
-          <Link href={`/create/${t.id}`} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm">
-            Make It Yours
-            <span className="sr-only">: {t.name}</span>
-          </Link>
-        </div>
-      </div>
-    </article>
+    <nav aria-label="Gift collections" className="mb-5 inline-flex gap-1 rounded-full border border-plum/15 bg-ivory p-1">
+      <a href="#collection" aria-current={current === "gifts" ? "true" : undefined} className={`${base} ${current === "gifts" ? "bg-plum text-ivory" : "text-plum hover:bg-plum/5"}`}>Individual Gifts <span className="ml-1.5 text-xs opacity-80">{TEMPLATES.length}</span></a>
+      <a href="#packs" aria-current={current === "packs" ? "true" : undefined} className={`${base} ${current === "packs" ? "bg-plum text-ivory" : "text-plum hover:bg-plum/5"}`}>Gift Packs <span className="ml-1.5 text-xs opacity-80">{PACKS.length}</span></a>
+    </nav>
   );
 }
-
-export { TEMPLATES };

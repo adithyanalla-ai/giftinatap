@@ -41,3 +41,6 @@ Home route 71.8 kB, 194 kB first load; shared JS 103 kB.
 - Interaction latency in lab (click to next frame) was <= 56 ms on the throttled profile; this is not INP.
 - The studio live preview iframe re-requests the same chunks (about 18 duplicate requests, cache-served). Possible later optimisation.
 - Animations are CSS transform/opacity driven; the scroll engine sets two CSS variables per scroll frame with no React re-renders.
+
+## Storefront update (lab, local production build, Chromium, throttled "mobile4x" profile)
+Homepage cold: LCP 216 ms desktop, 1632 ms throttled mobile (1.9 MB transferred on desktop cold), CLS 0, 12 thumbnails lazy-loaded below the first row (first three prioritised). Warm repeat ~0.35 s. Pack pages and gifts dashboard: CLS <= 0.006. Lab numbers only; no real-device or field data. Columns as printed by `scripts/measure-perf.js`.

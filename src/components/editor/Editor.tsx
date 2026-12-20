@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Wordmark } from "@/components/ui/Wordmark";
+import { getPackDraft, linkPackSlot } from "@/lib/storage/packs";
 import { ownPhotos, validateContent } from "@/lib/gifts/validate";
 import { ACCENTS, cloneSample, readField, restoreSamples, writeField } from "@/lib/templates/registry";
 import {
@@ -40,6 +41,12 @@ const STEP_LABEL: Record<StepId, string> = { details: "Details", messages: "Mess
 export function Editor({ meta }: { meta: TemplateMeta }) {
   const router = useRouter();
   const params = useSearchParams();
+  const packRef = params.get("pack");
+  const slotParam = params.get("slot");
+  const packSlot = slotParam !== null && /^[012]$/.test(slotParam) ? Number(slotParam) : null;
+  const packQs = packRef && packSlot !== null ? `&pack=${encodeURIComponent(packRef)}&slot=${packSlot}` : "";
+  const [backPack, setBackPack] = useState<string | null>(null);
+  useEffect(() => { const pd = packRef ? getPackDraft(packRef) : null; setBackPack(pd ? `/create/pack/${pd.packId}?p=${pd.id}` : null); }, [packRef]);
   const [content, setContent] = useState<GiftContent>(() => restoreSamples(meta, cloneSample(meta)));
   const [loaded, setLoaded] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -86,7 +93,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     const d = want ? getDraft(want) : fresh ? null : (() => { const m = latestDraftFor(meta.id); return m ? getDraft(m.id) : null; })();
     if (!d || d.meta.templateId !== meta.id) { setLoaded(true); return; }
     idRef.current = d.meta.id; setDraftId(d.meta.id); setName(d.meta.name);
-    if (!want) window.history.replaceState(null, "", `?d=${d.meta.id}`);
+    if (!want) window.history.replaceState(null, "", `?d=${d.meta.id}${packQs}`);
     hydratePhotos(d.meta.id, d.content).then((r) => {
       if (!live) return r.revoke();
       urls.current.push(...r.content.photos.flatMap((p) => (p.src ? [p.src] : [])));
@@ -113,9 +120,10 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     if (!id) return null;
     idRef.current = id; setDraftId(id);
     if (!name) setName(getDraft(id)?.meta.name ?? "");
-    window.history.replaceState(null, "", `?d=${id}`);
+    if (packRef && packSlot !== null) linkPackSlot(packRef, packSlot, id);
+    window.history.replaceState(null, "", `?d=${id}${packQs}`);
     return id;
-  }, [meta.id, name]);
+  }, [meta.id, name, packRef, packSlot, packQs]);
 
   const persist = useCallback(() => {
     const c = contentRef.current;
@@ -265,6 +273,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
             <label className="sr-only" htmlFor="draft-name">Draft name</label>
             <input id="draft-name" value={name} placeholder="Name this draft" onChange={(e) => doRename(e.target.value)} onBlur={commitName} maxLength={80} className="hidden h-11 w-48 rounded-full border border-plum/20 bg-white px-4 text-sm sm:block" />
+            {backPack && <Link href={backPack} className="px-3 text-sm font-medium text-plum underline-offset-4 hover:underline">← Back to pack</Link>}
             <Link href="/gifts" className="hidden px-3 text-sm text-plum underline-offset-4 hover:underline sm:inline">My gifts</Link>
             <button type="button" onClick={persist} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm">Save draft</button>
           </div>

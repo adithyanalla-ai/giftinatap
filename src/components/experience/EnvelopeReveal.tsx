@@ -23,7 +23,7 @@ const FLAP_POLY = "polygon(10.5% 16.4%, 12.4% 25.4%, 49.2% 62.3%, 86.6% 25.4%, 8
 // Front pocket: everything of Asset 28 below the V opening (apex 50%/62%), ribbons included.
 const POCKET_CLIP = "polygon(0% 10.5%, 7.4% 10.5%, 50% 62.4%, 92.6% 10.5%, 100% 10.5%, 100% 100%, 0% 100%)";
 
-export type EnvelopeStage = "closed" | "lifting" | "open";
+export type EnvelopeStage = "closed" | "anticipating" | "lifting" | "open";
 
 
 export interface EnvelopeHandle { reset: () => void }
@@ -33,7 +33,7 @@ export interface EnvelopeHandle { reset: () => void }
  * interior (Asset 28) → flap (Asset 21, passes behind) → HTML letter → front pocket (Asset 28 clipped) .
  * `children` is the letter content (sized in container-query units, so it scales with the envelope).
  */
-export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.ReactNode; onOpened?: () => void; onReset?: () => void; hint?: string; ariaLabel?: string; priority?: boolean }>(function EnvelopeReveal({ priority, children, onOpened, onReset, hint = "Tap the wax seal", ariaLabel = "Tap the wax seal to open the envelope" }, ref) {
+export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.ReactNode; onOpening?: () => void; onOpened?: () => void; onReset?: () => void; hint?: string; ariaLabel?: string; priority?: boolean }>(function EnvelopeReveal({ priority, children, onOpening, onOpened, onReset, hint = "Tap the wax seal", ariaLabel = "Tap the wax seal to open the envelope" }, ref) {
   const reduced = usePrefersReducedMotion();
   const [stage, setStage] = useState<EnvelopeStage>("closed");
   const [flapBehind, setFlapBehind] = useState(false);
@@ -45,15 +45,18 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
   const openIt = () => {
     if (stage !== "closed") return;
     whoosh("paper");
+    onOpening?.();
     if (reduced) {
       setStage("open"); setFlapBehind(true); setLetterUp(true); onOpened?.();
       return;
     }
-    setStage("lifting");
-    later(() => setFlapBehind(true), 480);
-    later(() => setLetterUp(true), 900);
-    later(() => setStage("open"), 1000);
-    later(() => onOpened?.(), 2300);
+    // 1-2: a short anticipation (the envelope presses down and the seal catches the light), then the flap lifts.
+    setStage("anticipating");
+    later(() => setStage("lifting"), 300);
+    later(() => setFlapBehind(true), 780);
+    later(() => setLetterUp(true), 1200);
+    later(() => setStage("open"), 1300);
+    later(() => onOpened?.(), 2700);
   };
   const reset = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -63,7 +66,7 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
   };
   useImperativeHandle(ref, () => ({ reset }));
 
-  const layered = stage !== "closed";
+  const layered = stage !== "closed" && stage !== "anticipating";
   const ease = "cubic-bezier(.45,.05,.25,1)";
   const canvasStyle: React.CSSProperties = { left: `${CANVAS15.left}%`, top: `${CANVAS15.top}%`, width: `${CANVAS15.w}%`, height: `${CANVAS15.h}%` };
 
@@ -132,13 +135,14 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
             </>
           ) : (
             /* Closed, wax-sealed state: the real Asset 15 on the shared canvas */
-            <div className="absolute" style={{ ...canvasStyle, zIndex: 3 }}>
+            <div className={`absolute ${stage === "anticipating" ? "env-anticipate" : ""}`} style={{ ...canvasStyle, zIndex: 3 }}>
+              {stage === "anticipating" && <span aria-hidden className="env-seal-glint absolute left-[44%] top-[56%] h-[12%] w-[12%] rounded-full" />}
               <Art asset="envelope" alt="" priority={priority} sizes="(min-width:640px) 640px, 100vw" className="h-full w-full drop-shadow-[0_22px_22px_rgba(107,54,87,0.22)]" />
             </div>
           )}
 
 
-          <button type="button" onClick={openIt} disabled={stage !== "closed"} aria-label={stage === "closed" ? ariaLabel : "Envelope opened"} className="absolute inset-x-[8%] top-[6%] z-[8] h-[84%] cursor-pointer rounded-xl disabled:pointer-events-none" />
+          <button type="button" onClick={openIt} disabled={stage !== "closed"} aria-label={stage === "closed" ? ariaLabel : "Envelope opening"} className="absolute inset-x-[8%] top-[6%] z-[8] h-[84%] cursor-pointer rounded-xl disabled:pointer-events-none" />
           <div aria-hidden className="pointer-events-none absolute left-0 right-0 top-[96%] z-[8] flex justify-center transition-opacity duration-300" style={{ opacity: stage === "closed" ? 1 : 0 }}>
             <span className="hint-bob inline-flex items-center gap-2 rounded-full border border-plum/15 bg-ivory/90 px-4 py-1.5 text-[0.8rem] font-medium tracking-wide text-plum shadow-soft"><span className="h-1.5 w-1.5 rounded-full bg-peach" />{hint}</span>
           </div>

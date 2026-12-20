@@ -19,12 +19,12 @@ test("pricing uses integer paise and Indian grouping", () => {
   assert.equal(formatInr(123456789), "₹12,34,567.89");
   assert.equal(formatInr(100000000), "₹10,00,000");
 });
-test("quotes: percent rounds down, never negative, unconfigured stays unpriced", () => {
+test("quotes: percent rounds down, never negative, catalog price applies", () => {
   const q = computeQuote(9999, "x", { code: "A", kind: "percent", value: 10 });
   assert.equal(q.discountPaise, 999); assert.equal(q.totalPaise, 9000);
   assert.equal(computeQuote(500, "x", { code: "B", kind: "flat", value: 9999 }).totalPaise, 0);
-  const none = quoteFor("will-you-be-mine");
-  assert.equal(none.configured, false); assert.equal(none.totalPaise, null);
+  const one = quoteFor("will-you-be-mine");
+  assert.equal(one.configured, true); assert.equal(one.totalPaise, 17900);
 });
 
 const run = (evs: PublishEvent[], from: PublishState = initialPublish) => evs.reduce(publishReducer, from);

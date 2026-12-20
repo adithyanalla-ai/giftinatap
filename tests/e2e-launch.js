@@ -25,7 +25,7 @@ async function page(b, o = {}) {
   // ---- Homepage: FAQ, footer, SEO ----
   p = await page(b);
   await p.goto(BASE, { waitUntil: "networkidle" });
-  ok("faq: nine questions", await p.locator("#faq details").count() === 9);
+  ok("faq: twelve questions (commercial model included)", await p.locator("#faq details").count() === 12);
   const first = p.locator("#faq details").first();
   await first.locator("summary").focus(); await p.keyboard.press("Enter");
   ok("faq: keyboard toggles an answer", await first.evaluate((d) => d.open));
