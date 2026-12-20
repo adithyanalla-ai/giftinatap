@@ -85,12 +85,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <button type="submit" disabled={busy} className="btn btn-primary w-full">{busy ? "Please wait…" : c.cta}</button>
         {result && <p role={result.ok ? "status" : "alert"} className={`rounded-xl px-4 py-3 text-sm ${result.ok ? "bg-lavender/40" : "bg-red-50 text-red-700"}`}>{result.text}</p>}
       </form>
-      <p className="mt-6 text-sm text-charcoal/70">
+      <p className="mt-6 text-sm text-charcoal/80">
         {mode === "sign-in" && <><Link href="/account/forgot-password" className="text-plum underline">Forgot your password?</Link> · <Link href="/account/sign-up" className="text-plum underline">Create an account</Link></>}
         {mode === "sign-up" && <>Already have an account? <Link href="/account/sign-in" className="text-plum underline">Sign in</Link></>}
         {(mode === "forgot-password" || mode === "verify-email" || mode === "reset-password") && <Link href="/account/sign-in" className="text-plum underline">Back to sign in</Link>}
       </p>
-      <p className="mt-4 text-xs text-charcoal/55">Your drafts stay on this device whether or not you have an account.</p>
+      <p className="mt-4 text-xs text-charcoal/75">Your drafts stay on this device whether or not you have an account.</p>
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function AccountSettings() {
       {!available && <div className="mt-5"><Notice title="You are not signed in">{unavailableCopy("auth")}</Notice></div>}
       <section className="mt-8 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="acc-h">
         <h2 id="acc-h" className="text-xl font-medium">Account</h2>
-        <p className="mt-1 text-sm text-charcoal/70">Email, password and sign out are managed here once accounts are on.</p>
+        <p className="mt-1 text-sm text-charcoal/80">Email, password and sign out are managed here once accounts are on.</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <button type="button" disabled className="btn btn-ghost !min-h-11 text-sm opacity-50">Change password</button>
           <button type="button" disabled className="btn btn-ghost !min-h-11 text-sm opacity-50">Sign out</button>
@@ -114,11 +114,11 @@ export function AccountSettings() {
       </section>
       <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="dev-h">
         <h2 id="dev-h" className="text-xl font-medium">Data on this device</h2>
-        <p className="mt-1 text-sm text-charcoal/70">Drafts and photographs saved by this browser. You can remove them at any time.</p>
+        <p className="mt-1 text-sm text-charcoal/80">Drafts and photographs saved by this browser. You can remove them at any time.</p>
         <button type="button" onClick={() => setDlg("clear")} className="btn btn-ghost mt-4 !min-h-11 text-sm">Remove all drafts from this device</button>
         {msg && <p role="status" className="mt-3 text-sm text-plum">{msg}</p>}
       </section>
-      <p className="mt-6 text-sm text-charcoal/70">See <Link href="/data-deletion" className="text-plum underline">account and data deletion</Link> for how deletion works.</p>
+      <p className="mt-6 text-sm text-charcoal/80">See <Link href="/data-deletion" className="text-plum underline">account and data deletion</Link> for how deletion works.</p>
       <ConfirmDialog open={dlg === "delete"} title="Delete your account?" body="This will permanently remove your account and its gifts. This cannot be undone." confirmLabel="Delete account" danger onCancel={() => setDlg(null)} onConfirm={() => { setDlg(null); setMsg(unavailableCopy("auth")); }} />
       <ConfirmDialog open={dlg === "clear"} title="Remove all drafts from this device?" body="Every draft and its photographs saved in this browser will be removed. This cannot be undone." confirmLabel="Remove everything" danger onCancel={() => setDlg(null)} onConfirm={async () => { const all = listDrafts(); await Promise.all(all.map((d) => deleteDraft(d.id))); setDlg(null); setMsg(`Removed ${all.length} draft${all.length === 1 ? "" : "s"} from this device.`); }} />
     </div>

@@ -109,7 +109,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Our Little Memories: pages reveal inside the book, controls work
   p = await page(b);
   await p.goto(`${BASE}/preview/little-memories?embed=1`, { waitUntil: "networkidle" });
-  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
   ok("memories: page 1 of 4", await visible(p, "Page 1 of 4"));
   await p.click('button:has-text("Next")'); await p.waitForTimeout(900);
   ok("memories: next page turns", await visible(p, "Page 2 of 4"));
@@ -176,7 +176,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Scrapbook: real photos, enlarge to full screen
   p = await page(b, { viewport: { width: 390, height: 844 } });
   await p.goto(`${BASE}/preview/little-memories?embed=1`, { waitUntil: "networkidle" });
-  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
   ok("memories: sample photos load (no empty frames)", await p.getByText("Your photo here").count() === 0);
   await p.getByRole("button", { name: /View photo full screen/ }).first().click({ force: true }); await p.waitForTimeout(500);
   ok("memories: full-screen viewer opens", await p.locator("dialog[open]").count() === 1);
@@ -185,7 +185,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Recipient view: sample art is never shown (empty galleries disappear)
   p = await page(b, { viewport: { width: 390, height: 844 } });
   await p.goto(`${BASE}/preview/little-memories?draft=1&embed=1`, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
-  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
   ok("recipient: no sample photos without customer uploads", await p.locator('img[src*="/assets/v25/friends"]').count() === 0);
 
   // Studio: replace, caption, reorder, fit controls, hide gallery, draft survives reload
@@ -268,7 +268,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Little Memories (desktop): scrolling turns pages, buttons still work
   p = await page(b, { viewport: { width: 1440, height: 900 } });
   await p.goto(`${BASE}/preview/little-memories?embed=1`, { waitUntil: "networkidle" });
-  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
   await p.evaluate(() => window.scrollBy(0, 700)); await p.waitForTimeout(900);
   ok("memories: scrolling advances the page", !(await visible(p, "Page 1 of 4")));
   await p.click('button:has-text("Previous")'); await p.waitForTimeout(900);

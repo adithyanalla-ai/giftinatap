@@ -55,7 +55,7 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
   const script = x(c, "scriptTitle");
 
   return (
-    <div className="on-dark min-h-full bg-[#3b0f20] text-[#fdf3e3]">
+    <div className="on-dark min-h-[100dvh] bg-[#3b0f20] text-[#fdf3e3]">
       {/* 1. Cinematic entrance: doors open into the venue, then the invitation rises in */}
       <WeddingEntrance
         scene={scene}
@@ -222,7 +222,7 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
                   <Reveal className="text-center"><Kicker>Moments</Kicker><h2 className="mt-3 font-heading text-[clamp(2rem,4.5vw,3.4rem)]">Moments <em className="italic text-[#e2bc76]">before the day</em></h2></Reveal>
                   <div className="mt-10 grid gap-4 lg:grid-cols-[7fr_5fr] lg:gap-6">
                     <Reveal>
-                      <button type="button" onClick={() => lb.open(featuredIdx)} aria-label={`Open photo: ${featured.caption || "featured photograph"}`} className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#e2bc76]/40 sm:aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-[520px]">
+                      <button type="button" onClick={() => lb.open(featuredIdx)} className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#e2bc76]/40 sm:aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-[520px]"><span className="sr-only">Open photo: </span>
                         <SmartImg src={featured.src!} alt="" slot={featured} sizes="(min-width:1024px) 700px, 100vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
                         <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#25070f]/85 to-transparent" />
                         <span className="absolute bottom-3 left-4 text-left font-heading text-xl italic">{featured.caption}</span>
@@ -232,7 +232,7 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
                     <div className="grid grid-cols-2 gap-4 lg:grid-cols-1 lg:grid-rows-2 lg:gap-6">
                       {rest.map(({ p, i }, k) => (
                         <Reveal key={p.id} delay={k * 100}>
-                          <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || "photograph"}`} className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#e2bc76]/40 lg:aspect-auto lg:h-full lg:min-h-[250px]">
+                          <button type="button" onClick={() => lb.open(i)} className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#e2bc76]/40 lg:aspect-auto lg:h-full lg:min-h-[250px]"><span className="sr-only">Open photo: </span>
                             <SmartImg src={p.src!} alt="" slot={p} sizes="(min-width:1024px) 480px, 50vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
                             <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#25070f]/85 to-transparent" />
                             <span className="absolute bottom-2 left-3 right-3 text-left font-heading text-base italic">{p.caption}</span>

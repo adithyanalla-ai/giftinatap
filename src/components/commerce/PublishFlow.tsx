@@ -52,7 +52,7 @@ export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: st
       <Link href={`/create/${meta.id}${id ? `?d=${id}` : ""}`} className="text-sm text-plum underline-offset-4 hover:underline">← Back to editing</Link>
       <h1 className="mt-3 text-4xl font-medium text-midnight">Publish {meta.name}</h1>
       <ol className="mt-5 flex flex-wrap gap-2 text-xs" aria-label="Publishing steps">
-        {STEPS.map((s, i) => <li key={s} aria-current={i === idx ? "step" : undefined} className={`rounded-full px-3 py-1.5 ${i < idx ? "bg-lavender/60 text-plum" : i === idx ? "bg-plum text-ivory" : "border border-plum/20 text-charcoal/60"}`}>{i + 1}. {s}</li>)}
+        {STEPS.map((s, i) => <li key={s} aria-current={i === idx ? "step" : undefined} className={`rounded-full px-3 py-1.5 ${i < idx ? "bg-lavender/60 text-plum" : i === idx ? "bg-plum text-ivory" : "border border-plum/20 text-charcoal/75"}`}>{i + 1}. {s}</li>)}
       </ol>
 
       <div className="mt-6 space-y-5">
@@ -80,9 +80,9 @@ export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: st
           <h2 id="op-h" className="text-2xl font-medium text-midnight">Publishing options</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between gap-4"><dt>Visibility</dt><dd>Anyone with the private link</dd></div>
-            <div className="flex justify-between gap-4"><dt>Link address</dt><dd className="text-charcoal/65">Created by the server when published</dd></div>
-            <div className="flex justify-between gap-4"><dt>Expiry</dt><dd className="text-charcoal/65">Not configured</dd></div>
-            <div className="flex justify-between gap-4"><dt>Recipient responses</dt><dd className="text-charcoal/65">Off (needs your explicit choice and recipient consent)</dd></div>
+            <div className="flex justify-between gap-4"><dt>Link address</dt><dd className="text-charcoal/75">Created by the server when published</dd></div>
+            <div className="flex justify-between gap-4"><dt>Expiry</dt><dd className="text-charcoal/75">Not configured</dd></div>
+            <div className="flex justify-between gap-4"><dt>Recipient responses</dt><dd className="text-charcoal/75">Off (needs your explicit choice and recipient consent)</dd></div>
           </dl>
         </section>
 
@@ -90,7 +90,7 @@ export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: st
 
         <div className="rounded-3xl border border-gold/50 bg-gold/10 p-5">
           <button type="button" onClick={confirm} disabled={st.s !== "review"} className="btn btn-gold w-full disabled:cursor-not-allowed disabled:opacity-50">Confirm and publish</button>
-          <p className="mt-2 text-xs text-charcoal/70">{st.s === "review" ? "Press to continue. Because online services are not switched on, this will explain what is missing instead of publishing." : "Run “Check my gift” first."}</p>
+          <p className="mt-2 text-xs text-charcoal/80">{st.s === "review" ? "Press to continue. Because online services are not switched on, this will explain what is missing instead of publishing." : "Run “Check my gift” first."}</p>
           {st.s === "unavailable" && <p role="alert" className="mt-3 rounded-xl bg-white px-4 py-3 text-sm">Not published. {CAPABILITY_LABELS.publishing} are not available yet, so no link was created and nothing was charged. Your draft is unchanged on this device.</p>}
         </div>
       </div>

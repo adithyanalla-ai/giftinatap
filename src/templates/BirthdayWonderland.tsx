@@ -47,7 +47,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
   const replay = () => { timers.current.forEach(clearTimeout); setState({}); setFound([]); setGift(false); setRun((r) => r + 1); };
 
   return (
-    <div className="min-h-full text-midnight transition-colors duration-[1400ms]" style={{ ...accentVars(c.accent), background: dim ? "#3b2a45" : "#fdf1f4" }}>
+    <div className="min-h-[100dvh] text-midnight transition-colors duration-[1400ms]" style={{ ...accentVars(c.accent), background: dim ? "#3b2a45" : "#fdf1f4" }}>
       <Confetti burst={burst} />
 
       {/* 1. Sealed gift opening: the room transforms into the celebration */}
@@ -63,7 +63,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
         <p className="hand relative text-3xl text-[var(--accent)]">for {name}</p>
         <h1 className="relative mt-2 text-[clamp(2.8rem,12vw,6rem)] font-medium leading-none" style={{ opacity: open ? 1 : 0, transform: open ? "none" : "translateY(16px)", transition: `opacity ${reduced ? 0 : 800}ms ease ${open && !reduced ? 1100 : 0}ms, transform ${reduced ? 0 : 800}ms cubic-bezier(.22,.8,.28,1) ${open && !reduced ? 1100 : 0}ms` }} aria-hidden={!open}>
           Happy <em className="italic text-[var(--accent)]">Birthday</em>
-          {x(c, "age") && <span className="mt-2 block text-[0.5em] text-charcoal/60">number {x(c, "age")}</span>}
+          {x(c, "age") && <span className="mt-2 block text-[0.5em] text-charcoal/75">number {x(c, "age")}</span>}
         </h1>
         <button type="button" onClick={unwrap} disabled={scene.phase !== "closed"} className="group relative mt-10 w-[min(70vw,300px,36svh)] disabled:cursor-default" aria-label={open ? "Gift opened, scroll to continue" : "Tap to open your gift"}>
           <span className="relative block" style={{ animation: shaking && !reduced ? "gift-shake 260ms ease-in-out" : undefined }}>
@@ -73,7 +73,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
           {open && !reduced && <Burst key={burst} count={22} spread={170} className="left-1/2 top-[22%]" />}
         </button>
         <p className="relative mt-4 text-sm font-medium text-plum">{open ? "Scroll down, there is more" : "Tap the gift to open it"}</p>
-        {!open && <button type="button" onClick={scene.skip} className="relative mt-2 text-xs text-charcoal/60 underline underline-offset-4">Skip the unwrapping</button>}
+        {!open && <button type="button" onClick={scene.skip} className="relative mt-2 text-xs text-charcoal/75 underline underline-offset-4">Skip the unwrapping</button>}
       </ScrollScene>
 
       {open && (
@@ -84,7 +84,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
               <Sprite name="el-heart-pink" sizes="64px" className="mx-auto h-auto w-12" />
               <p className="mx-auto mt-6 max-w-xl font-heading text-2xl leading-relaxed sm:text-3xl"><Unveil text={c.message} /></p>
               <p className="hand mt-6 text-3xl text-[var(--accent)]">with love, {c.senderName || "someone who adores you"}</p>
-              {c.eventDate && <p className="mt-4 text-sm text-charcoal/60">{formatLongDate(c.eventDate)}</p>}
+              {c.eventDate && <p className="mt-4 text-sm text-charcoal/75">{formatLongDate(c.eventDate)}</p>}
             </Reveal>
           </ScrollScene>
 
@@ -104,7 +104,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
           {/* 4. Balloon wishes */}
           <section key={run} className="px-6 py-16 text-center">
             <h2 className={`text-3xl font-medium transition-colors duration-1000 sm:text-4xl ${dim ? "text-ivory" : ""}`}>A few wishes, <em className="italic text-[var(--accent)]">floating by</em></h2>
-            <p className={`mt-2 ${dim ? "text-ivory/75" : "text-charcoal/70"}`}>Pop a balloon to read one.</p>
+            <p className={`mt-2 ${dim ? "text-ivory/75" : "text-charcoal/80"}`}>Pop a balloon to read one.</p>
             <div className="relative mx-auto mt-8 h-72 max-w-md sm:h-80 sm:max-w-2xl lg:max-w-3xl">
               {list.map((_, i) => {
                 const st = state[i] ?? "idle";
@@ -116,7 +116,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
                   </button>
                 );
               })}
-              {found.length === 0 && <p className="absolute inset-x-0 bottom-0 text-sm text-charcoal/55">Tap a balloon</p>}
+              {found.length === 0 && <p className="absolute inset-x-0 bottom-0 text-sm text-charcoal/75">Tap a balloon</p>}
             </div>
             {/* wishes stay readable after the balloons are gone */}
             <ul className="mx-auto mt-4 flex max-w-2xl flex-wrap justify-center gap-3" aria-label="Wishes you have found" aria-live="polite">
@@ -142,14 +142,14 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
                 <Reveal className="text-center">
                   <p className="hand text-3xl text-[var(--accent)]">a little journey</p>
                   <h2 className="text-[clamp(2rem,4.5vw,3.4rem)] font-medium">Memories we <em className="italic text-[var(--accent)]">made</em></h2>
-                  <p className="mt-2 text-sm text-charcoal/60">Tap a photo to flip it for a note, or enlarge it.</p>
+                  <p className="mt-2 text-sm text-charcoal/75">Tap a photo to flip it for a note, or enlarge it.</p>
                 </Reveal>
                 <ol className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
                   {photos.map((p, i) => (
                     <ScrollScene as="li" key={p.id} className={i % 2 ? "lg:mt-14" : ""}>
                       <Depth depth={[30, -40, 50, -30][i % 4]}>
                         <div style={{ transform: "translateY(calc((1 - var(--r, 1)) * 70px)) rotate(calc((1 - var(--r, 1)) * 5deg))", opacity: "calc(0.25 + 0.75 * var(--r, 1))" }}>
-                          <p className="hand mb-1 text-center text-xl text-plum/70">chapter {i + 1}</p>
+                          <p className="hand mb-1 text-center text-xl text-plum/85">chapter {i + 1}</p>
                           <PolaroidFrame photo={p} rotate={[-2.5, 2, 1.5, -2][i % 4]} note={p.caption ? `Remember: ${p.caption}` : undefined} onExpand={() => lb.open(i)} />
                         </div>
                       </Depth>
@@ -168,7 +168,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
                 <Image src="/assets/gift-box-closed-320.webp" alt="" width={320} height={320} sizes="112px" className="h-auto w-full drop-shadow-[0_14px_12px_rgba(107,54,87,0.3)] transition-transform duration-500 group-hover:-translate-y-1 group-active:scale-90" />
               </button>
             </div>
-            {!gift ? <p className="mt-3 text-sm text-charcoal/65">One last little gift is hiding here.</p> : <p className="note-in mx-auto mt-4 max-w-sm font-heading text-2xl italic text-[var(--accent)]" role="status">{x(c, "giftNote", "You are the best gift.")}</p>}
+            {!gift ? <p className="mt-3 text-sm text-charcoal/75">One last little gift is hiding here.</p> : <p className="note-in mx-auto mt-4 max-w-sm font-heading text-2xl italic text-[var(--accent)]" role="status">{x(c, "giftNote", "You are the best gift.")}</p>}
             <div className="mx-auto mt-14 max-w-lg rounded-md bg-[#fff6e8] p-8 text-left shadow-object" style={{ backgroundImage: "url(/assets/paper-texture-640.webp)", backgroundSize: "cover" }}>
               <p className="hand text-3xl text-plum">Dear {name},</p>
               <p className="mt-3 font-heading text-lg leading-relaxed">Thank you for being exactly who you are. Today is yours.</p>

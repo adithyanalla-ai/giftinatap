@@ -23,7 +23,7 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
   const age = x(c, "age");
   const openGift = (i: number) => { setOpened((s) => new Set(s).add(i)); setBurst((b) => b + 1); };
   return (
-    <div className="min-h-full text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff0d9 0%,#ffe0d0 30%,#f6d9e3 62%,#e9defa 100%)" }}>
+    <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff0d9 0%,#ffe0d0 30%,#f6d9e3 62%,#e9defa 100%)" }}>
       <Confetti burst={burst} />
       <Chapter tall label="Surprise" className="text-center">
         <Floaters kind="sparkle" count={9} seed={41} />
@@ -47,7 +47,7 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
                   <button type="button" onClick={() => openGift(i)} aria-expanded={on} className={`flex min-h-[10rem] w-full flex-col items-center justify-center gap-2 rounded-3xl px-4 py-5 transition-all duration-500 ${on ? "bg-white shadow-object" : "bg-white/60 ring-1 ring-plum/20 hover:-translate-y-1"}`}>
                     {!on && <Sprite name="el-mini-gift" sizes="72px" className="h-auto w-16 heart-idle" />}
                     <span className="font-heading text-lg text-plum">{on ? (g.title || `Gift ${i + 1}`) : `Gift ${i + 1}`}</span>
-                    {on ? <span className="note-in text-base text-charcoal/90">{g.body}</span> : <span className="text-xs text-charcoal/60">Tap to open</span>}
+                    {on ? <span className="note-in text-base text-charcoal/90">{g.body}</span> : <span className="text-xs text-charcoal/75">Tap to open</span>}
                   </button>
                 </li>
               );

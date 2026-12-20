@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ScrollScene } from "@/components/scroll";
 import { useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { Art } from "@/components/ui/Art";
@@ -73,13 +74,13 @@ export function RomanticUniverse() {
       className="on-dark relative overflow-hidden bg-midnight text-ivory"
     >
       {/* One continuous environment: the panorama fills the section. The moon sits on the right; the left stays calm for the heading. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[560px] [mask-image:linear-gradient(to_bottom,transparent,#000_28%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28%)] sm:h-[620px] lg:inset-0 lg:h-auto lg:[mask-image:none] lg:[-webkit-mask-image:none]">
+      <ScrollScene aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[560px] [mask-image:linear-gradient(to_bottom,transparent,#000_28%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_28%)] sm:h-[620px] lg:inset-0 lg:h-auto lg:[mask-image:none] lg:[-webkit-mask-image:none]">
         <Image
           src="/assets/v25/panorama-romantic.webp"
           alt=""
           fill
           sizes="100vw"
-          className="object-cover [object-position:80%_50%] sm:[object-position:65%_50%] lg:[object-position:50%_50%]"
+          className="cam-push object-cover [object-position:80%_50%] sm:[object-position:65%_50%] lg:[object-position:50%_50%]"
         />
         {STARS.map(([l, t, d], i) => (
           <span
@@ -88,7 +89,7 @@ export function RomanticUniverse() {
             style={{ left: `${l}%`, top: `${t}%`, ["--delay" as string]: `${d}s`, ["--dur" as string]: `${3 + (i % 4)}s` }}
           />
         ))}
-      </div>
+      </ScrollScene>
 
       <div className="relative mx-auto flex max-w-[1440px] flex-col px-5 py-14 sm:px-8 sm:py-20 lg:min-h-[640px] lg:justify-center lg:px-12 lg:py-20">
         <div className="relative z-10 lg:max-w-[40%]">

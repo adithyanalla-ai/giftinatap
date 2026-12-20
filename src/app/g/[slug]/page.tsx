@@ -32,7 +32,7 @@ export default async function RecipientPage({ params }: { params: Promise<{ slug
   return (
     <main id="main" className="flex min-h-screen flex-col items-center justify-center bg-ivory px-6 text-center" data-gift-state={res.reason}>
       <h1 className="text-3xl font-medium text-midnight">{c.title}</h1>
-      <p className="mt-3 max-w-md text-charcoal/70">{c.body}</p>
+      <p className="mt-3 max-w-md text-charcoal/80">{c.body}</p>
       <Link href="/" className="btn btn-primary mt-8">Visit GiftInATap</Link>
     </main>
   );

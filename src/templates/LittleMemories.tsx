@@ -28,7 +28,7 @@ export function LittleMemories({ content: c }: TemplateProps) {
   const pages: React.ReactNode[] = [];
   for (let k = 0, pg = 0; k < photos.length; k += 2, pg++) {
     const idx = [k, k + 1].filter((n) => n < photos.length);
-    pages.push(<div key={`p${k}`} className="flex h-full flex-col justify-between gap-3"><p className="hand text-center text-xl text-plum/80">{titles[pg % titles.length]}</p>{pair(idx, tilts[pg % tilts.length]!)}<p className="text-center text-[0.7rem] text-charcoal/55">Tap a photo to read the note behind it</p></div>);
+    pages.push(<div key={`p${k}`} className="flex h-full flex-col justify-between gap-3"><p className="hand text-center text-xl text-plum/80">{titles[pg % titles.length]}</p>{pair(idx, tilts[pg % tilts.length]!)}<p className="text-center text-[0.7rem] text-charcoal/75">Tap a photo to read the note behind it</p></div>);
     if (pg === 0 && timeline.length > 0) pages.push(
       <div key="t" className="flex h-full flex-col justify-center">
         <p className="hand text-center text-xl text-plum/80">our timeline</p>
@@ -76,11 +76,11 @@ export function LittleMemories({ content: c }: TemplateProps) {
   }, []);
 
   return (
-    <div className="min-h-full px-5 py-12 text-midnight lg:py-20" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff3ea,#f6e4ea 60%,#ece4f8)" }}>
+    <div className="min-h-[100dvh] px-5 py-12 text-midnight lg:py-20" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff3ea,#f6e4ea 60%,#ece4f8)" }}>
       <div className="mx-auto max-w-xl text-center">
         <p className="hand text-3xl text-[var(--accent)]">for {c.recipientName || "you"}</p>
         <h1 className="mt-1 text-[clamp(2.4rem,10vw,4rem)] font-medium leading-none">Our little <em className="italic text-[var(--accent)]">memories</em></h1>
-        <p className="mt-3 text-sm text-charcoal/70">Open the book. Turn the pages. Flip a photo.</p>
+        <p className="mt-3 text-sm text-charcoal/80">Open the book. Turn the pages. Flip a photo.</p>
       </div>
       <div ref={track} className="relative mt-10 lg:mt-6" style={{ ["--track" as string]: `${pages.length * 40 + 60}vh` }}>
        <div className="lg:sticky lg:top-6 lg:flex lg:min-h-[calc(100vh-3rem)] lg:items-center">

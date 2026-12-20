@@ -74,7 +74,7 @@ export function PhotoFrame({ slot, className = "", fit = "cover", sprite = "el-f
     return <img src={slot.src} alt={slot.caption || "Photograph"} className={`h-full w-full ${fit === "cover" ? "object-cover" : "object-contain"} ${className}`} draggable={false} />;
   }
   return (
-    <div className={`flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-blush to-lavender text-plum/70 ${className}`} role="img" aria-label="Photo placeholder">
+    <div className={`flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-blush to-lavender text-plum/85 ${className}`} role="img" aria-label="Photo placeholder">
       <Sprite name={sprite} sizes="56px" className="h-auto w-10 opacity-90" />
       <span className="text-[0.65rem] font-medium uppercase tracking-[0.14em]">Your photo here</span>
     </div>
@@ -143,7 +143,7 @@ export function RsvpForm({ tone = "light", accent }: { tone?: "light" | "dark"; 
         <legend className="mb-1 text-sm font-medium">Will you attend?</legend>
         <div className="flex gap-2">
           {(["yes", "maybe", "no"] as const).map((v) => (
-            <label key={v} className={`flex-1 cursor-pointer rounded-xl border px-3 py-2.5 text-center text-sm capitalize ${attending === v ? "border-transparent bg-[var(--accent)] text-white" : dark ? "border-white/25" : "border-black/15 bg-white/70"}`}>
+            <label key={v} className={`flex-1 cursor-pointer rounded-xl border px-3 py-2.5 text-center text-sm capitalize ${attending === v ? "border-[var(--accent)] bg-white font-semibold text-midnight ring-2 ring-[var(--accent)]" : dark ? "border-white/25" : "border-black/15 bg-white/70"}`}>
               <input type="radio" name="attending" value={v} checked={attending === v} onChange={() => setAttending(v)} className="sr-only" />
               {v === "yes" ? "Joyfully yes" : v === "no" ? "Regretfully no" : "Maybe"}
             </label>
@@ -154,7 +154,7 @@ export function RsvpForm({ tone = "light", accent }: { tone?: "light" | "dark"; 
         <label htmlFor="rsvp-guests" className="mb-1 block text-sm font-medium">Number of guests</label>
         <input id="rsvp-guests" type="number" min={1} max={10} value={guests} onChange={(e) => setGuests(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className={field} />
       </div>
-      <button type="submit" className="btn w-full text-white" style={{ background: "var(--accent)" }}>Send RSVP</button>
+      <button type="submit" className="btn w-full bg-midnight text-white ring-2 ring-[var(--accent)]">Send RSVP</button>
       {notice && <p role="status" className={`rounded-xl px-4 py-3 text-sm ${dark ? "bg-white/10" : "bg-black/5"}`}>{notice}</p>}
     </form>
   );

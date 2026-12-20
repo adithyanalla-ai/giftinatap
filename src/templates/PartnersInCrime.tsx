@@ -20,7 +20,7 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
   const to = c.recipientName || "you";
   const sayings = lines(x(c, "snackLines"), 6);
   return (
-    <div className="min-h-full text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#ffe9dc 0%,#f6d9e3 34%,#dcd3f5 70%,#ffe9dc 100%)" }}>
+    <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#ffe9dc 0%,#f6d9e3 34%,#dcd3f5 70%,#ffe9dc 100%)" }}>
       {/* 1. High-five intro */}
       <Chapter tall label="Hello" className="text-center">
         <Floaters kind="sparkle" count={8} seed={11} />

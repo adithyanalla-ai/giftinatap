@@ -98,7 +98,7 @@ export function CandleWish({ onChange, dark = false, message = "Wish made. May e
         {lit ? (
           <>
             <button type="button" onClick={wish} className="btn btn-primary">Make a Wish</button>
-            <p className="mt-3 text-sm text-charcoal/70">No blowing needed. Just tap.</p>
+            <p className="mt-3 text-sm text-charcoal/80">No blowing needed. Just tap.</p>
           </>
         ) : (
           <>

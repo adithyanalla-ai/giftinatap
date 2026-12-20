@@ -36,7 +36,7 @@ export default async function Section({ params }: { params: Promise<{ section: s
   );
   if (section === "pricing") return (
     <div><AdminTable title="Pricing" empty="No templates." cols={[{ key: "n", label: "Template" }, { key: "p", label: "Display price (paise)" }]} rows={TEMPLATES.map((t) => ({ n: t.name, p: displayPricePaise(t.id)?.toString() ?? "Not set" }))} />
-      <p className="mt-3 text-sm text-charcoal/70">Prices are integer paise. The server recomputes every amount from its own table; a client amount is never trusted.</p></div>
+      <p className="mt-3 text-sm text-charcoal/80">Prices are integer paise. The server recomputes every amount from its own table; a client amount is never trusted.</p></div>
   );
   if (section === "settings") return (
     <div><h1 className="text-3xl font-medium text-midnight">Platform settings</h1>

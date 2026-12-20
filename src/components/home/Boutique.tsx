@@ -78,7 +78,7 @@ export function Boutique() {
       <section id="occasions" aria-labelledby="occasions-title" className="relative px-5 pb-8 pt-16 sm:px-8 sm:pt-24">
         <div className="mx-auto max-w-6xl">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="text-[0.78rem] font-medium uppercase tracking-[0.22em] text-plum/70">Choose the moment</p>
+            <p className="text-[0.78rem] font-medium uppercase tracking-[0.22em] text-plum/85">Choose the moment</p>
             <h2 id="occasions-title" className="mt-3 text-4xl font-medium leading-[1.05] text-midnight sm:text-5xl">
               Every moment deserves a little <em className="italic text-plum">magic.</em>
             </h2>
@@ -142,7 +142,7 @@ export function Boutique() {
                     >
                       {o.label}
                     </span>
-                    <span className="mt-1 hidden max-w-[11rem] text-center text-xs leading-snug text-charcoal/60 md:block">
+                    <span className="mt-1 hidden max-w-[11rem] text-center text-xs leading-snug text-charcoal/75 md:block">
                       {o.line}
                     </span>
                   </button>
@@ -176,7 +176,7 @@ export function Boutique() {
                 Search experiences
               </label>
               <div className="relative">
-                <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-plum/60" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-plum/85" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
                   <circle cx="9" cy="9" r="5.5" />
                   <path d="M13.5 13.5L17 17" />
                 </svg>
@@ -193,7 +193,7 @@ export function Boutique() {
             </div>
           </div>
 
-          <p className="mt-6 text-sm text-charcoal/65" role="status" aria-live="polite">
+          <p className="mt-6 text-sm text-charcoal/75" role="status" aria-live="polite">
             {festivalFallback
               ? "We don't have a festival-specific design yet. These traditional and party designs suit festive gatherings best."
               : `${shown.length} ${shown.length === 1 ? "experience" : "experiences"}${
@@ -204,7 +204,7 @@ export function Boutique() {
           {shown.length === 0 ? (
             <div className="mt-10 rounded-3xl border border-dashed border-plum/25 px-6 py-14 text-center">
               <p className="font-heading text-2xl text-plum">Nothing matches just yet.</p>
-              <p className="mt-2 text-charcoal/70">Try another word, or browse every experience.</p>
+              <p className="mt-2 text-charcoal/80">Try another word, or browse every experience.</p>
               <button
                 type="button"
                 className="btn btn-primary mt-6"
@@ -235,7 +235,7 @@ export function Boutique() {
             </ul>
           )}
           {siteConfig.pricing && (
-            <p className="mt-10 text-center text-sm text-charcoal/70">{siteConfig.pricing.label}</p>
+            <p className="mt-10 text-center text-sm text-charcoal/80">{siteConfig.pricing.label}</p>
           )}
         </div>
         <QuickPreview template={quick} onClose={closeQuick} />

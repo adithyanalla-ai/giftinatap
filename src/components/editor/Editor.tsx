@@ -239,7 +239,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
       <div key={f.key}>
         <label htmlFor={id} className="mb-1 flex justify-between gap-3 text-sm font-medium text-midnight">
           <span>{f.label}{f.required && <span className="text-plum"> *</span>}</span>
-          {f.max && f.kind !== "date" && f.kind !== "select" && <span className="font-normal text-charcoal/50">{[...val].length}/{f.max}</span>}
+          {f.max && f.kind !== "date" && f.kind !== "select" && <span className="font-normal text-charcoal/75">{[...val].length}/{f.max}</span>}
         </label>
         {f.kind === "select" ? (
           <select id={id} value={val} onChange={(e) => onField(f, e.target.value)} className={input}>
@@ -251,7 +251,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
         ) : (
           <input id={id} type={f.kind === "url" ? "url" : f.kind} value={val} placeholder={f.placeholder} onChange={(e) => onField(f, e.target.value)} onBlur={() => blur(f)} aria-invalid={!!err} aria-describedby={err ? `${id}-e` : f.help ? `${id}-h` : undefined} className={input} />
         )}
-        {f.help && !err && <p id={`${id}-h`} className="mt-1 text-xs text-charcoal/60">{f.help}</p>}
+        {f.help && !err && <p id={`${id}-h`} className="mt-1 text-xs text-charcoal/75">{f.help}</p>}
         {err && <p id={`${id}-e`} role="alert" className="mt-1 text-sm text-red-600">{err}</p>}
       </div>
     );
@@ -269,19 +269,19 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
             <button type="button" onClick={persist} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm">Save draft</button>
           </div>
         </div>
-        <p role="status" aria-live="polite" className={`mx-auto max-w-[1500px] px-4 pb-2 text-xs sm:px-6 ${save.kind === "error" ? "text-red-700" : "text-charcoal/60"}`}>{saveText}</p>
+        <p role="status" aria-live="polite" className={`mx-auto max-w-[1500px] px-4 pb-2 text-xs sm:px-6 ${save.kind === "error" ? "text-red-700" : "text-charcoal/75"}`}>{saveText}</p>
         <div className="flex border-t border-plum/10 lg:hidden" role="tablist" aria-label="Editor view">
           {(["edit", "preview"] as const).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-12 flex-1 text-sm font-medium capitalize ${tab === t ? "border-b-2 border-plum text-plum" : "text-charcoal/60"}`}>{t === "edit" ? "Edit" : "Live preview"}</button>
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-12 flex-1 text-sm font-medium capitalize ${tab === t ? "border-b-2 border-plum text-plum" : "text-charcoal/75"}`}>{t === "edit" ? "Edit" : "Live preview"}</button>
           ))}
         </div>
       </header>
 
       <div className="mx-auto grid w-full max-w-[1500px] flex-1 lg:grid-cols-[minmax(380px,480px)_1fr]">
         <section aria-label="Personalise" className={`min-w-0 ${tab === "edit" ? "block" : "hidden"} px-4 pb-10 pt-5 sm:px-6 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto`}>
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-plum/70">{meta.occasionLabel}</p>
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-plum/85">{meta.occasionLabel}</p>
           <h1 className="mt-1 text-3xl font-medium text-midnight">{meta.name}</h1>
-          {restored ? <p className="mt-2 text-sm text-charcoal/70">{restored}</p> : <p className="mt-2 text-sm text-charcoal/70">You are starting from the sample. Replace the words with your own; the preview updates as you type.</p>}
+          {restored ? <p className="mt-2 text-sm text-charcoal/80">{restored}</p> : <p className="mt-2 text-sm text-charcoal/80">You are starting from the sample. Replace the words with your own; the preview updates as you type.</p>}
 
           <ol className="mt-5 flex gap-1 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible" aria-label="Steps">
             {steps.map((s, i) => (
@@ -299,13 +299,13 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
             {cur === "photos" && (
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-midnight">Photographs and captions</legend>
-                <p className="mb-3 text-xs text-charcoal/60">JPG, PNG or WebP up to 12 MB. Photos are resized and stay on this device until publishing is available. “Sample art” shows fictional demonstration artwork so you can see the design. It is never published.</p>
+                <p className="mb-3 text-xs text-charcoal/75">JPG, PNG or WebP up to 12 MB. Photos are resized and stay on this device until publishing is available. “Sample art” shows fictional demonstration artwork so you can see the design. It is never published.</p>
                 <label
                   onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
                   onDrop={(e) => { e.preventDefault(); setDrag(false); void addMany(e.dataTransfer.files); }}
                   className={`mb-3 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-5 text-center text-sm ${drag ? "border-plum bg-lavender/40" : "border-plum/30 bg-white"}`}>
                   <span className="font-medium text-plum">Choose photos or drop them here</span>
-                  <span className="mt-1 text-xs text-charcoal/60">Several at once fill the empty spots in order</span>
+                  <span className="mt-1 text-xs text-charcoal/75">Several at once fill the empty spots in order</span>
                   <input type="file" multiple accept={PHOTO_RULES.types.join(",")} className="sr-only" aria-label="Add photos" onChange={(e) => { if (e.target.files) void addMany(e.target.files); e.target.value = ""; }} />
                 </label>
                 <label className="mb-3 flex min-h-11 items-center gap-3 text-sm">
@@ -323,13 +323,13 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                             {p.src ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={p.src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" }} />
-                            ) : <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/70">No photo</div>}
+                            ) : <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/85">No photo</div>}
                             {sample && <span className="absolute inset-x-0 bottom-0 bg-midnight/70 py-0.5 text-center text-[0.55rem] uppercase tracking-wider text-ivory">Sample art</span>}
                           </div>
                           <div className="min-w-0 flex-1">
                             <label htmlFor={`cap-${p.id}`} className="sr-only">Caption for photo {i + 1}</label>
                             <input id={`cap-${p.id}`} value={p.caption} maxLength={80} placeholder={`Caption ${i + 1}`} onChange={(e) => patchPhoto(i, { caption: e.target.value })} className={input + " !py-2 text-sm"} />
-                            <p className="mt-1 text-xs text-charcoal/55">{origin ? (sample ? "Sample art, not published" : originLabel.local) : "Empty. This spot is hidden in the gift."}</p>
+                            <p className="mt-1 text-xs text-charcoal/75">{origin ? (sample ? "Sample art, not published" : originLabel.local) : "Empty. This spot is hidden in the gift."}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <label className="btn btn-ghost !min-h-10 cursor-pointer !px-4 !py-1.5 text-sm">
                                 {p.src && !sample ? "Replace" : "Add your photo"}
@@ -347,15 +347,15 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                         {p.src && (
                           <div className="mt-3 grid grid-cols-2 gap-3 border-t border-plum/10 pt-3 text-sm">
                             <label className="col-span-2 block">
-                              <span className="mb-1 block text-xs text-charcoal/70">Framing</span>
+                              <span className="mb-1 block text-xs text-charcoal/80">Framing</span>
                               <select value={p.fit ?? "cover"} onChange={(e) => patchPhoto(i, { fit: e.target.value as "cover" | "contain" })} className={input + " !py-2 text-sm"}>
                                 <option value="cover">Fill the frame (crop to fit)</option>
                                 <option value="contain">Show the whole photo</option>
                               </select>
                             </label>
-                            <label className="block"><span className="mb-1 block text-xs text-charcoal/70">Focus left to right</span>
+                            <label className="block"><span className="mb-1 block text-xs text-charcoal/80">Focus left to right</span>
                               <input type="range" min={0} max={100} value={p.focus?.x ?? 50} onChange={(e) => patchPhoto(i, { focus: { x: Number(e.target.value), y: p.focus?.y ?? 40 } })} className="h-11 w-full accent-[var(--color-plum)]" /></label>
-                            <label className="block"><span className="mb-1 block text-xs text-charcoal/70">Focus top to bottom</span>
+                            <label className="block"><span className="mb-1 block text-xs text-charcoal/80">Focus top to bottom</span>
                               <input type="range" min={0} max={100} value={p.focus?.y ?? 40} onChange={(e) => patchPhoto(i, { focus: { x: p.focus?.x ?? 50, y: Number(e.target.value) } })} className="h-11 w-full accent-[var(--color-plum)]" /></label>
                           </div>
                         )}
@@ -380,14 +380,14 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                         </label>
                       ))}
                     </div>
-                    <p className="mt-1 text-xs text-charcoal/60">Some templates use their own palette and apply the accent lightly.</p>
+                    <p className="mt-1 text-xs text-charcoal/75">Some templates use their own palette and apply the accent lightly.</p>
                   </fieldset>
                 )}
                 {meta.supportsMusic && (
                   <div>
                     <label htmlFor="music" className="mb-1 block text-sm font-medium text-midnight">Background music link (optional)</label>
                     <input id="music" type="url" value={content.musicUrl} placeholder="https://…/your-song.mp3" onChange={(e) => update({ ...content, musicUrl: e.target.value })} onBlur={() => setErrors((e) => ({ ...e, musicUrl: validateContent(meta, content).musicUrl ?? "" }))} aria-invalid={!!errors.musicUrl} className={input} />
-                    <p className="mt-1 text-xs text-charcoal/60">Only use audio you created or are licensed to use. It never plays by itself: visitors press play.</p>
+                    <p className="mt-1 text-xs text-charcoal/75">Only use audio you created or are licensed to use. It never plays by itself: visitors press play.</p>
                     {errors.musicUrl && <p role="alert" className="mt-1 text-sm text-red-600">{errors.musicUrl}</p>}
                   </div>
                 )}
@@ -405,7 +405,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                   <Link href={`/preview/${meta.slug}?draft=${draftId ?? "1"}`} onClick={() => persist()} className="btn btn-ghost">Full-screen preview</Link>
                   <Link href={`/create/${meta.id}/publish${draftId ? `?d=${draftId}` : ""}`} onClick={() => persist()} className="btn btn-gold">Continue to publishing</Link>
                 </div>
-                <p className="text-xs text-charcoal/65">Publishing and payment are not switched on yet. You can still review everything; nothing is uploaded and no link is created.</p>
+                <p className="text-xs text-charcoal/75">Publishing and payment are not switched on yet. You can still review everything; nothing is uploaded and no link is created.</p>
               </div>
             )}
           </div>

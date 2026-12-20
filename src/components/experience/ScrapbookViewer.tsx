@@ -56,7 +56,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
         {/* back board of the open book */}
         <div aria-hidden className="absolute inset-0 rounded-[10px]" style={{ background: "linear-gradient(135deg,#cdb9ea,#b9a2de 60%,#c5b0e6)", boxShadow: "0 22px 34px -22px rgba(36,29,53,0.55), inset 0 0 0 2px rgba(226,188,118,0.75)", opacity: opened ? 1 : 0, transition: "opacity 0.4s" }} />
         {/* the pages (under the cover) */}
-        <div className="absolute inset-[2.5%_3%_2.5%_6%] overflow-visible" style={{ transformStyle: "preserve-3d", opacity: opened ? 1 : 0, transition: opened ? "opacity 0.25s ease 0.15s" : "opacity 0.2s ease 0.7s" }} aria-hidden={!opened}>
+        <div className="absolute inset-[2.5%_3%_2.5%_6%] overflow-visible" style={{ transformStyle: "preserve-3d", opacity: opened ? 1 : 0, transition: opened ? "opacity 0.25s ease 0.15s" : "opacity 0.2s ease 0.7s" }} inert={!opened}>
           {pages.map((pg, k) => {
             const turned = k < i;
             const nearTurn = k === i - 1;
@@ -101,7 +101,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
               <h3 className="mt-1 font-heading text-[clamp(1.5rem,8vw,2.4rem)] leading-[1.05] text-plum">{title}</h3>
             </div>
           )}
-          <button type="button" onClick={() => setOpened(true)} className="absolute inset-0 flex items-end justify-center pb-[8%]" aria-label={`Open the scrapbook: ${title}`}>
+          <button type="button" onClick={() => setOpened(true)} className="absolute inset-0 flex items-end justify-center pb-[8%]" aria-label={`Tap to open the scrapbook: ${title}`}>
             <span className="rounded-full bg-plum px-5 py-2.5 text-sm font-medium text-ivory shadow-object">Tap to open</span>
           </button>
         </div>
@@ -110,12 +110,12 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
       {opened && (
         <div className="mt-6 flex items-center justify-center gap-4" role="group" aria-label="Scrapbook pages">
           <button type="button" onClick={() => go(-1)} disabled={i === 0} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm disabled:opacity-40">Previous</button>
-          <p className="min-w-[5rem] text-center text-sm text-charcoal/70" aria-live="polite">Page {i + 1} of {n}</p>
+          <p className="min-w-[5rem] text-center text-sm text-charcoal/80" aria-live="polite">Page {i + 1} of {n}</p>
           <button type="button" onClick={() => go(1)} disabled={i === n - 1} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm disabled:opacity-40">Next</button>
         </div>
       )}
       {opened && (
-        <p className="mt-3 text-center text-xs text-charcoal/55">
+        <p className="mt-3 text-center text-xs text-charcoal/75">
           <button type="button" onClick={() => { setOpened(false); setI(0); }} className="underline underline-offset-4">Close the scrapbook</button> · swipe or use the arrow keys
         </p>
       )}

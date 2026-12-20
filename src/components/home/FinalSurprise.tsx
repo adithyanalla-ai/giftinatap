@@ -19,7 +19,7 @@ export function FinalSurprise() {
     >
       <div className="mx-auto max-w-3xl text-center">
         <Reveal>
-          <p className="text-[0.78rem] font-medium uppercase tracking-[0.22em] text-plum/70">The final surprise</p>
+          <p className="text-[0.78rem] font-medium uppercase tracking-[0.22em] text-plum/85">The final surprise</p>
           <h2 id="final-title" className="mt-3 text-4xl font-medium leading-[1.05] text-midnight sm:text-5xl lg:text-6xl">
             Someone is waiting for their <em className="italic text-plum">little surprise.</em>
           </h2>
@@ -59,7 +59,7 @@ export function FinalSurprise() {
 
         {/* The CTA stays usable even if the animation is skipped. */}
         {!showCta && (
-          <p className="mt-2 text-sm text-charcoal/60">
+          <p className="mt-2 text-sm text-charcoal/75">
             Prefer to skip? <FilterLink occasion="all" className="text-plum underline underline-offset-4">Make Someone Smile</FilterLink>
           </p>
         )}

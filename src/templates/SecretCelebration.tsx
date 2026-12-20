@@ -28,7 +28,7 @@ export function SecretCelebration({ content: c }: TemplateProps) {
   const reveal = () => { setRevealed(true); setBurst((b) => b + 1); };
 
   return (
-    <div className="on-dark min-h-full bg-[#2a2143] text-ivory" style={accentVars(c.accent)}>
+    <div className="on-dark min-h-[100dvh] bg-[#2a2143] text-ivory" style={accentVars(c.accent)}>
       <Confetti burst={burst} />
 
       {/* 1. Sealed secret invitation */}
@@ -45,7 +45,7 @@ export function SecretCelebration({ content: c }: TemplateProps) {
           <h1 className="mt-3 text-[clamp(2.4rem,10vw,4.5rem)] font-medium leading-none">You are invited to a <em className="italic text-[#e2bc76]">secret.</em></h1>
 
           {!broken ? (
-            <button type="button" onClick={scene.start} disabled={scene.phase !== "closed"} className="group mx-auto mt-10 block w-48" aria-label="Break the seal to reveal the secret">
+            <button type="button" onClick={scene.start} disabled={scene.phase !== "closed"} className="group mx-auto mt-10 block w-48" aria-label="Tap to break the seal and reveal the secret">
               <Art asset="bunny" alt="" sizes="192px" priority style={{ animation: scene.phase === "anticipating" && !reduced ? "gift-shake 200ms ease-in-out" : undefined }} className="sway h-auto w-full drop-shadow-[0_20px_20px_rgba(0,0,0,0.4)] transition-transform group-active:scale-95" />
               <span className="mt-4 inline-block rounded-full border border-white/30 px-5 py-2 text-sm hint-bob">Tap to break the seal</span>
             </button>
@@ -115,7 +115,7 @@ export function SecretCelebration({ content: c }: TemplateProps) {
                   {crowd.map((p, i) => (
                     <ScrollScene key={p.id} className={i % 2 ? "sm:mt-10" : ""}>
                       <Depth depth={i % 2 ? -40 : 40}>
-                      <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || "the gang"}`} className="mask-up group relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/20" style={{ transform: reduced ? undefined : `rotate(${i % 2 ? 0.8 : -0.8}deg)` }}>
+                      <button type="button" onClick={() => lb.open(i)} className="mask-up group relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/20" style={{ transform: reduced ? undefined : `rotate(${i % 2 ? 0.8 : -0.8}deg)` }}><span className="sr-only">Open photo: </span>
                         <SmartImg src={p.src!} alt="" slot={p} sizes="(min-width:1024px) 540px, 92vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
                         <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#2a2143]/90 to-transparent" />
                         <span className="hand absolute bottom-2 left-4 text-2xl">{p.caption}</span>

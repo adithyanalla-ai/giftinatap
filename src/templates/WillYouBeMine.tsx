@@ -25,7 +25,7 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
   const yes = () => { setAnswer("yes"); setBurst((b) => b + 1); };
 
   return (
-    <div className="min-h-full text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff3ea 0%,#f9e1ea 38%,#e9defa 72%,#f9e1ea 100%)" }}>
+    <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff3ea 0%,#f9e1ea 38%,#e9defa 72%,#f9e1ea 100%)" }}>
       <Confetti burst={burst} />
 
       {/* 1. The panda peeks in, a sealed letter waits */}
@@ -35,18 +35,18 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
         <div className="relative mx-auto flex max-w-md flex-col items-center">
           <Character source={pose("peek", opened ? [2, 3] : [0, 1], 1400)} width="min(46vw,11rem)" enter="up" motion="sway" priority />
           <p className="hand mt-2 text-2xl text-plum/85">psst… {to}</p>
-          <div className={`relative mt-3 w-full max-w-xs transition-all duration-700 ${opened ? "opacity-60" : ""}`}>
+          <div className={`relative mt-3 w-full max-w-xs transition-all duration-700 ${opened ? "opacity-90" : ""}`}>
             <div className="rounded-[1.2rem] border border-gold/60 bg-[#fffaf4] px-6 pb-7 pt-8 shadow-object">
-              <p className="text-[0.68rem] font-medium uppercase tracking-[0.28em] text-plum/70">For</p>
+              <p className="text-[0.68rem] font-medium uppercase tracking-[0.28em] text-plum">For</p>
               <p className="font-heading text-4xl text-plum">{c.recipientName || "Someone special"}</p>
-              <p className="hand mt-1 text-xl text-charcoal/70">{x(c, "greeting", "I made you something.")}</p>
+              <p className="hand mt-1 text-xl text-charcoal/80">{x(c, "greeting", "I made you something.")}</p>
               <span aria-hidden className="mx-auto mt-4 grid h-12 w-12 place-items-center rounded-full bg-[#b94a6b] text-xl text-white shadow-md">♥</span>
             </div>
           </div>
           {!opened ? (
-            <button type="button" onClick={() => setOpened(true)} className="btn btn-gold mt-6" aria-label={`Tap to open the letter for ${to}`}>Tap to begin</button>
+            <button type="button" onClick={() => setOpened(true)} className="btn btn-gold mt-6" aria-label={`Tap to open the letter for ${to}`}>Tap to open</button>
           ) : (
-            <p className="note-in mt-6 text-sm text-charcoal/70" role="status">Scroll down. It is only just beginning.</p>
+            <p className="note-in mt-6 text-sm text-charcoal/80" role="status">Scroll down. It is only just beginning.</p>
           )}
         </div>
       </Chapter>
@@ -101,7 +101,7 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
                   <button type="button" onClick={yes} className="btn btn-gold min-h-12 flex-1">Yes</button>
                   <button type="button" onClick={() => setAnswer("notyet")} className="btn btn-ghost min-h-12 flex-1">Not yet</button>
                 </div>
-                <p className="mt-4 text-xs text-charcoal/55">Your answer stays on this screen. Nothing is sent.</p>
+                <p className="mt-4 text-xs text-charcoal/75">Your answer stays on this screen. Nothing is sent.</p>
               </div>
             ) : (
               <div className="mx-auto flex max-w-xl flex-col items-center" role="status" aria-live="polite">

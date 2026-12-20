@@ -19,7 +19,7 @@ export function ReasonsYoureSpecial({ content: c }: TemplateProps) {
   const [burst, setBurst] = useState(0);
   const to = c.recipientName || "you";
   return (
-    <div className="min-h-full text-ivory" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#241d35 0%,#3b2a57 40%,#6b3657 80%,#3b2a57 100%)" }}>
+    <div className="min-h-[100dvh] text-ivory" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#241d35 0%,#3b2a57 40%,#6b3657 80%,#3b2a57 100%)" }}>
       <Confetti burst={burst} />
       <Chapter tall label="A gift" className="text-center">
         <Floaters kind="sparkle" count={7} seed={31} />
