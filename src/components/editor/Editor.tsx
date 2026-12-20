@@ -278,7 +278,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
       </header>
 
       <div className="mx-auto grid w-full max-w-[1500px] flex-1 lg:grid-cols-[minmax(380px,480px)_1fr]">
-        <section aria-label="Personalise" className={`${tab === "edit" ? "block" : "hidden"} px-4 pb-10 pt-5 sm:px-6 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto`}>
+        <section aria-label="Personalise" className={`min-w-0 ${tab === "edit" ? "block" : "hidden"} px-4 pb-10 pt-5 sm:px-6 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto`}>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-plum/70">{meta.occasionLabel}</p>
           <h1 className="mt-1 text-3xl font-medium text-midnight">{meta.name}</h1>
           {restored ? <p className="mt-2 text-sm text-charcoal/70">{restored}</p> : <p className="mt-2 text-sm text-charcoal/70">You are starting from the sample. Replace the words with your own; the preview updates as you type.</p>}

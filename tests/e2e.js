@@ -191,16 +191,18 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Studio: replace, caption, reorder, fit controls, hide gallery, draft survives reload
   p = await page(b, { viewport: { width: 1440, height: 900 } });
   await p.goto(`${BASE}/create/under-the-stars`, { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+  await p.getByRole("button", { name: /Photographs/ }).first().click(); await p.waitForTimeout(400);
   ok("studio: sample art is labelled, not published", await p.getByText("Sample art, not published").count() === 5);
   await p.locator('input[type=file]').first().setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG }); await p.waitForTimeout(900);
-  ok("studio: customer photo replaces sample", await p.getByText("Your photo", { exact: true }).count() === 1);
+  ok("studio: customer photo replaces sample", await p.getByText("Your photo, stored on this device only").count() === 1);
   await p.locator("#cap-p1").fill("Edited caption");
   await p.getByLabel("Move photo 1 later").click();
   await p.locator("select").first().selectOption("contain");
   await p.locator("header").getByRole("button", { name: "Save draft" }).click(); await p.waitForTimeout(400);
   await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+  await p.getByRole("button", { name: /Photographs/ }).first().click(); await p.waitForTimeout(400);
   ok("studio: reorder persisted", (await p.locator("input[id^=cap-]").nth(1).inputValue()) === "Edited caption");
-  ok("studio: customer upload persisted", await p.getByText("Your photo", { exact: true }).count() === 1);
+  ok("studio: customer upload persisted", await p.getByText("Your photo, stored on this device only").count() === 1);
   await p.getByRole("button", { name: "Remove" }).nth(1).click(); await p.waitForTimeout(300);
   ok("studio: removing sample art leaves the slot empty", await p.getByText("Empty. This spot is hidden in the gift.").count() === 1);
   ok("studio: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
