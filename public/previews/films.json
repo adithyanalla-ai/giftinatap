@@ -28,5 +28,35 @@
   "tiles": 7,
   "w": 488,
   "h": 1055
+ },
+ "little-birthday-surprise": {
+  "tiles": 5,
+  "w": 488,
+  "h": 1055
+ },
+ "my-favourite-human": {
+  "tiles": 5,
+  "w": 488,
+  "h": 1055
+ },
+ "partners-in-crime": {
+  "tiles": 6,
+  "w": 488,
+  "h": 1055
+ },
+ "reasons-youre-special": {
+  "tiles": 4,
+  "w": 488,
+  "h": 1055
+ },
+ "sorry-my-favourite-person": {
+  "tiles": 4,
+  "w": 488,
+  "h": 1055
+ },
+ "will-you-be-mine": {
+  "tiles": 5,
+  "w": 488,
+  "h": 1055
  }
 }

@@ -24,10 +24,13 @@ export const OCCASIONS: {
   line: string;
 }[] = [
   { id: "birthday", label: "Birthday", asset: "occasionBirthday", line: "Candles, wishes and a day to remember." },
+  { id: "proposal", label: "Proposals", asset: "occasionProposal", line: "Ask the big question, gently." },
   { id: "wedding", label: "Wedding", asset: "occasionWedding", line: "Invitations as graceful as the day." },
   { id: "love", label: "Love", asset: "occasionLove", line: "Words that deserve more than a message." },
   { id: "anniversary", label: "Anniversary", asset: "occasionAnniversary", line: "Another chapter, kept close." },
   { id: "friendship", label: "Friendship", asset: "occasionFriendship", line: "For the one who always shows up." },
+  { id: "apology", label: "Apology", asset: "occasionApology", line: "Say sorry softly, with no pressure." },
+  { id: "memories", label: "Memories", asset: "occasionMemories", line: "Photos and little moments, kept close." },
   { id: "festival", label: "Festivals", asset: "occasionFestival", line: "Light, colour and togetherness." },
 ];
 
@@ -37,6 +40,7 @@ const V25 = /^(ceremony|memory|couple|friends|wedding-detail|panorama|bg-|floral
 const photo = (id: string, caption: string, sampleKey?: string) => ({ id, caption, ...(sampleKey ? { sampleSrc: V25.test(sampleKey) ? `/assets/v25/${sampleKey}.webp` : `/samples/${sampleKey}.webp` } : {}) });
 
 
+const DATES: FieldDef = { key: "extras.photoDates", label: "Photo dates", kind: "textarea", max: 300, help: "One line per photo, in the same order as the photos (for example: Mar 2024)." };
 const COMMON_MESSAGE: FieldDef = {
   key: "message",
   label: "Personal message",
@@ -305,7 +309,7 @@ export const TEMPLATES: TemplateMeta[] = [
     name: "Under the Stars",
     occasion: "love",
     occasionLabel: "Romantic or anniversary",
-    occasions: ["love", "anniversary"],
+    occasions: ["love", "anniversary", "memories"],
     blurb: "A moonlit romantic experience with lantern messages, a personal letter and a final surprise.",
     keywords: ["romantic", "anniversary", "love", "lantern", "letter", "proposal"],
     cover: "/assets/world-romantic.webp",
@@ -361,7 +365,7 @@ export const TEMPLATES: TemplateMeta[] = [
     name: "Our Little Memories",
     occasion: "friendship",
     occasionLabel: "Friendship or memories",
-    occasions: ["friendship", "anniversary"],
+    occasions: ["friendship", "anniversary", "memories"],
     blurb: "A scrapbook of photographs, memory cards and hidden notes, finished with a handwritten letter.",
     keywords: ["scrapbook", "memories", "friendship", "photos", "letter", "family"],
     cover: "/assets/world-memory.webp",
@@ -403,6 +407,184 @@ export const TEMPLATES: TemplateMeta[] = [
     }),
   },
 ];
+
+const v3 = (over: Partial<TemplateMeta> & Pick<TemplateMeta, "id" | "name" | "occasion" | "occasionLabel" | "occasions" | "blurb" | "features" | "keywords" | "cover" | "coverAlt" | "coverBg" | "photoSlots" | "fields" | "sample">): TemplateMeta => ({
+  slug: over.id, previewShots: 4, coverFit: "contain", supportsAccent: true, supportsMusic: true, ...over,
+});
+
+TEMPLATES.push(
+  v3({
+    id: "will-you-be-mine", name: "Will You Be Mine?", occasion: "proposal", occasionLabel: "Proposals", occasions: ["proposal", "love"],
+    blurb: "A sealed letter, a bouquet, a polaroid trail and a flying kiss lead up to your question. Both answers get a kind reply.",
+    features: ["Sealed letter", "Bouquet with petals", "Layered polaroids", "Flying kiss", "Yes and Not yet"],
+    keywords: ["proposal", "ask", "love", "girlfriend", "boyfriend", "question", "bear", "panda"],
+    cover: "/assets/v3/proposal-4.webp", coverAlt: "The bear kneels with a ring box in front of the panda", coverBg: "#F6D9E3", photoSlots: 4,
+    fields: [
+      RECIPIENT, SENDER,
+      { key: "extras.greeting", label: "Line on the sealed letter", kind: "text", max: 80 },
+      { ...COMMON_MESSAGE, label: "Message with the bouquet" },
+      { key: "extras.kissLine", label: "Speech bubble (flying kiss)", kind: "text", max: 60 },
+      { key: "extras.kissMessage", label: "Flying-kiss message", kind: "textarea", max: 220 },
+      { key: "extras.question", label: "Your question", kind: "text", max: 100, help: "Shown large. Both Yes and Not yet are always offered." },
+      { key: "extras.questionHint", label: "Gentle line under the question", kind: "text", max: 100 },
+      { key: "extras.yesMessage", label: "Reply to Yes", kind: "textarea", max: 220 },
+      { key: "extras.notYetMessage", label: "Reply to Not yet", kind: "textarea", max: 260, help: "Kind and pressure-free works best." },
+      { key: "extras.finalLetter", label: "Closing letter", kind: "textarea", max: 700 },
+      DATES,
+    ],
+    sample: base({
+      recipientName: "Anika", senderName: "Rohan", occasion: "Proposal",
+      message: "I wanted to say this somewhere that felt like us: small, a little silly, and full of flowers. You make ordinary days feel like a story I'm lucky to be in.",
+      extras: {
+        greeting: "I made you something.", photoDates: "Feb 2023\nJul 2023\nDec 2023\nMay 2024",
+        kissLine: "This one is for you.", kissMessage: "Every day with you feels a little more like home.",
+        question: "Will you be mine?", questionHint: "Take all the time you need.",
+        yesMessage: "Best moment of my year. I'm so glad it's you.",
+        notYetMessage: "Thank you for being honest with me. Whatever you decide, you matter to me, and there is no hurry.",
+        finalLetter: "Whatever happens next, thank you for reading this far. It meant a great deal to me to make this for you.",
+      },
+      photos: [photo("p1", "Our first coffee", "memory-first-date"), photo("p2", "Rain walk", "memory-rain-walk"), photo("p3", "Road trip", "memory-road-trip"), photo("p4", "That sunset", "memory-sunset")],
+    }),
+  }),
+  v3({
+    id: "my-favourite-human", name: "My Favourite Human", occasion: "love", occasionLabel: "Love", occasions: ["love", "anniversary"],
+    blurb: "A love story in page turns: reasons to find, a bouquet surprise, a virtual hug and a handwritten letter.",
+    features: ["Page-turn chapters", "Hearts to find", "Bouquet surprise", "Virtual hug"],
+    keywords: ["partner", "love", "anniversary", "reasons", "hug", "letter", "bear", "panda"],
+    cover: "/assets/v3/hug-6.webp", coverAlt: "The bear and panda hug with hearts above", coverBg: "#E7D3EE", photoSlots: 4,
+    fields: [
+      RECIPIENT, SENDER,
+      { key: "extras.title", label: "Opening title", kind: "text", max: 70 },
+      { key: "extras.greeting", label: "Greeting bubble", kind: "text", max: 60 },
+      { key: "extras.reasons", label: "Reasons I love you", kind: "textarea", max: 1200, help: "One reason per line. 1 to 24 hearts will appear, depending on how many lines you write." },
+      { key: "extras.bouquetNote", label: "Note with the bouquet", kind: "text", max: 120 },
+      { ...COMMON_MESSAGE, label: "Your letter", max: 800 },
+      DATES,
+    ],
+    sample: base({
+      recipientName: "Anika", senderName: "Rohan", occasion: "Love",
+      message: "Thank you for the quiet mornings, the loud laughs and every time you chose us. I'd choose you again in every version of this story.",
+      extras: {
+        title: "This one is for Anika", greeting: "Hi, my favourite human!",
+        reasons: "You laugh with your whole face.\nYou remember the tiny things.\nYou make home feel like a person.\nYou sing off-key and don't care.\nYou are kind when nobody's watching.\nYou always save me the last bite.",
+        bouquetNote: "Flowers fade. This feeling won't.", photoDates: "Feb 2023\nJul 2023\nDec 2023\nMay 2024",
+      },
+      photos: [photo("p1", "Where it began", "couple-engagement"), photo("p2", "Golden hour", "couple-prewedding"), photo("p3", "Rain walk", "memory-rain-walk"), photo("p4", "Sunset again", "memory-sunset")],
+    }),
+  }),
+  v3({
+    id: "partners-in-crime", name: "Partners in Crime", occasion: "friendship", occasionLabel: "Friendship", occasions: ["friendship", "memories"],
+    blurb: "High fives, shared snacks, a selfie, inside jokes to uncover and a gift swap for your best friend.",
+    features: ["High-five intro", "Snack scene", "Selfie moment", "Inside jokes", "Gift exchange"],
+    keywords: ["friend", "best friend", "bff", "jokes", "snacks", "selfie", "bear", "panda"],
+    cover: "/assets/v3/highfive-3.webp", coverAlt: "The bear and panda high five", coverBg: "#FFE3D3", photoSlots: 4,
+    fields: [
+      RECIPIENT, SENDER,
+      { key: "extras.title", label: "Opening title", kind: "text", max: 70 },
+      { key: "extras.greeting", label: "Greeting bubble", kind: "text", max: 50 },
+      { key: "extras.intro", label: "Funny intro line", kind: "text", max: 140 },
+      { key: "extras.snackLines", label: "Snack-time one-liners", kind: "textarea", max: 400, help: "One per line, up to 6. They appear as you pass the bowl." },
+      { key: "extras.jokes", label: "Inside jokes", kind: "textarea", max: 900, help: "One per line: the setup | the punchline. The punchline is revealed on tap." },
+      { key: "extras.giftNote", label: "Gift-swap message", kind: "text", max: 140 },
+      { ...COMMON_MESSAGE, label: "Best-friend letter", max: 800 },
+      DATES,
+    ],
+    sample: base({
+      recipientName: "Ishaan", senderName: "Tara", occasion: "Friendship",
+      message: "You're the person I text first and the one who answers at 2 a.m. about nothing. Thanks for being my favourite kind of chaos.",
+      extras: {
+        title: "Ishaan, we need to talk", greeting: "Oi, partner!", intro: "About how ridiculous (and wonderful) we are together.",
+        snackLines: "Your half is smaller. Sorry.\nThat's the last samosa. Don't look at me.\nShared snacks taste better. That's science.",
+        jokes: "The Great Carrom Incident | You still owe me a rematch.\nWhat did we say about maps? | Never trust them. Ever.\nCode word: mango | Means we're leaving the party. Now.\nThe 2 a.m. voice note | Still saved. Still iconic.",
+        giftNote: "The real gift is that you exist. (Cheesy, but true.)", photoDates: "2019\n2021\n2023\n2025",
+      },
+      photos: [photo("p1", "Canteen regulars", "friends-best"), photo("p2", "Road trip chaos", "friends-group"), photo("p3", "Birthday night", "friends-birthday"), photo("p4", "The gift face", "friends-surprise")],
+    }),
+  }),
+  v3({
+    id: "sorry-my-favourite-person", name: "Sorry, My Favourite Person", occasion: "apology", occasionLabel: "Apology", occasions: ["apology"],
+    blurb: "A quiet, gentle apology with soft light and no pressure. It ends by telling them they don't owe you an answer.",
+    features: ["Calm, slow scenes", "Explanation without excuses", "Flowers offered, nothing asked", "Sincere letter"],
+    keywords: ["sorry", "apology", "forgive", "make up", "mistake", "quiet", "bear"],
+    cover: "/assets/v3/wait-1.webp", coverAlt: "The bear holds a pink heart, hoping", coverBg: "#EFE9FB", photoSlots: 3, supportsMusic: true,
+    fields: [
+      RECIPIENT, SENDER,
+      { key: "extras.title", label: "Opening line", kind: "text", max: 60 },
+      { key: "extras.apology", label: "Apology", kind: "textarea", max: 300 },
+      { key: "extras.explanation", label: "What happened (optional)", kind: "textarea", max: 600, help: "Leave empty to skip this scene. Explain, don't excuse." },
+      { key: "extras.offering", label: "Line with the flowers", kind: "text", max: 120 },
+      { ...COMMON_MESSAGE, label: "Your letter", max: 800 },
+      { key: "extras.closing", label: "Closing line", kind: "text", max: 140, help: "We suggest leaving the default: it keeps the gift free of pressure." },
+      DATES,
+    ],
+    sample: base({
+      recipientName: "Meera", senderName: "Aarav", occasion: "Apology",
+      message: "I've been thinking about what I said and how it must have felt. I'm sorry for the words, and for not listening. I'm working on being someone who does.",
+      extras: {
+        title: "I'm sorry", apology: "I hurt you, and I'm truly sorry. You deserve better than how I acted.",
+        explanation: "I was stressed and I took it out on you. That's not fair, and it isn't who I want to be with you.",
+        offering: "These are just to say I'm thinking of you.", closing: "Take all the time you need. You don't owe me an answer.", photoDates: "2022\n2023\n2024",
+      },
+      photos: [photo("p1", "That rainy walk", "memory-rain-walk"), photo("p2", "Sunsets with you", "memory-sunset"), photo("p3", "The first date", "memory-first-date")],
+    }),
+  }),
+  v3({
+    id: "reasons-youre-special", name: "Reasons You're Special", occasion: "love", occasionLabel: "Love", occasions: ["love", "friendship", "memories"],
+    blurb: "Open a gift, then find every floating heart. As many reasons as you like, each with a hidden message.",
+    features: ["Gift opening", "Hearts with hidden messages", "Progress as you find them", "Character surprise"],
+    keywords: ["reasons", "special", "hearts", "love", "appreciation", "thank you", "encouragement"],
+    cover: "/assets/v3/gifts-7.webp", coverAlt: "The bear and panda hold gifts and jump for joy", coverBg: "#E8D9F3", photoSlots: 4,
+    fields: [
+      RECIPIENT, SENDER,
+      { key: "extras.title", label: "Opening title", kind: "text", max: 70 },
+      { key: "extras.reasons", label: "Reasons", kind: "textarea", max: 1600, help: "One per line. Write 1 to 24; the page adapts to short and long lists." },
+      { key: "extras.reasonsTitle", label: "Heading above the hearts", kind: "text", max: 60 },
+      { key: "extras.surpriseLine", label: "Line when every heart is found", kind: "text", max: 120 },
+      { ...COMMON_MESSAGE, label: "Final letter", max: 800 },
+      DATES,
+    ],
+    sample: base({
+      recipientName: "Kavya", senderName: "Dev", occasion: "Appreciation",
+      message: "I could write a hundred more, but I wanted you to find these yourself. Please read them on the days you forget.",
+      extras: {
+        title: "Reasons you're special", reasonsTitle: "Find every one",
+        reasons: "You listen like it matters.\nYou make people feel safe.\nYour laugh is contagious.\nYou show up, every time.\nYou're braver than you think.\nYou see the best in people.\nYou make plain days feel bright.\nYou are simply, wonderfully you.",
+        surpriseLine: "You found them all. There are a hundred more.", photoDates: "2022\n2023\n2024\n2025",
+      },
+      photos: [photo("p1", "That day", "friends-best"), photo("p2", "Us", "friends-group"), photo("p3", "Cake and chaos", "friends-birthday"), photo("p4", "Surprise!", "friends-surprise")],
+    }),
+  }),
+  v3({
+    id: "little-birthday-surprise", name: "Little Birthday Surprise", occasion: "birthday", occasionLabel: "Birthday", occasions: ["birthday"],
+    blurb: "Three little gifts, wishes to collect, a photo wall and a candle to blow out, with a surprise guest at the door.",
+    features: ["Surprise entrance", "Three gifts to open", "Wishes to collect", "Candle and confetti"],
+    keywords: ["birthday", "surprise", "candle", "wishes", "gifts", "confetti", "bear", "panda"],
+    cover: "/assets/v3/gifts-3.webp", coverAlt: "The bear and panda exchange wrapped gifts", coverBg: "#FFE9CE", photoSlots: 4,
+    fields: [
+      RECIPIENT, SENDER,
+      { key: "extras.age", label: "Turning (optional)", kind: "text", max: 3 },
+      { key: "extras.title", label: "Opening title", kind: "text", max: 70 },
+      { key: "extras.gift1Title", label: "Gift 1 title", kind: "text", max: 40 }, { key: "extras.gift1", label: "Gift 1 message", kind: "text", max: 140 },
+      { key: "extras.gift2Title", label: "Gift 2 title", kind: "text", max: 40 }, { key: "extras.gift2", label: "Gift 2 message", kind: "text", max: 140 },
+      { key: "extras.gift3Title", label: "Gift 3 title", kind: "text", max: 40 }, { key: "extras.gift3", label: "Gift 3 message", kind: "text", max: 140 },
+      { key: "extras.wishes", label: "Birthday wishes", kind: "textarea", max: 1200, help: "One per line, up to 12." },
+      { key: "extras.wishMade", label: "Line after the candle", kind: "text", max: 120 },
+      { ...COMMON_MESSAGE, label: "Final letter", max: 800 },
+      DATES,
+    ],
+    sample: base({
+      recipientName: "Meera", senderName: "Aarav", occasion: "Birthday", eventDate: "2027-05-18",
+      message: "Another year of you means another year of the best laughs and the worst jokes. I hope today is as bright as you make every ordinary day.",
+      extras: {
+        age: "25", title: "Happy birthday, Meera!",
+        gift1Title: "A promise", gift1: "One night of anything-you-want, on me.", gift2Title: "A memory", gift2: "The first time you laughed at my joke. Best day.", gift3Title: "A wish", gift3: "May this year be gentle with you.",
+        wishes: "May your year be full of unplanned adventures.\nMay every worry fold itself up and disappear.\nMay you be surrounded by people who adore you.\nMay every candle carry a wish that comes true.",
+        wishMade: "Wish made. May every part of it come true.", photoDates: "Jan\nMar\nJun\nSep",
+      },
+      photos: [photo("p1", "Cake and chaos", "friends-birthday"), photo("p2", "Chai at midnight", "friends-best"), photo("p3", "The gang", "friends-group"), photo("p4", "Your surprised face", "friends-surprise")],
+    }),
+  }),
+);
 
 export const TEMPLATE_IDS = TEMPLATES.map((t) => t.id) as TemplateId[];
 

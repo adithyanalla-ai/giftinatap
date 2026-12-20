@@ -1,0 +1,88 @@
+"use client";
+
+import { useState } from "react";
+import { Bubble, Floaters } from "@/components/character/Floaters";
+import { Character, pose } from "@/components/character/Character";
+import { MaskReveal, Unveil } from "@/components/scroll";
+import { accentVars, x, type TemplateProps } from "./shared";
+import { Chapter, Glow, Letter, PolaroidDeck, TapHearts, lines, useStepper } from "./v3/kit";
+import { usePhotos } from "./media";
+
+/** My Favourite Human: a love-story told in page-turn wipes, with reasons to find, a bouquet surprise and a virtual hug. */
+export function MyFavouriteHuman({ content: c }: TemplateProps) {
+  const photos = usePhotos(c);
+  const reasons = lines(x(c, "reasons"));
+  const dates = lines(x(c, "photoDates"), 12);
+  const hug = useStepper(9, 380);
+  const bq = useStepper(9, 420);
+  const [gave, setGave] = useState(false);
+  const to = c.recipientName || "you";
+  return (
+    <div className="min-h-full text-ivory" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#3a1d33 0%,#5a2a49 35%,#6b3657 62%,#4a2440 100%)" }}>
+      {/* 1. Entrance + greeting */}
+      <Chapter tall label="Hello" className="text-center">
+        <Floaters kind="heart" count={9} seed={3} />
+        <Glow className="left-1/2 top-16 -translate-x-1/2" color="rgba(255,184,160,.35)" />
+        <div className="mx-auto flex max-w-xl flex-col items-center">
+          <Bubble side="left" className="mb-3 !bg-[#fff8f0]">{x(c, "greeting", "Hi, my favourite human!")}</Bubble>
+          <Character source={pose("hug", [0, 1, 2], 1200)} width="min(82vw,26rem)" enter="pop" motion="breathe" priority />
+          <h1 className="mt-5 font-heading text-[clamp(2.4rem,10vw,4.6rem)] leading-[1.03]"><Unveil text={x(c, "title", `This one is for ${to}`)} /></h1>
+          <p className="hand mt-3 text-2xl text-[#ffb8a0]">{c.senderName ? `from ${c.senderName}` : "with love"}</p>
+        </div>
+      </Chapter>
+
+      {/* 2. Photos, page-turn */}
+      {photos.length > 0 && (
+        <Chapter label="Our pages" className="bg-white/5">
+          <MaskReveal shape="wipe" own className="mx-auto max-w-5xl">
+            <div className="rounded-[2rem] bg-[#fff3ea] px-4 py-10 text-midnight sm:px-8">
+              <p className="hand text-center text-3xl text-plum">chapter one</p>
+              <h2 className="mb-8 text-center font-heading text-3xl">{x(c, "galleryTitle", "How we got here")}</h2>
+              <PolaroidDeck photos={photos} dates={dates} />
+            </div>
+          </MaskReveal>
+        </Chapter>
+      )}
+
+      {/* 3. Reasons */}
+      {reasons.length > 0 && (
+        <Chapter label="Reasons I love you">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="hand text-3xl text-[#ffb8a0]">chapter two</p>
+            <h2 className="mb-8 font-heading text-[clamp(1.9rem,5vw,3rem)]">{x(c, "reasonsTitle", "Things I love about you")}</h2>
+            <TapHearts items={reasons} tone="dark" noun="reason" />
+          </div>
+        </Chapter>
+      )}
+
+      {/* 4. Bouquet surprise */}
+      <Chapter label="A surprise" className="text-center">
+        <Floaters kind="petal" count={gave ? 10 : 0} seed={5} />
+        <p className="hand text-3xl text-[#ffb8a0]">chapter three</p>
+        <h2 className="font-heading text-[clamp(1.9rem,5vw,3rem)]">{gave ? "They're all yours" : "I brought you something"}</h2>
+        <div className="mx-auto mt-4 flex max-w-md flex-col items-center">
+          <Character source={pose("bouquet", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={gave ? bq.step : 0} width="min(80vw,24rem)" motion="breathe" />
+          {!gave ? (
+            <button type="button" className="btn btn-gold mt-5" onClick={() => { setGave(true); bq.play(); }}>Open the surprise</button>
+          ) : (
+            <p className="note-in mt-5 font-heading text-xl italic text-[#f6d9e3]" role="status">{x(c, "bouquetNote", "Flowers fade. This feeling won't.")}</p>
+          )}
+        </div>
+      </Chapter>
+
+      {/* 5. Virtual hug */}
+      <Chapter label="A hug" className="text-center">
+        <div className="mx-auto flex max-w-md flex-col items-center">
+          <Character source={pose("hug", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={hug.step} width="min(82vw,25rem)" motion="breathe" />
+          <h2 className="mt-4 font-heading text-3xl">{hug.done ? "Held. For as long as you like." : "Need a hug?"}</h2>
+          <button type="button" onClick={hug.done ? hug.reset : hug.play} disabled={hug.running} className="btn btn-light mt-4">{hug.done ? "Hug again" : hug.running ? "Hugging…" : "Send a virtual hug"}</button>
+        </div>
+      </Chapter>
+
+      {/* 6. Letter */}
+      <Chapter label="A letter">
+        <MaskReveal shape="wipe" own className="mx-auto max-w-xl"><Letter to={to} body={c.message} from={c.senderName ? `Yours, ${c.senderName}` : undefined} /></MaskReveal>
+      </Chapter>
+    </div>
+  );
+}

@@ -314,3 +314,43 @@ section:not([aria-hidden="true"]) .emerge { animation: emerge 0.9s cubic-bezier(
 @media (min-width: 1024px) { [style*="--track"] { height: var(--track); } }
 @keyframes film-fade { 0%, 12% { opacity: 0; } 18%, 100% { opacity: 1; } }
 @keyframes film-scroll { 0%, 18% { transform: translateY(0); } 94%, 100% { transform: translateY(var(--film-end)); } }
+
+/* ---------- Character worlds (v3) ---------- */
+.char { transform-origin: 50% 100%; will-change: transform; }
+.char-frame { transition: opacity 0.16s ease-out; }
+.char-breathe { animation: char-breathe 4.2s ease-in-out infinite; }
+.char-bob { animation: char-bob 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.char-hop { animation: char-hop 2.6s cubic-bezier(.3,.7,.4,1) infinite; }
+.char-sway { animation: char-sway 5s ease-in-out infinite; }
+.char-paused { animation-play-state: paused !important; }
+@keyframes char-breathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.022); } }
+@keyframes char-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+@keyframes char-hop { 0%,55%,100% { transform: translateY(0) scale(1,1); } 62% { transform: translateY(0) scale(1.02,.98); } 78% { transform: translateY(-9%) scale(1,1); } 92% { transform: translateY(0) scale(1.02,.98); } }
+@keyframes char-sway { 0%,100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.char-in-left { animation: char-in-left 0.9s cubic-bezier(.2,.8,.25,1) both; }
+.char-in-right { animation: char-in-right 0.9s cubic-bezier(.2,.8,.25,1) both; }
+.char-in-up { animation: char-in-up 0.8s cubic-bezier(.2,.8,.25,1) both; }
+.char-in-pop { animation: char-in-pop 0.7s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes char-in-left { from { opacity: 0; translate: -40% 0; rotate: -4deg; } to { opacity: 1; translate: 0 0; rotate: 0deg; } }
+@keyframes char-in-right { from { opacity: 0; translate: 40% 0; rotate: 4deg; } to { opacity: 1; translate: 0 0; rotate: 0deg; } }
+@keyframes char-in-up { from { opacity: 0; translate: 0 30%; } to { opacity: 1; translate: 0 0; } }
+@keyframes char-in-pop { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
+.floater { position: absolute; bottom: -8%; opacity: 0; animation: floater-up 9s linear infinite; will-change: transform, opacity; }
+.floater-petal { animation-name: floater-fall; bottom: auto; top: -8%; }
+.floater-sparkle { animation-name: floater-twinkle; bottom: auto; top: 10%; animation-duration: 3.5s !important; }
+@keyframes floater-up { 0% { transform: translate(0, 0) rotate(-8deg); opacity: 0; } 12% { opacity: .85; } 85% { opacity: .5; } 100% { transform: translate(var(--sway), -105vh) rotate(12deg); opacity: 0; } }
+@keyframes floater-fall { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 10% { opacity: .85; } 100% { transform: translate(var(--sway), 105vh) rotate(260deg); opacity: 0; } }
+@keyframes floater-twinkle { 0%,100% { transform: scale(.4) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: .9; } }
+.bubble { position: relative; max-width: 15rem; border-radius: 1.2rem; background: #fff; padding: .6rem .95rem; font-size: .92rem; line-height: 1.35; color: #332b30; box-shadow: 0 8px 24px -10px rgba(107,54,87,.35); }
+.bubble::after { content: ""; position: absolute; bottom: -7px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 0 0 4px 0; }
+.bubble-left::after { left: 22px; } .bubble-right::after { right: 22px; }
+.worldbg { background-size: 200% 200%; }
+@media (prefers-reduced-motion: reduce) {
+  .char, .char-breathe, .char-bob, .char-hop, .char-sway, .char-in-left, .char-in-right, .char-in-up, .char-in-pop { animation: none !important; }
+  .floaters { display: none; }
+  .char-frame { transition: none; }
+}
+.heart-idle { display: inline-block; animation: heart-idle 2.8s ease-in-out infinite; }
+@keyframes heart-idle { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.glow { width: 28rem; height: 28rem; opacity: calc(.35 + var(--p, .5) * .5); }
+@media (prefers-reduced-motion: reduce) { .heart-idle { animation: none; } }

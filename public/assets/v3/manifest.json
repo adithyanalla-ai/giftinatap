@@ -1,0 +1,94 @@
+{
+ "proposal": {
+  "asset": 54,
+  "cols": 3,
+  "rows": 3,
+  "frames": 9,
+  "w": 390,
+  "h": 367
+ },
+ "bouquet": {
+  "asset": 55,
+  "cols": 3,
+  "rows": 3,
+  "frames": 9,
+  "w": 401,
+  "h": 418
+ },
+ "hug": {
+  "asset": 56,
+  "cols": 3,
+  "rows": 3,
+  "frames": 9,
+  "w": 404,
+  "h": 367
+ },
+ "kiss": {
+  "asset": 57,
+  "cols": 3,
+  "rows": 3,
+  "frames": 9,
+  "w": 404,
+  "h": 337
+ },
+ "wait": {
+  "asset": 58,
+  "cols": 3,
+  "rows": 2,
+  "frames": 6,
+  "w": 322,
+  "h": 494
+ },
+ "highfive": {
+  "asset": 59,
+  "cols": 3,
+  "rows": 3,
+  "frames": 9,
+  "w": 407,
+  "h": 353
+ },
+ "snacks": {
+  "asset": 60,
+  "cols": 3,
+  "rows": 3,
+  "frames": 9,
+  "w": 414,
+  "h": 331
+ },
+ "selfie": {
+  "asset": 61,
+  "cols": 3,
+  "rows": 3,
+  "frames": 9,
+  "w": 386,
+  "h": 394
+ },
+ "gifts": {
+  "asset": 63,
+  "cols": 3,
+  "rows": 3,
+  "frames": 9,
+  "w": 410,
+  "h": 348
+ },
+ "peek": {
+  "asset": 65,
+  "cols": 2,
+  "rows": 2,
+  "frames": 4,
+  "w": 480,
+  "h": 593
+ },
+ "duo-bear": {
+  "asset": 53,
+  "frames": 1,
+  "w": 451,
+  "h": 640
+ },
+ "duo-panda": {
+  "asset": 53,
+  "frames": 1,
+  "w": 449,
+  "h": 640
+ }
+}

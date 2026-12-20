@@ -14,10 +14,19 @@ const PLAN = {
   "secret-celebration": { click: 'button[aria-label^="Break the seal"]', after: ['button:has-text("Reveal without scratching")'], scrolls: [1.0, 2.6] },
   "under-the-stars": { click: 'button:has-text("Begin")', scrolls: [1.3, 3.0] },
   "little-memories": { click: 'button[aria-label^="Open the scrapbook"]', after: ['button:has-text("Next")', 'button:has-text("Next")'], scrolls: [] },
+  "will-you-be-mine": { click: 'button[aria-label^="Tap to open the letter"]', scrolls: [1.3, 3.2] },
+  "my-favourite-human": { scrolls: [1.2, 2.6, 3.8] },
+  "partners-in-crime": { scrolls: [1.2, 2.8, 4.6] },
+  "sorry-my-favourite-person": { scrolls: [1.1, 2.2, 3.4] },
+  "reasons-youre-special": { click: 'button[aria-label="Tap to open the gift"]', scrolls: [1.3, 2.6] },
+  "little-birthday-surprise": { scrolls: [1.2, 2.8, 4.6] },
 };
+/* ONLY=slug1,slug2 limits the run (so unchanged templates keep their existing captures). */
+const ONLY = (process.env.ONLY || "").split(",").filter(Boolean);
 (async () => {
   const b = await chromium.launch();
   for (const [slug, plan] of Object.entries(PLAN)) {
+    if (ONLY.length && !ONLY.includes(slug)) continue;
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const p = await ctx.newPage();
     await p.goto(`${BASE}/preview/${slug}?embed=1`, { waitUntil: "networkidle" });

@@ -97,8 +97,8 @@ export function Boutique() {
             </button>
           </div>
 
-          <ul className="mx-auto mt-6 grid max-w-5xl grid-cols-3 gap-x-2 gap-y-8 sm:gap-x-4 md:grid-cols-6">
-            {OCCASIONS.map((o, i) => {
+          <ul className="mx-auto mt-6 grid max-w-6xl grid-cols-3 gap-x-2 gap-y-8 sm:grid-cols-5 sm:gap-x-4 lg:grid-cols-9">
+            {OCCASIONS.filter((o) => o.id === "festival" || templatesFor(o.id).length > 0).map((o, i) => {
               const active = filter === o.id;
               return (
                 <li key={o.id} className="flex justify-center">
