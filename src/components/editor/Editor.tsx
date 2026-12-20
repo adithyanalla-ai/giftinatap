@@ -66,8 +66,20 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   const urls = useRef<string[]>([]);
   const iframe = useRef<HTMLIFrameElement>(null);
   const frameReady = useRef(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [wrapEl, setWrapEl] = useState<HTMLDivElement | null>(null);
+  // Height-aware preview geometry: sized from the space really available, never from a fixed phone height.
+  // Mobile = a phone-width viewport that fills the region (scaled down only if too narrow).
+  // Desktop = a real desktop-width layout that uses the region width (scaled down only below 1024px).
+  const [geo, setGeo] = useState({ fw: 390, fh: 700, scale: 1 });
+  const [previewSound, setPreviewSound] = useState<"off" | "on" | "blocked" | "unsupported">("off");
+  const hdrRo = useRef<ResizeObserver | null>(null);
+  // Publishes the sticky header height as --studio-hdr so the workspace below can be exactly viewport-tall.
+  const hdr = useCallback((el: HTMLElement | null) => {
+    hdrRo.current?.disconnect(); hdrRo.current = null;
+    if (!el) { document.documentElement.style.removeProperty("--studio-hdr"); return; }
+    const set = () => document.documentElement.style.setProperty("--studio-hdr", `${el.offsetHeight}px`);
+    hdrRo.current = new ResizeObserver(set); hdrRo.current.observe(el); set();
+  }, []);
   const idRef = useRef<string | null>(null);
   const contentRef = useRef(content);
   contentRef.current = content;
@@ -147,20 +159,45 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   const push = useCallback(() => { iframe.current?.contentWindow?.postMessage({ type: "giat:content", content }, window.location.origin); }, [content]);
   useEffect(() => { if (frameReady.current) push(); }, [push]);
   useEffect(() => {
-    const onMsg = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === "giat:ready") { frameReady.current = true; push(); } };
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === "giat:ready") { frameReady.current = true; push(); }
+      if (e.data?.type === "giat:photobooth-save" && e.data.blob instanceof Blob) {
+        // The photobooth in the preview asked to save a photo into THIS gift (explicit "Save to My Gift" press).
+        const { id, blob, caption } = e.data as { id: string; blob: Blob; caption: string };
+        const photos = contentRef.current.photos;
+        const free = photos.findIndex((p) => !p.src || p.src === p.sampleSrc);
+        const slot = free >= 0 ? free : photos.length - 1;
+        const reply = (extra: object) => iframe.current?.contentWindow?.postMessage({ type: "giat:photobooth-saved", id, ...extra }, window.location.origin);
+        if (slot < 0) return reply({ error: "This gift has no photo spots." });
+        void addFileToSlot(slot, new File([blob], "photobooth.jpg", { type: "image/jpeg" }), caption || "Just now, together").then((ok) => reply(ok ? { slot, replaced: free < 0 } : { error: "That photo could not be saved on this device." }));
+      }
+    };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [push]);
   useEffect(() => {
-    const el = wrap.current; if (!el) return;
+    const el = wrapEl; if (!el) return;
     const ro = new ResizeObserver(() => {
-      const w = el.clientWidth - 24, h = el.clientHeight;
-      const fw = device === "mobile" ? 390 : 1280, fh = device === "mobile" ? 780 : 800;
-      setScale(Math.min(1, w / fw, h / fh));
+      const availW = Math.max(200, el.clientWidth - 24), availH = Math.max(240, el.clientHeight - 8);
+      if (device === "mobile") {
+        const border = 16, k = Math.min(1, availW / (390 + border), availH / 560);
+        setGeo({ fw: 390, fh: Math.round(Math.min(860, availH / k) - border / k), scale: k });
+      } else {
+        const fw = Math.max(1024, availW), k = availW / fw;
+        setGeo({ fw, fh: Math.round(availH / k), scale: k });
+      }
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [device, tab]);
+  }, [device, tab, wrapEl]);
+  useEffect(() => {
+    const onState = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === "giat:sound-state") setPreviewSound(e.data.status); };
+    window.addEventListener("message", onState);
+    return () => window.removeEventListener("message", onState);
+  }, []);
+  const toFrame = (m: object) => iframe.current?.contentWindow?.postMessage(m, window.location.origin);
 
   const update = (next: GiftContent) => { setContent(next); setDirty(true); };
   const onField = (f: FieldDef, v: string) => {
@@ -171,23 +208,25 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   const blur = (f: FieldDef) => { setTouched((t) => ({ ...t, [f.key]: true })); setErrors((e) => ({ ...e, [f.key]: validateContent(meta, content)[f.key] ?? "" })); };
 
   /* ----- photos ----- */
-  const addFileToSlot = async (idx: number, file: File) => {
+  const addFileToSlot = async (idx: number, file: File, caption?: string): Promise<boolean> => {
     const slot = contentRef.current.photos[idx];
-    if (!slot) return;
+    if (!slot) return false;
     const bad = validatePhotoFile(file);
-    if (bad) { setPhotoErr((p) => ({ ...p, [slot.id]: bad })); return; }
+    if (bad) { setPhotoErr((p) => ({ ...p, [slot.id]: bad })); return false; }
     const id = ensureDraft(contentRef.current);
-    if (!id) { setPhotoErr((p) => ({ ...p, [slot.id]: "Your browser blocked saving photos on this device." })); return; }
+    if (!id) { setPhotoErr((p) => ({ ...p, [slot.id]: "Your browser blocked saving photos on this device." })); return false; }
     try {
       const blob = await putPhoto(id, slot.id, file);
       const url = URL.createObjectURL(blob);
       urls.current.push(url);
       setPhotoErr((p) => ({ ...p, [slot.id]: "" }));
-      setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, src: url, noSample: false } : p)) }; contentRef.current = n; return n; });
+      setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, src: url, noSample: false, ...(caption ? { caption } : {}) } : p)) }; contentRef.current = n; return n; });
       setDirty(true);
+      return true;
     } catch (e) {
       const quota = e instanceof DOMException && e.name === "QuotaExceededError";
       setPhotoErr((p) => ({ ...p, [slot.id]: quota ? "This device is out of storage space for photos." : "That image could not be read. Try a different file." }));
+      return false;
     }
   };
   /** Several files at once fill the empty or sample slots in order, then replace from the top. */
@@ -234,7 +273,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   const missing = Object.keys(problems).length;
   const own = ownPhotos(content).length;
   const input = "w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base text-charcoal placeholder:text-charcoal/40 focus:border-plum focus:outline-none aria-[invalid=true]:border-red-500";
-  const fw = device === "mobile" ? 390 : 1280, fh = device === "mobile" ? 780 : 800;
+  const { fw, fh, scale } = geo;
   const saveText = save.kind === "saving" ? "Saving on this device…" : save.kind === "saved" ? `Saved on this device at ${new Date(save.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : save.kind === "error" ? save.text : dirty ? "Unsaved changes" : draftId ? "All changes saved on this device" : "Not saved yet. It saves as you type.";
 
   if (!loaded) return <div className="min-h-screen bg-ivory" aria-busy />;
@@ -267,7 +306,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
-      <header className="sticky top-0 z-40 border-b border-plum/10 bg-ivory/95 backdrop-blur-sm">
+      <header ref={hdr} className="sticky top-0 z-40 border-b border-plum/10 bg-ivory/95 backdrop-blur-sm">
         <div className="mx-auto flex min-h-16 max-w-[1500px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
           <Wordmark />
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
@@ -286,8 +325,8 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1500px] flex-1 lg:grid-cols-[minmax(380px,480px)_1fr]">
-        <section aria-label="Personalise" className={`min-w-0 ${tab === "edit" ? "block" : "hidden"} px-4 pb-10 pt-5 sm:px-6 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto`}>
+      <div className="mx-auto grid w-full max-w-[1500px] flex-1 studio-grid lg:flex-none lg:grid-cols-[minmax(380px,480px)_minmax(0,1fr)]">
+        <section aria-label="Personalise" className={`min-w-0 ${tab === "edit" ? "block" : "hidden"} px-4 pb-10 pt-5 sm:px-6 lg:block lg:min-h-0 lg:overflow-y-auto`}>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-plum/85">{meta.occasionLabel}</p>
           <h1 className="mt-1 text-3xl font-medium text-midnight">{meta.name}</h1>
           {restored ? <p className="mt-2 text-sm text-charcoal/80">{restored}</p> : <p className="mt-2 text-sm text-charcoal/80">You are starting from the sample. Replace the words with your own; the preview updates as you type.</p>}
@@ -431,21 +470,24 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
           </div>
         </section>
 
-        <section aria-label="Live preview" className={`${tab === "preview" ? "flex" : "hidden"} min-w-0 flex-col overflow-hidden bg-lavender/25 lg:flex lg:max-h-[calc(100vh-6rem)]`}>
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <section aria-label="Live preview" className={`${tab === "preview" ? "flex studio-pane-h" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-lavender/25 lg:flex`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
             <p className="text-sm font-medium text-midnight">Live preview</p>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => { frameReady.current = false; setReplayKey((k) => k + 1); }} className="min-h-10 rounded-full border border-plum/20 bg-white px-4 text-sm text-plum">Replay</button>
-              <div className="flex rounded-full border border-plum/20 bg-white p-0.5" role="group" aria-label="Preview size">
+            <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Preview controls">
+              <button type="button" data-testid="studio-replay" onClick={() => { frameReady.current = false; setReplayKey((k) => k + 1); }} className="min-h-10 rounded-full border border-plum/40 bg-white px-4 text-sm text-plum">Replay</button>
+              <button type="button" data-testid="studio-skip" onClick={() => toFrame({ type: "giat:skip-intro" })} className="min-h-10 rounded-full border border-plum/40 bg-white px-4 text-sm text-plum">Skip intro</button>
+              <button type="button" data-testid="studio-sound" aria-pressed={previewSound === "on"} onClick={() => toFrame({ type: "giat:sound", on: previewSound !== "on" })} className="min-h-10 rounded-full border border-plum/40 bg-white px-4 text-sm text-plum">{previewSound === "on" ? "Preview sound on" : previewSound === "blocked" ? "Sound blocked, retry" : "Preview sound"}</button>
+              <Link href={`/preview/${meta.slug}?draft=${draftId ?? "1"}`} onClick={() => persist()} className="inline-flex min-h-10 items-center rounded-full border border-plum/40 bg-white px-4 text-sm text-plum">Full-screen</Link>
+              <div className="flex rounded-full border border-plum/40 bg-white p-0.5" role="group" aria-label="Preview size">
                 {(["mobile", "desktop"] as const).map((d) => (
                   <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`min-h-10 rounded-full px-4 text-sm capitalize ${device === d ? "bg-plum text-ivory" : "text-plum"}`}>{d}</button>
                 ))}
               </div>
             </div>
           </div>
-          <div ref={wrap} className="flex min-h-[70vh] flex-1 items-start justify-center overflow-hidden px-3 pb-6 lg:min-h-0">
-            <div style={{ width: fw * scale, height: fh * scale }} className={`shrink-0 overflow-hidden bg-white shadow-object ${device === "mobile" ? "rounded-[2.2rem] border-[8px] border-midnight" : "rounded-xl border border-plum/20"}`}>
-              <iframe key={replayKey} ref={iframe} title={`Live preview of ${meta.name}`} src={`/preview/${meta.slug}?embed=1`} style={{ width: fw, height: fh, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }} />
+          <div ref={setWrapEl} className="relative flex min-h-0 flex-1 items-start justify-center overflow-hidden px-3 pb-3">
+            <div style={{ width: fw * scale + (device === "mobile" ? 16 : 2), height: fh * scale + (device === "mobile" ? 16 : 2) }} className={`shrink-0 overflow-hidden bg-white shadow-object ${device === "mobile" ? "rounded-[2.2rem] border-[8px] border-midnight" : "rounded-xl border border-plum/20"}`}>
+              <iframe key={replayKey} ref={iframe} data-testid="studio-frame" title={`Live preview of ${meta.name}. Scroll inside to see every scene.`} src={`/preview/${meta.slug}?embed=1`} style={{ width: fw, height: fh, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }} />
             </div>
           </div>
         </section>

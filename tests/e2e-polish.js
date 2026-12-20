@@ -76,7 +76,7 @@ async function axe(p) {
   ok("scroll: reduced motion disables the camera and depth transforms", await p.evaluate(() => getComputedStyle(document.querySelector("#romantic .cam-push")).transform === "none"));
   // Listener cleanup: navigating away from a template removes its audio and scroll work
   p = await page(b); await p.goto(`${BASE}/preview/birthday-wonderland`, { waitUntil: "networkidle" });
-  await p.getByText("Sound", { exact: true }).click(); await p.getByRole("button", { name: "Sound off" }).click(); await p.getByRole("button", { name: "Play music" }).click(); await p.waitForTimeout(400);
+  await p.getByTestId("bar-sound").click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Music and volume" }).click(); await p.getByTestId("music-toggle").click(); await p.waitForTimeout(400);
   await p.goto(`${BASE}/privacy`, { waitUntil: "networkidle" }); await p.waitForTimeout(600);
   ok("cleanup: no page errors after leaving a template with music playing", p.errs.length === 0, JSON.stringify(p.errs));
 

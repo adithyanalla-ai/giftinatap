@@ -114,7 +114,7 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
         <p className="font-heading text-[clamp(1.5rem,5vw,2.4rem)] font-light italic">You are warmly invited</p>
       </div>
       {closed && (
-        <button type="button" onClick={() => { whoosh("door"); window.setTimeout(() => chime([523, 784]), 1500); start(); }} disabled={phase !== "closed"} aria-label="Tap to enter the wedding invitation" className="absolute inset-0 z-[4] flex cursor-pointer items-end justify-center pb-[max(2.5rem,7svh)] outline-offset-[-8px]">
+        <button type="button" data-intro-gate onClick={() => { whoosh("door"); window.setTimeout(() => chime([523, 784]), 1500); start(); }} disabled={phase !== "closed"} aria-label="Tap to enter the wedding invitation" className="absolute inset-0 z-[4] flex cursor-pointer items-end justify-center pb-[max(2.5rem,7svh)] outline-offset-[-8px]">
           <span className="rounded-full bg-[#e2bc76] px-7 py-3 text-sm font-medium tracking-wide text-midnight shadow-object transition-transform active:scale-95">Tap to enter</span>
         </button>
       )}

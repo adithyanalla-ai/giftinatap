@@ -13,8 +13,8 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
   const photos = usePhotos(c);
   const reasons = lines(x(c, "reasons"));
   const dates = lines(x(c, "photoDates"), 12);
-  const hug = useStepper(9, 380);
-  const bq = useStepper(9, 420);
+  const hug = useStepper(9, 380, "hug", 5);
+  const bq = useStepper(9, 420, "bouquet", 3);
   const [gave, setGave] = useState(false);
   const to = c.recipientName || "you";
   return (

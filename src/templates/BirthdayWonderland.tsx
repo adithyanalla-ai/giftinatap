@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Art, Sprite } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
 import { Burst } from "@/components/experience/Burst";
@@ -20,6 +20,16 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
   const reduced = usePrefersReducedMotion();
   const [burst, setBurst] = useState(0);
   const [dim, setDim] = useState(false);
+  const dimEnd = useRef<HTMLDivElement>(null);
+  // The after-the-candles dusk belongs to the wish and balloon scenes only. Once the reader scrolls past them the
+  // room lights come back, so the memories and the final letter never sit in a huge empty dark area.
+  useEffect(() => {
+    if (!dim) return;
+    const check = () => { if (dimEnd.current && dimEnd.current.getBoundingClientRect().top < window.innerHeight * 0.35) setDim(false); };
+    window.addEventListener("scroll", check, { passive: true });
+    check();
+    return () => window.removeEventListener("scroll", check);
+  }, [dim]);
   const [state, setState] = useState<Record<number, "idle" | "popping" | "gone">>({});
   const [found, setFound] = useState<number[]>([]);
   const [gift, setGift] = useState(false);
@@ -31,7 +41,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
   const list = wishes.length ? wishes : ["Happy birthday!"];
   const name = c.recipientName || "you";
   const done = found.length === list.length;
-  const scene = useScene({ anticipate: 260, opening: 1900, reduced, onPhase: (p) => { if (p === "opening") { setBurst((b) => b + 1); chime([523, 659, 784]); } } });
+  const scene = useScene({ anticipate: 260, opening: 1900, reduced, onPhase: (p) => { if (p === "opening") { setBurst((b) => b + 1); sfx("giftOpen"); chime([523, 659, 784]); } } });
   const open = scene.phase === "opening" || scene.phase === "revealed";
   const shaking = scene.phase === "anticipating";
 
@@ -47,11 +57,11 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
   const replay = () => { timers.current.forEach(clearTimeout); setState({}); setFound([]); setGift(false); setRun((r) => r + 1); };
 
   return (
-    <div className="min-h-[100dvh] text-midnight transition-colors duration-[1400ms]" style={{ ...accentVars(c.accent), background: dim ? "#3b2a45" : "#fdf1f4" }}>
+    <div className={`min-h-[100dvh] text-midnight transition-colors duration-[1400ms] ${dim ? "on-dark" : ""}`} style={{ ...accentVars(c.accent), ...(dim ? { ["--accent" as string]: "#ffc9b3" } : {}), background: dim ? "#3b2a45" : "#fdf1f4" }}>
       <Confetti burst={burst} />
 
       {/* 1. Sealed gift opening: the room transforms into the celebration */}
-      <ScrollScene as="section" className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center" style={{ background: "radial-gradient(70% 55% at 50% 30%, #fff 0%, #f6d9e3 60%, #dcd3f5 120%)" }}>
+      <ScrollScene as="section" className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 bar-safe text-center" style={{ background: "radial-gradient(70% 55% at 50% 30%, #fff 0%, #f6d9e3 60%, #dcd3f5 120%)" }}>
         <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(80% 60% at 50% 62%, #ffe3c2 0%, #ffc9b0 38%, #f2b7d0 80%)", opacity: open ? 1 : 0, transition: `opacity ${reduced ? 0 : 1600}ms ease` }} />
         <div aria-hidden className="absolute left-1/2 top-[58%] h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,240,200,0.95), rgba(255,220,160,0) 70%)", opacity: open ? 1 : 0, transform: `translate(-50%,-50%) scale(${open ? 1.25 : 0.4})`, transition: `opacity ${reduced ? 0 : 1200}ms ease, transform ${reduced ? 0 : 1800}ms cubic-bezier(.2,.8,.2,1)` }} />
         {BALLOON_SPRITES.slice(0, 5).map((src, i) => (
@@ -73,7 +83,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
           {open && !reduced && <Burst key={burst} count={22} spread={170} className="left-1/2 top-[22%]" />}
         </button>
         <p className="relative mt-4 text-sm font-medium text-plum">{open ? "Scroll down, there is more" : "Tap the gift to open it"}</p>
-        {!open && <button type="button" onClick={scene.skip} className="relative mt-2 text-xs text-charcoal/75 underline underline-offset-4">Skip the unwrapping</button>}
+        {!open && <button type="button" data-intro-gate onClick={scene.skip} className="relative mt-2 text-xs text-charcoal/75 underline underline-offset-4">Skip the unwrapping</button>}
       </ScrollScene>
 
       {open && (
@@ -110,7 +120,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
                 const st = state[i] ?? "idle";
                 if (st === "gone") return null;
                 return (
-                  <button key={i} type="button" disabled={st !== "idle"} onClick={() => pop(i)} aria-label={`Pop balloon ${i + 1} to read a wish`} className={`float absolute w-[22%] min-w-[56px] ${st === "popping" ? "balloon-pop" : ""}`} style={{ left: `${[2, 24, 46, 66, 80][i % 5]}%`, top: `${[22, 0, 30, 6, 34][i % 5]}%`, ["--delay" as string]: `${-i * 1.3}s`, ["--amp" as string]: "12px" }}>
+                  <button key={i} type="button" disabled={st !== "idle"} onClick={() => pop(i)} aria-label={`Pop balloon ${i + 1} to read a wish`} className={`float absolute w-[19%] min-w-[56px] ${st === "popping" ? "balloon-pop" : ""}`} style={{ left: `${[1, 21, 41, 60, 79][i % 5]}%`, top: `${[22, 0, 30, 6, 34][i % 5]}%`, ["--delay" as string]: `${-i * 1.3}s`, ["--amp" as string]: "12px" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={BALLOON_SPRITES[i % BALLOON_SPRITES.length]} alt="" className="h-auto w-full transition-transform active:[transform:scale(1.12,0.9)]" />
                   </button>
@@ -134,6 +144,8 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
               </div>
             )}
           </section>
+
+          <div ref={dimEnd} aria-hidden className="h-px" />
 
           {/* 5. Memory journey: chapters you can flip, enlarge and read */}
           {photos.length > 0 && (

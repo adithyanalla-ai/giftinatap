@@ -3,6 +3,9 @@
  * Usage: BASE=http://localhost:3100 node tests/e2e-v3.js   (needs a production server and global Playwright) */
 const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://localhost:3100";
+const zlib = require("zlib");
+function makePng(w, h) { const T = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } const crc = (b) => { let c = 0xffffffff; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }; const ch = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); }; const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2; const raw = Buffer.alloc((w * 3 + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = 200; raw[o + 1] = (x * 5) & 255; raw[o + 2] = (y * 5) & 255; } return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch("IHDR", ih), ch("IDAT", zlib.deflateSync(raw)), ch("IEND", Buffer.alloc(0))]); }
+
 let fails = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"}  ${name} ${extra}`); if (!cond) fails++; };
 const SLUGS = ["will-you-be-mine", "my-favourite-human", "partners-in-crime", "sorry-my-favourite-person", "reasons-youre-special", "little-birthday-surprise"];
@@ -84,12 +87,15 @@ const open = async (p, slug, q = "?embed=1") => {
   ok("human: virtual hug completes", await p.getByText("Held. For as long as you like.").isVisible());
 
   p = await page(b);
-  await open(p, "partners-in-crime");
+  await open(p, "partners-in-crime", "");
   await p.getByRole("button", { name: "High five" }).click(); await p.waitForTimeout(1600);
   ok("crime: high five lands", await p.getByText("Boom. Official.").first().isVisible());
   const joke = p.getByRole("button", { name: /Great Carrom Incident/ }); await joke.scrollIntoViewIfNeeded(); await joke.click();
   ok("crime: joke reveals its punchline", (await joke.getAttribute("aria-expanded")) === "true" && await p.getByText("You still owe me a rematch.").isVisible());
-  await p.getByRole("button", { name: "Say cheese" }).scrollIntoViewIfNeeded(); await p.getByRole("button", { name: "Say cheese" }).click(); await p.waitForTimeout(3600);
+  await p.getByRole("button", { name: "Say cheese" }).scrollIntoViewIfNeeded(); await p.getByRole("button", { name: "Say cheese" }).click();
+  // the selfie is now a real, optional photobooth: use the upload alternative (no camera needed) and keep the photo
+  await p.getByTestId("booth-upload").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: makePng(240, 180) });
+  await p.getByTestId("booth-use").click(); await p.waitForTimeout(3800);
   ok("crime: selfie completes", await p.getByText("Framed forever").isVisible());
 
   p = await page(b);

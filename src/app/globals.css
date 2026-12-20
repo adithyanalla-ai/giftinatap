@@ -109,6 +109,24 @@ p { text-wrap: pretty; }
 }
 .btn-light:hover { background: rgba(255, 248, 240, 0.1); transform: translateY(-2px); }
 
+/* ---- Surface-aware variants -------------------------------------------------------------------
+ * Put `on-dark` on any dark scene (midnight, plum, burgundy, wedding gold-on-maroon). Every ghost
+ * button inside it switches to ivory text and border automatically, so a control can never be
+ * dark-plum-on-dark-plum. `btn-dark-solid` is the filled control for dark scenes. All states keep
+ * 4.5:1 text contrast and a gold focus ring; checked by tests/tools/contrast-audit.js. */
+.on-dark .btn-ghost, .btn-ghost.on-dark {
+  border-color: rgba(255, 248, 240, 0.72);
+  color: var(--color-ivory);
+  background: rgba(255, 248, 240, 0.08);
+}
+.on-dark .btn-ghost:hover, .btn-ghost.on-dark:hover { background: rgba(255, 248, 240, 0.18); }
+.on-dark .btn-ghost:active, .btn-ghost.on-dark:active { background: rgba(255, 248, 240, 0.26); }
+.btn-dark-solid { background: var(--color-ivory); color: var(--color-plum); box-shadow: 0 12px 28px -14px rgba(0,0,0,0.6); }
+.btn-dark-solid:hover { background: #fff; transform: translateY(-2px); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }
+.on-dark .btn:focus-visible { outline-color: #fff; }
+
 }
 
 /* ---------- Reveal on scroll ---------- */
@@ -364,3 +382,22 @@ section:not([aria-hidden="true"]) .emerge { animation: emerge 0.9s cubic-bezier(
 .env-anticipate { animation: env-press 300ms cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 70%; }
 .env-seal-glint { z-index: 4; background: radial-gradient(closest-side, rgba(255,226,170,0.95), rgba(255,226,170,0)); animation: env-glint 300ms ease-out both; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .env-anticipate, .env-seal-glint { animation: none; } }
+
+/* Photobooth flash: one soft pulse (no strobing), skipped entirely under reduced motion. */
+@keyframes booth-flash { 0% { opacity: 0; } 18% { opacity: 0.85; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { [data-testid="photobooth"] [style*="booth-flash"] { display: none; } }
+
+/* Studio workspace: exactly viewport-tall (minus the sticky header) so each pane scrolls on its own. The preview
+ * frame sizes itself from this height, so it can never push below the visible workstation. */
+.studio-pane-h { height: calc(100dvh - var(--studio-hdr, 8rem)); }
+@media (min-width: 1024px) {
+  .studio-grid { height: calc(100dvh - var(--studio-hdr, 6rem)); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+  .studio-pane-h, .studio-grid > section { height: 100%; }
+}
+
+/* Safety net: a decorative (aria-hidden) layer that contains no controls must never take pointer input, so artwork,
+ * glows, frames and borders can not swallow a click meant for the button underneath. tests/tools/click-audit.js. */
+:where(div, span, img, svg, picture, canvas)[aria-hidden="true"]:not(:has(button, a, input, textarea, select, summary, [tabindex])) { pointer-events: none; }
+
+/* Opening scenes that sit under the docked preview bar keep their controls above it. */
+.bar-safe { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }

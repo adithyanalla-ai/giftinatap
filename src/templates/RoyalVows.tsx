@@ -27,7 +27,7 @@ export function RoyalVows({ content: c }: TemplateProps) {
   return (
     <div className="min-h-[100dvh] font-body text-charcoal" style={{ ...accentVars(c.accent), ...IVORY }}>
       {/* 1. Premium invitation cover + wax-seal envelope */}
-      <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-10 text-center">
+      <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 pt-10 bar-safe text-center">
         <div aria-hidden className="absolute inset-4 border border-[#e2bc76]/70 sm:inset-8" />
         <div aria-hidden className="absolute inset-6 border border-[#e2bc76]/40 sm:inset-10" />
         <p className={`text-xs uppercase tracking-[0.35em] ${GOLD}`}>{opened ? "Together with their families" : "By hand, with love"}</p>
@@ -51,7 +51,7 @@ export function RoyalVows({ content: c }: TemplateProps) {
             <p className="mt-[2.6cqw] font-heading text-[4.4cqw] text-plum">{formatLongDate(c.eventDate)}</p>
           </EnvelopeReveal>
         </div>
-        {!opened && <button type="button" onClick={() => setOpened(true)} className="mt-6 text-xs text-charcoal/75 underline underline-offset-4">Skip the envelope</button>}
+        {!opened && <button type="button" data-intro-gate onClick={() => setOpened(true)} className="relative z-10 mt-8 min-h-11 px-3 text-xs text-charcoal/75 underline underline-offset-4">Skip the envelope</button>}
       </section>
 
       {opened && (

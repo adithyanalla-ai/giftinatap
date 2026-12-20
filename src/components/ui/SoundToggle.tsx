@@ -1,17 +1,21 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { setSound, soundOn, subscribeSound } from "@/lib/sound";
+import { disableSound, enableSound } from "@/lib/sound";
+import { soundLabel, useAudioState } from "./AudioControls";
 
+/** Compact header control. Its name and pressed state always match the real audio state. */
 export function SoundToggle({ className = "" }: { className?: string }) {
-  const on = useSyncExternalStore(subscribeSound, soundOn, () => false);
+  const a = useAudioState();
+  const on = a.status === "on";
   return (
     <button
       type="button"
-      onClick={() => setSound(!on)}
+      data-testid="nav-sound"
+      onClick={() => (on ? disableSound() : void enableSound())}
       aria-pressed={on}
-      aria-label={on ? "Sound on. Turn sound off" : "Sound off. Turn sound on"}
-      className={`flex h-11 w-11 items-center justify-center rounded-full border border-plum/20 text-plum transition-colors hover:bg-plum/5 ${className}`}
+      aria-label={on ? "Sound on. Mute" : a.status === "blocked" ? "Sound was blocked by the browser. Try again" : a.muted ? "Muted. Turn sound on" : "Enable sound"}
+      title={soundLabel(a)}
+      className={`flex h-11 w-11 items-center justify-center rounded-full border border-plum/30 text-plum transition-colors hover:bg-plum/5 ${on ? "bg-plum/10" : ""} ${className}`}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M4 9v6h4l5 4V5L8 9H4z" />

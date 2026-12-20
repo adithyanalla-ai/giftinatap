@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, Portrait, pose } from "@/components/character/Character";
@@ -22,14 +23,14 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
   const dates = lines(x(c, "photoDates"), 12);
   const to = c.recipientName || "you";
   const question = x(c, "question", "Will you be mine?");
-  const yes = () => { setAnswer("yes"); setBurst((b) => b + 1); };
+  const yes = () => { sfx("yes"); setAnswer("yes"); setBurst((b) => b + 1); };
 
   return (
     <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff3ea 0%,#f9e1ea 38%,#e9defa 72%,#f9e1ea 100%)" }}>
       <Confetti burst={burst} />
 
       {/* 1. The panda peeks in, a sealed letter waits */}
-      <Chapter tall label="A letter is waiting" className="text-center">
+      <Chapter tall label="A letter is waiting" className="bar-safe text-center">
         <Floaters kind="sparkle" count={6} seed={2} />
         <Glow className="left-1/2 top-10 -translate-x-1/2" />
         <div className="relative mx-auto flex max-w-md flex-col items-center">
@@ -44,7 +45,7 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
             </div>
           </div>
           {!opened ? (
-            <button type="button" onClick={() => setOpened(true)} className="btn btn-gold mt-6" aria-label={`Tap to open the letter for ${to}`}>Tap to open</button>
+            <button type="button" data-intro-gate onClick={() => { sfx("envelope"); setOpened(true); }} className="btn btn-gold mt-6" aria-label={`Tap to open the letter for ${to}`}>Tap to open</button>
           ) : (
             <p className="note-in mt-6 text-sm text-charcoal/80" role="status">Scroll down. It is only just beginning.</p>
           )}

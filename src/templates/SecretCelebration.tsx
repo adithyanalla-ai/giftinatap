@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { useScene } from "@/components/experience/useScene";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
@@ -45,7 +46,7 @@ export function SecretCelebration({ content: c }: TemplateProps) {
           <h1 className="mt-3 text-[clamp(2.4rem,10vw,4.5rem)] font-medium leading-none">You are invited to a <em className="italic text-[#e2bc76]">secret.</em></h1>
 
           {!broken ? (
-            <button type="button" onClick={scene.start} disabled={scene.phase !== "closed"} className="group mx-auto mt-10 block w-48" aria-label="Tap to break the seal and reveal the secret">
+            <button type="button" data-intro-gate onClick={() => { sfx("seal"); scene.start(); }} disabled={scene.phase !== "closed"} className="group mx-auto mt-10 block w-48" aria-label="Tap to break the seal and reveal the secret">
               <Art asset="bunny" alt="" sizes="192px" priority style={{ animation: scene.phase === "anticipating" && !reduced ? "gift-shake 200ms ease-in-out" : undefined }} className="sway h-auto w-full drop-shadow-[0_20px_20px_rgba(0,0,0,0.4)] transition-transform group-active:scale-95" />
               <span className="mt-4 inline-block rounded-full border border-white/30 px-5 py-2 text-sm hint-bob">Tap to break the seal</span>
             </button>
@@ -133,7 +134,7 @@ export function SecretCelebration({ content: c }: TemplateProps) {
           {/* 7. Final surprise */}
           <section className="px-6 pb-24 pt-10 text-center">
             {!finale ? (
-              <button type="button" onClick={() => { setFinale(true); setBurst((b) => b + 1); }} className="btn btn-gold">One last surprise</button>
+              <button type="button" onClick={() => { sfx("confetti"); setFinale(true); setBurst((b) => b + 1); }} className="btn btn-gold">One last surprise</button>
             ) : (
               <div className="note-in mx-auto max-w-md" role="status">
                 {surprise && (

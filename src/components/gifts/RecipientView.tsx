@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { TemplateRenderer } from "@/templates/TemplateRenderer";
+import { ActionBar, ActionBarSpacer } from "@/components/preview/ActionBar";
+import { sceneFor } from "@/lib/sound";
 import { accentVars } from "@/templates/shared";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
@@ -19,10 +21,14 @@ export function RecipientView({ templateId, content }: { templateId: TemplateId;
       {content.musicUrl && (
         <>
           <audio ref={setAudio} src={content.musicUrl} loop preload="none" />
-          <button type="button" aria-pressed={on} onClick={() => { if (!audio) return; if (audio.paused) audio.play().then(() => setOn(true)).catch(() => setOn(false)); else { audio.pause(); setOn(false); } }} className="fixed right-3 top-3 z-[80] inline-flex min-h-11 items-center rounded-full bg-white/90 px-4 text-sm font-medium text-plum shadow-soft">{on ? "Pause music" : "Play music"}</button>
         </>
       )}
       <TemplateRenderer templateId={templateId} content={content} />
+      <ActionBarSpacer />
+      {/* Recipients get sound and their creator's music only. No creator controls, no purchase actions. */}
+      <ActionBar scene={sceneFor(templateId)} label="Sound controls">
+        {content.musicUrl && <button type="button" aria-pressed={on} onClick={() => { if (!audio) return; if (audio.paused) audio.play().then(() => setOn(true)).catch(() => setOn(false)); else { audio.pause(); setOn(false); } }} className="inline-flex min-h-11 items-center rounded-full border border-plum/40 bg-white px-4 text-sm font-medium text-plum">{on ? "Pause music" : "Play music"}</button>}
+      </ActionBar>
     </main>
   );
 }
