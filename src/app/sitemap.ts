@@ -14,5 +14,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     { url: `${siteConfig.url}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     { url: `${siteConfig.url}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
+    ...["refunds", "contact", "report", "data-deletion"].map((p) => ({ url: `${siteConfig.url}/${p}`, lastModified: now, changeFrequency: "yearly" as const, priority: 0.2 })),
   ];
 }

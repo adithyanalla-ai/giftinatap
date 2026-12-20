@@ -8,27 +8,34 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "node tests/e2e.js && node tests/e2e-v3.js"
+    "test:unit": "tsx --conditions react-server --test tests/unit/*.test.ts",
+    "test:e2e": "node tests/e2e.js && node tests/e2e-v3.js && node tests/e2e-launch.js",
+    "test": "npm run test:unit && npm run test:e2e"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource/caveat": "^5.3.1",
+    "@fontsource/noto-sans-devanagari": "^5.3.2",
     "@fontsource/noto-sans-telugu": "^5.3.1",
     "@fontsource/poppins": "^5.3.1",
     "motion": "^12.0.0",
     "next": "^15.5.0",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.5.0",
     "tailwindcss": "^4.1.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.6.0"
   }
 }

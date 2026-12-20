@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { AudioControls } from "@/components/ui/AudioControls";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { TemplateRenderer } from "@/templates/TemplateRenderer";
 import { accentVars } from "@/templates/shared";
 import { getTemplate, cloneSample, withSamplePhotos } from "@/lib/templates/registry";
-import { hydratePhotos, loadDraft } from "@/lib/storage/drafts";
+import { getDraft, hydratePhotos, latestDraftFor } from "@/lib/storage/drafts";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
 export interface PreviewMessage {
@@ -17,7 +18,8 @@ export interface PreviewMessage {
 function Inner({ templateId }: { templateId: TemplateId }) {
   const params = useSearchParams();
   const meta = getTemplate(templateId)!;
-  const mode = params.get("draft") === "1" ? "draft" : "sample";
+  const draftParam = params.get("draft");
+  const mode = draftParam ? "draft" : "sample";
   const embed = params.get("embed") === "1";
   const [content, setContent] = useState<GiftContent>(() => (mode === "sample" ? withSamplePhotos(cloneSample(meta)) : cloneSample(meta)));
   const [ready, setReady] = useState(mode === "sample");
@@ -28,12 +30,13 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   useEffect(() => {
     if (mode !== "draft") return;
     let live = true;
-    const d = loadDraft(templateId);
+    const id = draftParam === "1" ? latestDraftFor(templateId)?.id : draftParam;
+    const d = id ? getDraft(id) : null;
     if (!d) {
       setReady(true);
       return;
     }
-    hydratePhotos(templateId, d.content).then((r) => {
+    hydratePhotos(d.meta.id, d.content).then((r) => {
       if (!live) return r.revoke();
       revoke.current = r.revoke;
       setContent(r.content);
@@ -43,7 +46,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
       live = false;
       revoke.current();
     };
-  }, [mode, templateId]);
+  }, [mode, templateId, draftParam]);
 
   useEffect(() => {
     if (!embed) return;
@@ -82,7 +85,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
     <div style={accentVars(content.accent)}>
       {!embed && (
         <>
-          <Link href={mode === "draft" ? `/create/${templateId}` : "/#collection"} aria-label={mode === "draft" ? "Back to editing" : "Exit sample and return to the collection"} className={`${pill} left-3 top-3`}>
+          <Link href={mode === "draft" ? `/create/${templateId}${draftParam && draftParam !== "1" ? `?d=${draftParam}` : ""}` : "/#collection"} aria-label={mode === "draft" ? "Back to editing" : "Exit sample and return to the collection"} className={`${pill} left-3 top-3`}>
             <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 4l-6 6 6 6" /></svg>
             {mode === "draft" ? "Back to editing" : "Exit"}
           </Link>
@@ -99,6 +102,10 @@ function Inner({ templateId }: { templateId: TemplateId }) {
           <button type="button" onClick={toggleAudio} aria-pressed={audioOn} className={`${pill} right-3 top-3`}>{audioOn ? "Pause music" : "Play music"}</button>
         </>
       )}
+      <details className="fixed bottom-3 right-3 z-[80] rounded-2xl bg-white/90 text-plum shadow-soft backdrop-blur-sm">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">Sound</summary>
+        <div className="px-3 pb-3"><AudioControls scene="warm" /></div>
+      </details>
       <div className={embed ? "" : "pb-20"} aria-busy={!ready}>
         {ready ? <TemplateRenderer templateId={templateId} content={content} /> : null}
       </div>

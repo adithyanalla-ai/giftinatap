@@ -12,7 +12,6 @@ import type { GiftContent, PhotoSlot, TemplateId } from "@/lib/templates/types";
  * Nothing here is cloud storage; the UI must never describe it as such.
  */
 
-const LS_PREFIX = "giat:draft:v1:";
 const DB_NAME = "giftinatap";
 const STORE = "photos";
 
@@ -23,45 +22,130 @@ export const PHOTO_RULES = {
   quality: 0.86,
 } as const;
 
-interface StoredDraft {
-  content: GiftContent;
+const LEGACY_PREFIX = "giat:draft:v1:";
+const INDEX_KEY = "giat:drafts:v2";
+const BODY_PREFIX = "giat:draft:v2:";
+
+export interface DraftMeta {
+  id: string;
+  templateId: TemplateId;
+  name: string;
+  status: "draft" | "archived";
+  createdAt: number;
   updatedAt: number;
 }
+export interface StoredDraft { content: GiftContent; updatedAt: number; meta: DraftMeta }
 
-const stripSrc = (content: GiftContent): GiftContent => ({
+/** Photos are stored by reference only (their bytes live in IndexedDB); sample art is never persisted. */
+export const stripSrc = (content: GiftContent): GiftContent => ({
   ...content,
   photos: content.photos.map(({ id, caption, fit, focus, noSample }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(noSample ? { noSample } : {}) })),
 });
 
-export function loadDraft(templateId: TemplateId): StoredDraft | null {
+const ls = () => { try { return window.localStorage; } catch { return null; } };
+const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 12) : String(Date.now().toString(36) + Math.random().toString(36).slice(2, 8)));
+
+function readIndex(): DraftMeta[] {
+  const l = ls(); if (!l) return [];
   try {
-    const raw = window.localStorage.getItem(LS_PREFIX + templateId);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredDraft;
-    if (!parsed?.content) return null;
-    return parsed;
-  } catch {
-    return null;
+    const raw = l.getItem(INDEX_KEY);
+    const list = raw ? (JSON.parse(raw) as DraftMeta[]) : [];
+    return Array.isArray(list) ? list.filter((m) => m && typeof m.id === "string") : [];
+  } catch { return []; }
+}
+function writeIndex(list: DraftMeta[]): boolean {
+  try { ls()?.setItem(INDEX_KEY, JSON.stringify(list)); return true; } catch { return false; }
+}
+
+/** One-time import of the old one-draft-per-template format. */
+function migrateLegacy() {
+  const l = ls(); if (!l) return;
+  try {
+    const legacy: string[] = [];
+    for (let i = 0; i < l.length; i++) { const k = l.key(i); if (k?.startsWith(LEGACY_PREFIX)) legacy.push(k); }
+    if (!legacy.length) return;
+    const list = readIndex();
+    for (const k of legacy) {
+      const templateId = k.slice(LEGACY_PREFIX.length) as TemplateId;
+      try {
+        const old = JSON.parse(l.getItem(k) ?? "") as { content: GiftContent; updatedAt: number };
+        if (old?.content) {
+          const id = templateId; // keep the old photo key so existing photos still attach
+          if (!list.some((m) => m.id === id)) {
+            list.push({ id, templateId, name: `${old.content.recipientName || "My"} gift`, status: "draft", createdAt: old.updatedAt, updatedAt: old.updatedAt });
+            l.setItem(BODY_PREFIX + id, JSON.stringify(stripSrc(old.content)));
+          }
+        }
+      } catch { /* skip broken legacy entry */ }
+      l.removeItem(k);
+    }
+    writeIndex(list);
+  } catch { /* ignore */ }
+}
+
+export function listDrafts(): DraftMeta[] {
+  migrateLegacy();
+  return readIndex().sort((a, b) => b.updatedAt - a.updatedAt);
+}
+export const latestDraftFor = (templateId: TemplateId): DraftMeta | null => listDrafts().find((m) => m.templateId === templateId && m.status === "draft") ?? null;
+
+export function getDraft(id: string): StoredDraft | null {
+  migrateLegacy();
+  const meta = readIndex().find((m) => m.id === id);
+  const l = ls();
+  if (!meta || !l) return null;
+  try {
+    const content = JSON.parse(l.getItem(BODY_PREFIX + id) ?? "") as GiftContent;
+    return content ? { content, updatedAt: meta.updatedAt, meta } : null;
+  } catch { return null; }
+}
+
+/** Creates a draft record and returns its id. Fails (null) if the browser refuses storage. */
+export function createDraft(templateId: TemplateId, content: GiftContent, name?: string): string | null {
+  const id = newId();
+  const now = Date.now();
+  const meta: DraftMeta = { id, templateId, name: (name || `${content.recipientName || "Untitled"} gift`).slice(0, 80), status: "draft", createdAt: now, updatedAt: now };
+  try {
+    ls()?.setItem(BODY_PREFIX + id, JSON.stringify(stripSrc(content)));
+  } catch { return null; }
+  return writeIndex([...readIndex(), meta]) ? id : null;
+}
+
+export type SaveResult = "ok" | "quota" | "blocked";
+export function saveDraftContent(id: string, content: GiftContent): SaveResult {
+  const l = ls(); if (!l) return "blocked";
+  try {
+    l.setItem(BODY_PREFIX + id, JSON.stringify(stripSrc(content)));
+    const list = readIndex().map((m) => (m.id === id ? { ...m, updatedAt: Date.now() } : m));
+    return writeIndex(list) ? "ok" : "quota";
+  } catch (e) {
+    return e instanceof DOMException && (e.name === "QuotaExceededError" || e.code === 22) ? "quota" : "blocked";
   }
 }
 
-export function saveDraft(templateId: TemplateId, content: GiftContent): boolean {
-  try {
-    const payload: StoredDraft = { content: stripSrc(content), updatedAt: Date.now() };
-    window.localStorage.setItem(LS_PREFIX + templateId, JSON.stringify(payload));
-    return true;
-  } catch {
-    return false;
-  }
+export function renameDraft(id: string, name: string): boolean {
+  const n = name.trim().slice(0, 80); if (!n) return false;
+  return writeIndex(readIndex().map((m) => (m.id === id ? { ...m, name: n, updatedAt: Date.now() } : m)));
+}
+export function setDraftStatus(id: string, status: DraftMeta["status"]): boolean {
+  return writeIndex(readIndex().map((m) => (m.id === id ? { ...m, status, updatedAt: Date.now() } : m)));
 }
 
-export async function clearDraft(templateId: TemplateId): Promise<void> {
-  try {
-    window.localStorage.removeItem(LS_PREFIX + templateId);
-  } catch {
-    /* ignore */
+export async function duplicateDraft(id: string): Promise<string | null> {
+  const d = getDraft(id); if (!d) return null;
+  const copy = createDraft(d.meta.templateId, d.content, `${d.meta.name} (copy)`);
+  if (!copy) return null;
+  for (const p of d.content.photos) {
+    const blob = await getPhotoBlob(id, p.id);
+    if (blob) { try { await tx("readwrite", (st) => st.put(blob, key(copy, p.id))); } catch { /* photo copy is best effort */ } }
   }
-  await deleteAllPhotos(templateId);
+  return copy;
+}
+
+export async function deleteDraft(id: string): Promise<void> {
+  try { ls()?.removeItem(BODY_PREFIX + id); } catch { /* ignore */ }
+  writeIndex(readIndex().filter((m) => m.id !== id));
+  await deleteAllPhotos(id);
 }
 
 /* ------------------------------ IndexedDB ------------------------------ */
@@ -94,24 +178,24 @@ async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
   });
 }
 
-export async function getPhotoBlob(templateId: TemplateId, slotId: string): Promise<Blob | null> {
+export async function getPhotoBlob(key0: string, slotId: string): Promise<Blob | null> {
   try {
-    const v = await tx<Blob | undefined>("readonly", (s) => s.get(key(templateId, slotId)));
+    const v = await tx<Blob | undefined>("readonly", (s) => s.get(key(key0, slotId)));
     return v ?? null;
   } catch {
     return null;
   }
 }
 
-export async function deletePhoto(templateId: TemplateId, slotId: string): Promise<void> {
+export async function deletePhoto(key0: string, slotId: string): Promise<void> {
   try {
-    await tx("readwrite", (s) => s.delete(key(templateId, slotId)));
+    await tx("readwrite", (s) => s.delete(key(key0, slotId)));
   } catch {
     /* ignore */
   }
 }
 
-async function deleteAllPhotos(templateId: TemplateId): Promise<void> {
+export async function deleteAllPhotos(templateId: string): Promise<void> {
   try {
     const db = await openDb();
     await new Promise<void>((resolve) => {
@@ -161,9 +245,9 @@ async function processImage(file: File): Promise<Blob> {
   return blob;
 }
 
-export async function putPhoto(templateId: TemplateId, slotId: string, file: File): Promise<Blob> {
+export async function putPhoto(key0: string, slotId: string, file: File): Promise<Blob> {
   const blob = await processImage(file);
-  await tx("readwrite", (s) => s.put(blob, key(templateId, slotId)));
+  await tx("readwrite", (s) => s.put(blob, key(key0, slotId)));
   return blob;
 }
 
@@ -172,7 +256,7 @@ export async function putPhoto(templateId: TemplateId, slotId: string, file: Fil
  * Call `revoke()` when the URLs are no longer needed.
  */
 export async function hydratePhotos(
-  templateId: TemplateId,
+  templateId: string,
   content: GiftContent,
 ): Promise<{ content: GiftContent; revoke: () => void }> {
   const urls: string[] = [];

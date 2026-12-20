@@ -39,6 +39,16 @@ const telugu = localFont({
   preload: false,
 });
 
+const devanagari = localFont({
+  src: [
+    { path: "../fonts/devanagari-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/devanagari-600.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-devanagari",
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
@@ -72,7 +82,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${poppins.variable} ${caveat.variable} ${telugu.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${poppins.variable} ${caveat.variable} ${telugu.variable} ${devanagari.variable}`}>
       <body>
         <noscript>
           <style>{`.reveal{opacity:1!important;transform:none!important}`}</style>

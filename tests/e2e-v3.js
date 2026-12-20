@@ -179,22 +179,30 @@ const open = async (p, slug, q = "?embed=1") => {
   // ---- Studio: fields per template, live customisation, drafts ----
   p = await page(b, { viewport: { width: 1440, height: 900 } });
   await p.goto(`${BASE}/create/reasons-youre-special`, { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+  await p.getByRole("button", { name: /Photographs/ }).first().click(); await p.waitForTimeout(300);
   ok("studio: sample content is labelled", await p.getByText("Sample art, not published").count() > 0);
+  await p.getByRole("button", { name: /Messages/ }).first().click(); await p.waitForTimeout(300);
   ok("studio: shows only this template's fields", await p.getByLabel("Reasons").count() === 1 && await p.getByLabel("Your question").count() === 0);
   await p.getByLabel("Reasons").fill("Short list one\nShort list two"); await p.waitForTimeout(900);
   const live = p.frameLocator('section[aria-label="Live preview"] iframe');
   await live.locator('button[aria-label="Tap to open the gift"]').click({ force: true }); await p.waitForTimeout(600);
   ok("studio: live preview follows edits (2 reasons, 2 hearts)", await live.getByRole("button", { name: /^Reveal reason \d of 2$/ }).count() === 2);
+  await p.getByRole("button", { name: /Details/ }).first().click(); await p.waitForTimeout(300);
   await p.getByLabel("Recipient name").fill("Zoya"); await p.waitForTimeout(700);
   ok("studio: recipient appears in the live preview", await live.getByText("for Zoya").count() > 0);
   await p.locator("header").getByRole("button", { name: "Save draft" }).click(); await p.waitForTimeout(400);
   await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-  ok("studio: draft restored after reload", (await p.getByLabel("Recipient name").inputValue()) === "Zoya" && (await p.getByLabel("Reasons").inputValue()).startsWith("Short list one"));
+  const rn = await p.getByLabel("Recipient name").inputValue();
+  await p.getByRole("button", { name: /Messages/ }).first().click(); await p.waitForTimeout(300);
+  ok("studio: draft restored after reload", rn === "Zoya" && (await p.getByLabel("Reasons").inputValue()).startsWith("Short list one"));
   const sw = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok("studio: no horizontal overflow (desktop)", sw <= 0);
   p = await page(b, { viewport: { width: 390, height: 844 } });
   await p.goto(`${BASE}/create/will-you-be-mine`, { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-  ok("studio: proposal fields present", await p.getByLabel("Your question").count() === 1 && await p.getByLabel("Reply to Not yet").count() === 1);
+  await p.getByRole("button", { name: /This experience/ }).first().click(); await p.waitForTimeout(300);
+  const q1 = await p.getByLabel("Your question").count();
+  await p.getByRole("button", { name: /Messages/ }).first().click(); await p.waitForTimeout(300);
+  ok("studio: proposal fields present", q1 === 1 && await p.getByLabel("Reply to Not yet").count() === 1);
   ok("studio: no horizontal overflow (mobile)", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
 
   await b.close();

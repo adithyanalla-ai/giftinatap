@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Editor } from "@/components/editor/Editor";
 import { TEMPLATES, getTemplate } from "@/lib/templates/registry";
@@ -19,7 +20,9 @@ export default async function CreatePage({ params }: { params: Promise<{ id: str
   if (!t) notFound();
   return (
     <main id="main">
-      <Editor meta={t} />
+      <Suspense fallback={<div className="min-h-screen bg-ivory" aria-busy />}>
+        <Editor meta={t} />
+      </Suspense>
     </main>
   );
 }

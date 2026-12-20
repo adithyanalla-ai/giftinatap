@@ -6,12 +6,18 @@ import { WeddingWorld } from "@/components/home/WeddingWorld";
 import { RomanticUniverse } from "@/components/home/RomanticUniverse";
 import { MemoryWorld } from "@/components/home/MemoryWorld";
 import { HowItWorks } from "@/components/home/HowItWorks";
+import { Faq } from "@/components/home/Faq";
 import { FinalSurprise } from "@/components/home/FinalSurprise";
 import { Footer } from "@/components/home/Footer";
+import { siteConfig } from "@/lib/site-config";
 
 export default function HomePage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: siteConfig.name, url: siteConfig.url, description: siteConfig.description }).replace(/</g, "\\u003c") }}
+      />
       <Nav />
       <main id="main">
         <Hero />
@@ -21,6 +27,7 @@ export default function HomePage() {
         <RomanticUniverse />
         <MemoryWorld />
         <HowItWorks />
+        <Faq />
         <FinalSurprise />
       </main>
       <Footer />

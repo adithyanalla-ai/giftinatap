@@ -33,8 +33,14 @@ export function Footer() {
           <ul className="mt-4 space-y-2 text-[0.95rem] text-ivory/80">
             <li><Link href="/#collection" className="inline-block py-1 hover:text-gold">Explore Gifts</Link></li>
             <li><Link href="/#how-it-works" className="inline-block py-1 hover:text-gold">How It Works</Link></li>
+            <li><Link href="/#faq" className="inline-block py-1 hover:text-gold">FAQ</Link></li>
+            <li><Link href="/gifts" className="inline-block py-1 hover:text-gold">My gifts</Link></li>
             <li><Link href="/privacy" className="inline-block py-1 hover:text-gold">Privacy Policy</Link></li>
             <li><Link href="/terms" className="inline-block py-1 hover:text-gold">Terms of Service</Link></li>
+            <li><Link href="/refunds" className="inline-block py-1 hover:text-gold">Refunds and cancellation</Link></li>
+            <li><Link href="/contact" className="inline-block py-1 hover:text-gold">Support</Link></li>
+            <li><Link href="/report" className="inline-block py-1 hover:text-gold">Report content</Link></li>
+            <li><Link href="/data-deletion" className="inline-block py-1 hover:text-gold">Data deletion</Link></li>
           </ul>
         </nav>
 
@@ -44,7 +50,7 @@ export function Footer() {
             {email && <li><a href={`mailto:${email}`} className="inline-block py-1 hover:text-gold">{email}</a></li>}
             {phone && <li><a href={`tel:${phone.replace(/\s/g, "")}`} className="inline-block py-1 hover:text-gold">{phone}</a></li>}
             {instagram && <li><a href={instagram} rel="noopener noreferrer" target="_blank" className="inline-block py-1 hover:text-gold">Instagram</a></li>}
-            {!hasContact && <li className="text-ivory/60">Contact details coming soon.</li>}
+            {!hasContact && <li className="text-ivory/60">Contact details are pending. See <Link href="/contact" className="underline">Support</Link>.</li>}
           </ul>
         </div>
       </div>
