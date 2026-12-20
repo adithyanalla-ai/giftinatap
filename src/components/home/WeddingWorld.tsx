@@ -1,6 +1,7 @@
 "use client";
 
 import { Reveal } from "@/components/ui/Reveal";
+import { Depth, ScrollScene } from "@/components/scroll";
 import { RoyalDoors } from "@/components/experience/RoyalDoors";
 import { CurtainReveal } from "@/components/experience/CurtainReveal";
 import { FilterLink } from "./FilterLink";
@@ -63,7 +64,7 @@ export function WeddingWorld() {
                         </li>
                       ))}
                     </ul>
-                    <p className="pt-1 text-xs text-charcoal/55">Sample details · fictional names and dates</p>
+                    <p className="pt-1 text-xs text-charcoal/75">Sample details · fictional names and dates</p>
                   </div>
                 </CurtainReveal>
               </div>
@@ -85,9 +86,9 @@ export function WeddingWorld() {
             </div>
           </Reveal>
         </div>
-        <div className="relative pb-6">
-          <RoyalDoors />
-        </div>
+        <ScrollScene className="relative pb-6">
+          <Depth depth={-34}><RoyalDoors /></Depth>
+        </ScrollScene>
       </div>
     </section>
   );

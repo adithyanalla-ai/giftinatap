@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { sfx } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { Art } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
@@ -39,6 +40,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
 
   const release = (i: number) => {
     if (state[i] !== "idle") return;
+    sfx("chime");
     setState((s) => s.map((v, k) => (k === i ? "lit" : v)));
     setOrder((o) => (o.includes(i) ? o : [...o, i]));
     timers.current.push(window.setTimeout(() => setState((s) => s.map((v, k) => (k === i ? "released" : v))), reduced ? 100 : 1100));
@@ -46,7 +48,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
   const reset = () => { timers.current.forEach(clearTimeout); setState(["idle", "idle", "idle"]); setOrder([]); setFinal(0); };
 
   return (
-    <div className="on-dark min-h-full bg-midnight text-ivory">
+    <div className="on-dark min-h-[100dvh] bg-midnight text-ivory">
       <Confetti burst={final} />
 
       {/* Persistent night environment: one continuous artwork behind every section, no rectangular edges */}
@@ -143,7 +145,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
                     {photos.map((p, i) => (
                       <li key={p.id}>
                         <ScrollScene className={`grid items-center gap-6 lg:grid-cols-2 lg:gap-14 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
-                          <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || `moment ${i + 1}`}`} className="group relative mx-auto block w-full max-w-md" style={{ transform: reduced ? undefined : `rotate(${i % 2 ? 1.4 : -1.4}deg)` }}>
+                          <button type="button" onClick={() => lb.open(i)} className="group relative mx-auto block w-full max-w-md" style={{ transform: reduced ? undefined : `rotate(${i % 2 ? 1.4 : -1.4}deg)` }}><span className="sr-only">Open photo: </span>
                             <span className="block rounded-[0.35rem] bg-[#fff6e8] p-3 pb-12 shadow-object">
                               <span className={`mask-up relative block overflow-hidden rounded-sm ${p.id === "p4" ? "aspect-[4/3]" : "aspect-[4/5]"}`}>
                                 <SmartImg src={p.src!} alt="" slot={p} sizes="(min-width:1024px) 440px, 90vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />

@@ -18,7 +18,7 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
   const [gave, setGave] = useState(false);
   const to = c.recipientName || "you";
   return (
-    <div className="min-h-full text-ivory" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#3a1d33 0%,#5a2a49 35%,#6b3657 62%,#4a2440 100%)" }}>
+    <div className="min-h-[100dvh] text-ivory" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#3a1d33 0%,#5a2a49 35%,#6b3657 62%,#4a2440 100%)" }}>
       {/* 1. Entrance + greeting */}
       <Chapter tall label="Hello" className="text-center">
         <Floaters kind="heart" count={9} seed={3} />

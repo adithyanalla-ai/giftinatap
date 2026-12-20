@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { siteConfig } from "@/lib/site-config";
-import { OCCASIONS } from "@/lib/templates/registry";
+import { OCCASIONS, TEMPLATES } from "@/lib/templates/registry";
 import { FilterLink } from "./FilterLink";
 
 export function Footer() {
@@ -18,7 +18,7 @@ export function Footer() {
         <nav aria-label="Occasions">
           <h2 className="font-body text-xs font-medium uppercase tracking-[0.2em] text-gold">Occasions</h2>
           <ul className="mt-4 space-y-2 text-[0.95rem] text-ivory/80">
-            {OCCASIONS.map((o) => (
+            {OCCASIONS.filter((o) => TEMPLATES.some((t) => t.occasions.includes(o.id))).map((o) => (
               <li key={o.id}>
                 <FilterLink occasion={o.id} className="inline-block py-1 hover:text-gold">
                   {o.label}

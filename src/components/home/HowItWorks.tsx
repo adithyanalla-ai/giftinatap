@@ -10,10 +10,10 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="relative overflow-hidden px-5 py-20 sm:px-8 sm:py-28">
+    <section id="how-it-works" aria-labelledby="how-title" className="relative overflow-hidden px-5 py-16 sm:px-8 sm:py-20">
       <div className="mx-auto max-w-6xl">
         <Reveal className="max-w-2xl">
-          <p className="text-[0.78rem] font-medium uppercase tracking-[0.22em] text-plum/70">How it works</p>
+          <p className="text-[0.78rem] font-medium uppercase tracking-[0.22em] text-plum/85">How it works</p>
           <h2 id="how-title" className="mt-3 text-4xl font-medium leading-[1.05] text-midnight sm:text-5xl">
             Three little steps to a <em className="italic text-plum">big surprise.</em>
           </h2>

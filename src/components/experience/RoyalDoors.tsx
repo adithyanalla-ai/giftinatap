@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Burst } from "./Burst";
@@ -19,6 +20,7 @@ export function RoyalDoors({ backdrop = "/assets/world-wedding-960.webp", backdr
   const [open, setOpen] = useState(false);
   const [run, setRun] = useState(0);
   const toggle = () => {
+    sfx("door");
     const n = !open;
     setOpen(n);
     if (n) setRun((r) => r + 1);

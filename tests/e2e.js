@@ -91,7 +91,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   p = await page(b);
   await p.goto(`${BASE}/preview/secret-celebration?embed=1`, { waitUntil: "networkidle" });
   ok("secret: venue hidden before opening", !(await p.getByText("The secret is out").count()));
-  await p.click('button[aria-label^="Break the seal"]'); await p.waitForTimeout(1400);
+  await p.click('button[aria-label*="break the seal"]'); await p.waitForTimeout(1400);
   await p.click('button:has-text("Reveal without scratching")'); await p.waitForTimeout(1200);
   ok("secret: announcement after reveal", await visible(p, "The secret is out"));
   ok("secret: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
@@ -109,7 +109,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Our Little Memories: pages reveal inside the book, controls work
   p = await page(b);
   await p.goto(`${BASE}/preview/little-memories?embed=1`, { waitUntil: "networkidle" });
-  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
   ok("memories: page 1 of 4", await visible(p, "Page 1 of 4"));
   await p.click('button:has-text("Next")'); await p.waitForTimeout(900);
   ok("memories: next page turns", await visible(p, "Page 2 of 4"));
@@ -176,7 +176,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Scrapbook: real photos, enlarge to full screen
   p = await page(b, { viewport: { width: 390, height: 844 } });
   await p.goto(`${BASE}/preview/little-memories?embed=1`, { waitUntil: "networkidle" });
-  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
   ok("memories: sample photos load (no empty frames)", await p.getByText("Your photo here").count() === 0);
   await p.getByRole("button", { name: /View photo full screen/ }).first().click({ force: true }); await p.waitForTimeout(500);
   ok("memories: full-screen viewer opens", await p.locator("dialog[open]").count() === 1);
@@ -185,7 +185,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Recipient view: sample art is never shown (empty galleries disappear)
   p = await page(b, { viewport: { width: 390, height: 844 } });
   await p.goto(`${BASE}/preview/little-memories?draft=1&embed=1`, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
-  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
   ok("recipient: no sample photos without customer uploads", await p.locator('img[src*="/assets/v25/friends"]').count() === 0);
 
   // Studio: replace, caption, reorder, fit controls, hide gallery, draft survives reload
@@ -214,11 +214,11 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   await p.locator("#collection").scrollIntoViewIfNeeded(); await p.waitForTimeout(800);
   const cards = p.locator("#collection article");
   await cards.nth(0).hover(); await p.waitForTimeout(600);
-  ok("cards: hover plays a preview", await p.locator('img[src*="-film.webp"]').count() === 1);
+  ok("cards: hover plays a preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
   await cards.nth(1).hover(); await p.waitForTimeout(600);
-  ok("cards: only one preview plays at a time", await p.locator('img[src*="-film.webp"]').count() === 1);
+  ok("cards: only one preview plays at a time", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
   await p.getByRole("button", { name: /Stop of/ }).first().click({ force: true }); await p.waitForTimeout(300);
-  ok("cards: stop ends the preview", await p.locator('img[src*="-film.webp"]').count() === 0);
+  ok("cards: stop ends the preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 0);
   ok("cards: no console errors (desktop)", p.errs.length === 0, JSON.stringify(p.errs));
   p = await page(b, { viewport: { width: 390, height: 844 }, hasTouch: true });
   await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
@@ -226,9 +226,9 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   const playBtn = p.getByRole("button", { name: /Play preview/ }).first();
   ok("cards: mobile shows a Play preview action", await playBtn.count() === 1);
   await playBtn.scrollIntoViewIfNeeded(); await playBtn.tap({ force: true }); await p.waitForTimeout(500);
-  ok("cards: mobile Play starts the preview", await p.locator('img[src*="-film.webp"]').count() === 1);
+  ok("cards: mobile Play starts the preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
   await p.getByRole("button", { name: /Stop of/ }).first().click({ force: true }); await p.waitForTimeout(300);
-  ok("cards: mobile Stop ends it", await p.locator('img[src*="-film.webp"]').count() === 0);
+  ok("cards: mobile Stop ends it", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 0);
 
   // Scroll engine measures the iframe's own viewport (Quick Preview), not the parent page
   p = await page(b, { viewport: { width: 1440, height: 900 } });
@@ -268,7 +268,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   // Little Memories (desktop): scrolling turns pages, buttons still work
   p = await page(b, { viewport: { width: 1440, height: 900 } });
   await p.goto(`${BASE}/preview/little-memories?embed=1`, { waitUntil: "networkidle" });
-  await p.click('button[aria-label^="Open the scrapbook"]'); await p.waitForTimeout(1500);
+  await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
   await p.evaluate(() => window.scrollBy(0, 700)); await p.waitForTimeout(900);
   ok("memories: scrolling advances the page", !(await visible(p, "Page 1 of 4")));
   await p.click('button:has-text("Previous")'); await p.waitForTimeout(900);

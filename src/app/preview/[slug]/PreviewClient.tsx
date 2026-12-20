@@ -99,10 +99,10 @@ function Inner({ templateId }: { templateId: TemplateId }) {
       {content.musicUrl && (
         <>
           <audio ref={audio} src={content.musicUrl} loop preload="none" />
-          <button type="button" onClick={toggleAudio} aria-pressed={audioOn} className={`${pill} right-3 top-3`}>{audioOn ? "Pause music" : "Play music"}</button>
+          <button type="button" onClick={toggleAudio} aria-pressed={audioOn} className={`${pill} right-3 top-16`}>{audioOn ? "Pause music" : "Play music"}</button>
         </>
       )}
-      <details className="fixed bottom-3 right-3 z-[80] rounded-2xl bg-white/90 text-plum shadow-soft backdrop-blur-sm">
+      <details className="fixed right-3 top-3 z-[80] rounded-2xl bg-white/90 text-plum shadow-soft backdrop-blur-sm">
         <summary className="inline-flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">Sound</summary>
         <div className="px-3 pb-3"><AudioControls scene="warm" /></div>
       </details>
@@ -113,10 +113,16 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   );
 }
 
+/** Server-rendered sample, so the page paints before JavaScript runs (the search-params read below otherwise forces client rendering). */
+function SampleFallback({ templateId }: { templateId: TemplateId }) {
+  const meta = getTemplate(templateId)!;
+  return <TemplateRenderer templateId={templateId} content={withSamplePhotos(cloneSample(meta))} />;
+}
+
 export function PreviewClient({ templateId }: { templateId: TemplateId }) {
   return (
     <main id="main">
-      <Suspense fallback={null}>
+      <Suspense fallback={<SampleFallback templateId={templateId} />}>
         <Inner templateId={templateId} />
       </Suspense>
     </main>

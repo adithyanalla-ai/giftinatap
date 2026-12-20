@@ -30,7 +30,7 @@ export function GiftDetails({ id }: { id: string }) {
       <Link href="/gifts" className="text-sm text-plum underline-offset-4 hover:underline">← My gifts</Link>
       <h1 className="mt-3 text-4xl font-medium text-midnight">{d.meta.name}</h1>
       <dl className="mt-6 divide-y divide-plum/10 rounded-3xl border border-plum/15 bg-white">
-        {rows.map(([k, v]) => <div key={k} className="grid gap-1 px-5 py-3 sm:grid-cols-[10rem_1fr]"><dt className="text-sm text-charcoal/60">{k}</dt><dd className="text-sm text-midnight">{v}</dd></div>)}
+        {rows.map(([k, v]) => <div key={k} className="grid gap-1 px-5 py-3 sm:grid-cols-[10rem_1fr]"><dt className="text-sm text-charcoal/75">{k}</dt><dd className="text-sm text-midnight">{v}</dd></div>)}
       </dl>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href={`/create/${d.meta.templateId}?d=${d.meta.id}`} className="btn btn-primary">Edit</Link>
@@ -46,7 +46,7 @@ export function GiftDetails({ id }: { id: string }) {
       </section>
       <section aria-labelledby="resp-h" className="mt-10">
         <h2 id="resp-h" className="text-2xl font-medium text-midnight">Responses</h2>
-        <p className="mt-2 text-sm text-charcoal/70">RSVPs and reactions from recipients will be listed here after the gift is published. None exist yet.</p>
+        <p className="mt-2 text-sm text-charcoal/80">RSVPs and reactions from recipients will be listed here after the gift is published. None exist yet.</p>
       </section>
     </div>
   );

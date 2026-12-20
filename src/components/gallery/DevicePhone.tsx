@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import films from "../../../public/previews/films.json";
+import taps from "../../../public/previews/taps.json";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 
 interface Props {
@@ -25,6 +26,10 @@ export function DevicePhone({ slug, name, shots, playing, onPlay, onStop, priori
   const film = (films as Record<string, { tiles: number }>)[slug];
   const reduced = usePrefersReducedMotion();
   const root = useRef<HTMLDivElement>(null);
+  const tap = (taps as Record<string, { frames: number; w: number; h: number }>)[slug];
+  const [tapDone, setTapDone] = useState(false);
+  useEffect(() => { if (!playing) setTapDone(false); }, [playing]);
+  const tapSeconds = tap ? tap.frames * 0.5 : 0;
   const seconds = film ? Math.min(12, 3.2 + film.tiles * 1.25) : 0;
   const strip = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -60,7 +65,7 @@ export function DevicePhone({ slug, name, shots, playing, onPlay, onStop, priori
           role="group"
           aria-roledescription="carousel"
           aria-label={`${name} screenshots`}
-          tabIndex={-1}
+          tabIndex={0}
         >
           {Array.from({ length: shots }, (_, i) => (
             <div key={i} className="relative h-full w-full shrink-0 snap-center" aria-hidden={i !== index}>
@@ -78,7 +83,14 @@ export function DevicePhone({ slug, name, shots, playing, onPlay, onStop, priori
           ))}
         </div>
         {/* Animated preview: real captured screens of the actual sample, scrolled like a recipient would */}
-        {film && playing && !reduced && (
+        {tap && playing && !reduced && !tapDone && (
+          <div className="pointer-events-none absolute inset-[7px] overflow-hidden rounded-[1.6rem] bg-midnight" onAnimationEnd={() => setTapDone(true)} aria-hidden>
+            {/* The real tap: closed, tapped, opening, opened, then a second interaction (flip-book of the actual sample) */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/previews/${slug}-tap.webp`} alt="" className="block w-full" draggable={false} style={{ animation: `tap-flip ${tapSeconds}s steps(${Math.max(1, tap.frames - 1)}, end) both`, ["--tap-end" as string]: `${-((tap.frames - 1) / tap.frames) * 100}%` }} />
+          </div>
+        )}
+        {film && playing && !reduced && (!tap || tapDone) && (
           <div className="pointer-events-none absolute inset-[7px] overflow-hidden rounded-[1.6rem] bg-midnight" style={{ animation: `film-fade ${seconds}s linear both` }} onAnimationEnd={onStop} aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/previews/${slug}-film.webp`} alt="" className="block w-full" draggable={false} style={{ animation: `film-scroll ${seconds}s cubic-bezier(.45,.05,.3,1) both`, ["--film-end" as string]: `${-((film.tiles - 1) / film.tiles) * 100}%` }} />

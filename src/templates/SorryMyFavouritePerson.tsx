@@ -16,7 +16,7 @@ export function SorryMyFavouritePerson({ content: c }: TemplateProps) {
   const dates = lines(x(c, "photoDates"), 12);
   const to = c.recipientName || "you";
   return (
-    <div className="min-h-full text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#efe9fb 0%,#f7e9ef 45%,#fbeee6 100%)" }}>
+    <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#efe9fb 0%,#f7e9ef 45%,#fbeee6 100%)" }}>
       <Chapter tall label="An apology" className="text-center">
         <Glow className="left-1/2 top-24 -translate-x-1/2" color="rgba(220,211,245,.8)" />
         <Floaters kind="sparkle" count={3} seed={21} calm />
@@ -33,7 +33,7 @@ export function SorryMyFavouritePerson({ content: c }: TemplateProps) {
           <div className="mx-auto max-w-xl text-center">
             <p className="hand text-3xl text-plum">what I want you to know</p>
             <p className="mt-4 whitespace-pre-line font-heading text-xl leading-9 text-charcoal/90">{x(c, "explanation")}</p>
-            <p className="mt-4 text-sm text-charcoal/60">This isn&apos;t an excuse. It&apos;s only so you can see what was in my head.</p>
+            <p className="mt-4 text-sm text-charcoal/75">This isn&apos;t an excuse. It&apos;s only so you can see what was in my head.</p>
           </div>
         </Chapter>
       )}
@@ -42,7 +42,7 @@ export function SorryMyFavouritePerson({ content: c }: TemplateProps) {
         <div className="mx-auto flex max-w-md flex-col items-center">
           <Character source={pose("bouquet", [3, 4, 5], 2600)} width="min(78vw,19rem)" enter="up" motion="breathe" />
           <p className="mt-4 font-heading text-2xl italic text-plum">{x(c, "offering", "These are just to say I'm thinking of you.")}</p>
-          <p className="mt-2 text-sm text-charcoal/60">There&apos;s nothing you have to do with them.</p>
+          <p className="mt-2 text-sm text-charcoal/75">There&apos;s nothing you have to do with them.</p>
         </div>
       </Chapter>
 

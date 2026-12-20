@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollScene } from "@/components/scroll";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -123,10 +124,10 @@ export function BirthdayWorld() {
           </Reveal>
 
           <div className="mt-7 max-w-md rounded-[1.75rem] border border-plum/10 bg-ivory/85 p-5 shadow-soft" role="status" aria-live="polite">
-            <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-plum/60">
+            <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-plum/85">
               Balloon wishes · {revealed.length} of {BALLOONS.length}
             </p>
-            <p key={latest ?? -1} className={`mt-2 min-h-[3.4rem] font-heading text-xl leading-snug sm:text-[1.4rem] ${latest === null ? "text-charcoal/55" : "text-plum"}`} style={latest === null || reduced ? undefined : { animation: "pop-in .5s var(--ease-bounce) both" }}>
+            <p key={latest ?? -1} className={`mt-2 min-h-[3.4rem] font-heading text-xl leading-snug sm:text-[1.4rem] ${latest === null ? "text-charcoal/75" : "text-plum"}`} style={latest === null || reduced ? undefined : { animation: "pop-in .5s var(--ease-bounce) both" }}>
               {latest === null ? "Tap any balloon to reveal a little wish." : WISHES[latest]}
             </p>
           </div>
@@ -139,7 +140,7 @@ export function BirthdayWorld() {
 
         {/* The scene: cake, candles, balloons and a hidden gift share one stage */}
         <div className="order-1 lg:order-2">
-          <div className="relative mx-auto flex min-h-[520px] max-w-3xl items-center justify-center pb-2 pt-10 sm:min-h-[600px]">
+          <ScrollScene className="cam-soft relative mx-auto flex min-h-[520px] max-w-3xl items-center justify-center pb-2 pt-10 sm:min-h-[600px]">
             <CandleWish dark={dim} onChange={(p) => setDim(p === "out")} />
 
             {BALLOONS.map((b, i) => {
@@ -179,7 +180,7 @@ export function BirthdayWorld() {
                 </p>
               )}
             </div>
-          </div>
+          </ScrollScene>
         </div>
       </div>
 

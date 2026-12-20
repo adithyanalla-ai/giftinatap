@@ -43,7 +43,7 @@ export function DiyaLighting({ message = "May this light welcome every good begi
         )}
       </div>
       <div className="mt-6 min-h-[4.5rem] text-center" role="status" aria-live="polite">
-        {lit ? <p key="m" className={`note-in font-heading text-xl italic ${ink}`}>{message}</p> : <p className={`text-sm font-medium ${dark ? "text-ivory/80" : "text-charcoal/70"}`}>{hint}</p>}
+        {lit ? <p key="m" className={`note-in font-heading text-xl italic ${ink}`}>{message}</p> : <p className={`text-sm font-medium ${dark ? "text-ivory/80" : "text-charcoal/80"}`}>{hint}</p>}
       </div>
     </div>
   );

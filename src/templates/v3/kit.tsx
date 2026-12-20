@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { sfx } from "@/lib/sound";
 import { ScrollScene } from "@/components/scroll";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox } from "@/templates/media";
@@ -46,20 +47,20 @@ export function PolaroidDeck({ photos, dates = [], tone = "light" }: { photos: P
       <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-6 lg:grid-cols-4" role="list">
         {photos.map((p, i) => (
           <li key={p.id} className={`relative ${i % 2 ? "mt-8 sm:mt-0" : ""} ${i % 3 === 1 ? "sm:mt-12" : ""}`} style={{ zIndex: i % 3 }}>
-            <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || dates[i] || `photo ${i + 1}`}`} className="polaroid group block w-full bg-[#fffdf9] p-2 pb-9 text-left shadow-object transition-transform duration-500 hover:-translate-y-1 hover:rotate-0 focus-visible:rotate-0" style={{ rotate: `${tilt[i % tilt.length]}deg` }}>
+            <button type="button" onClick={() => lb.open(i)} className="polaroid group block w-full bg-[#fffdf9] p-2 pb-9 text-left shadow-object transition-transform duration-500 hover:-translate-y-1 hover:rotate-0 focus-visible:rotate-0" style={{ rotate: `${tilt[i % tilt.length]}deg` }}><span className="sr-only">Open photo: </span>
               <span className="relative block aspect-[4/5] overflow-hidden bg-blush">
                 <SmartImg src={p.src!} alt="" slot={p} sizes="(min-width:1024px) 260px, 46vw" />
                 {isSample(p) && <SampleTag className="right-1 top-1" />}
               </span>
               <span className="absolute inset-x-2 bottom-1.5 flex items-baseline justify-between gap-2 text-plum">
                 <span className="hand truncate text-lg leading-none">{p.caption}</span>
-                {dates[i] && <span className="shrink-0 text-[0.62rem] uppercase tracking-[0.14em] text-charcoal/60">{dates[i]}</span>}
+                {dates[i] && <span className="shrink-0 text-[0.62rem] uppercase tracking-[0.14em] text-charcoal/75">{dates[i]}</span>}
               </span>
             </button>
           </li>
         ))}
       </ul>
-      <p className={`mt-6 text-center text-xs ${tone === "dark" ? "text-ivory/60" : "text-charcoal/55"}`}>Tap a photo to see it bigger</p>
+      <p className={`mt-6 text-center text-xs ${tone === "dark" ? "text-ivory/60" : "text-charcoal/75"}`}>Tap a photo to see it bigger</p>
       <Lightbox photos={photos} index={lb.index} onClose={lb.close} onIndex={lb.set} />
     </>
   );
@@ -81,7 +82,7 @@ export function TapHearts({ items, noun = "reason", tone = "light", onAll, glyph
     if (!done.current && n > 0 && found.size === n) { done.current = true; onAll?.(); }
   }, [found, n, onAll]);
   if (n === 0) return null;
-  const tap = (i: number) => { setOpen(i); setFound((f) => new Set(f).add(i)); };
+  const tap = (i: number) => { sfx(found.size + 1 >= n && !found.has(i) ? "confetti" : "heart"); setOpen(i); setFound((f) => new Set(f).add(i)); };
   const pct = Math.round((found.size / n) * 100);
   return (
     <div className="mx-auto max-w-3xl text-center">
@@ -108,7 +109,7 @@ export function TapHearts({ items, noun = "reason", tone = "light", onAll, glyph
         {open !== null ? (
           <p key={open} className={`note-in mx-auto max-w-md rounded-2xl px-5 py-4 font-heading text-xl leading-snug ${dark ? "bg-white/10 text-ivory" : "bg-white text-midnight shadow-object"}`}>{items[open]}</p>
         ) : (
-          <p className={`text-sm ${dark ? "text-ivory/65" : "text-charcoal/60"}`}>Tap a heart to open it</p>
+          <p className={`text-sm ${dark ? "text-ivory/65" : "text-charcoal/75"}`}>Tap a heart to open it</p>
         )}
       </div>
     </div>
@@ -151,7 +152,7 @@ export function FlipCards({ items, tone = "light" }: { items: { a: string; b: st
             <button type="button" onClick={() => toggle(i)} aria-expanded={on} className={`block min-h-[5.5rem] w-full rounded-2xl px-5 py-4 text-left transition-all duration-500 ${on ? (dark ? "bg-[#ffb8a0] text-midnight" : "bg-plum text-ivory") : dark ? "bg-white/10 text-ivory ring-1 ring-white/25" : "bg-white text-midnight shadow-object"}`} style={{ rotate: on ? "0deg" : `${i % 2 ? 0.8 : -0.8}deg` }}>
               <span className="block font-heading text-lg leading-snug">{it.a}</span>
               {it.b && <span className={`mt-2 block overflow-hidden text-base transition-all duration-500 ${on ? "max-h-40 opacity-100" : "max-h-0 opacity-0"}`}>{it.b}</span>}
-              {it.b && !on && <span className="mt-1 block text-xs opacity-60">Tap to reveal</span>}
+              {it.b && !on && <span className="mt-1 block text-xs opacity-85">Tap to reveal</span>}
             </button>
           </li>
         );

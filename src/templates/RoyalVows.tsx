@@ -25,7 +25,7 @@ export function RoyalVows({ content: c }: TemplateProps) {
   const lb = useLightbox();
 
   return (
-    <div className="min-h-full font-body text-charcoal" style={{ ...accentVars(c.accent), ...IVORY }}>
+    <div className="min-h-[100dvh] font-body text-charcoal" style={{ ...accentVars(c.accent), ...IVORY }}>
       {/* 1. Premium invitation cover + wax-seal envelope */}
       <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-10 text-center">
         <div aria-hidden className="absolute inset-4 border border-[#e2bc76]/70 sm:inset-8" />
@@ -44,14 +44,14 @@ export function RoyalVows({ content: c }: TemplateProps) {
           <p className="mt-3 font-heading text-lg italic">request the pleasure of your company</p>
         </div>
         </div>
-        <div className="mt-1 w-full max-w-[min(420px,46svh)]" key={run}>
-          <EnvelopeReveal onOpened={() => setOpened(true)} onReset={() => setOpened(false)} hint="Tap the wax seal" ariaLabel="Tap the wax seal to open the invitation">
+        <div className="mt-1 w-full max-w-[min(480px,50svh)]" key={run}>
+          <EnvelopeReveal priority onOpened={() => setOpened(true)} onReset={() => setOpened(false)} hint="Tap the wax seal" ariaLabel="Tap the wax seal to open the invitation">
             <p className="hand text-[5.4cqw] leading-none text-plum">{p1} &amp; {p2}</p>
             <p className="mt-[2.4cqw] font-heading text-[4.6cqw] italic leading-[1.25] text-midnight">invite you to celebrate their wedding</p>
             <p className="mt-[2.6cqw] font-heading text-[4.4cqw] text-plum">{formatLongDate(c.eventDate)}</p>
           </EnvelopeReveal>
         </div>
-        {!opened && <button type="button" onClick={() => setOpened(true)} className="mt-6 text-xs text-charcoal/60 underline underline-offset-4">Skip the envelope</button>}
+        {!opened && <button type="button" onClick={() => setOpened(true)} className="mt-6 text-xs text-charcoal/75 underline underline-offset-4">Skip the envelope</button>}
       </section>
 
       {opened && (
@@ -75,7 +75,7 @@ export function RoyalVows({ content: c }: TemplateProps) {
             <div className={`mx-auto grid max-w-[1200px] items-center gap-10 lg:gap-16 ${photos[0] ? "lg:grid-cols-[5fr_6fr]" : ""}`}>
               {photos[0] && (
                 <ScrollScene className="mx-auto w-full max-w-md">
-                  <button type="button" onClick={() => lb.open(0)} aria-label={`Open photo: ${photos[0].caption || "portrait"}`} className="mask-up group relative block aspect-[4/5] w-full border border-[#e2bc76] bg-white p-3 shadow-soft" style={{ transform: "rotate(calc((1 - var(--r, 1)) * -3deg))" }}>
+                  <button type="button" onClick={() => lb.open(0)} className="mask-up group relative block aspect-[4/5] w-full border border-[#e2bc76] bg-white p-3 shadow-soft" style={{ transform: "rotate(calc((1 - var(--r, 1)) * -3deg))" }}><span className="sr-only">Open photo: </span>
                     <span className="relative block h-full w-full overflow-hidden">
                       <SmartImg src={photos[0].src!} alt="" slot={photos[0]} sizes="(min-width:1024px) 440px, 90vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
                       {isSample(photos[0]) && <SampleTag className="left-2 top-2" />}
@@ -124,11 +124,11 @@ export function RoyalVows({ content: c }: TemplateProps) {
                       </li>
                     ))}
                   </ol>
-                  <p className="mt-6 text-center text-xs text-charcoal/55 lg:text-left">Tap an event for its details</p>
+                  <p className="mt-6 text-center text-xs text-charcoal/75 lg:text-left">Tap an event for its details</p>
                 </div>
                 {photos[1] && (
                   <Reveal>
-                    <button type="button" onClick={() => lb.open(1)} aria-label={`Open photo: ${photos[1].caption || "photograph"}`} className="group relative block aspect-[4/3] w-full overflow-hidden border border-[#e2bc76] bg-white p-3 shadow-soft">
+                    <button type="button" onClick={() => lb.open(1)} className="group relative block aspect-[4/3] w-full overflow-hidden border border-[#e2bc76] bg-white p-3 shadow-soft"><span className="sr-only">Open photo: </span>
                       <span className="relative block h-full w-full overflow-hidden">
                         <SmartImg src={photos[1].src!} alt="" slot={photos[1]} sizes="(min-width:1024px) 560px, 92vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
                         {isSample(photos[1]) && <SampleTag className="left-2 top-2" />}
@@ -150,7 +150,7 @@ export function RoyalVows({ content: c }: TemplateProps) {
                   const i = k + 3;
                   return (
                     <ScrollScene as="figure" key={ph.id} className={k === 0 ? `sm:col-span-2 ${photos.length === 4 ? "lg:col-span-3" : "lg:col-span-2"}` : k % 2 ? "lg:mt-10" : ""}>
-                      <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${ph.caption || "photograph"}`} className={`mask-up group relative block w-full overflow-hidden border-[5px] border-white shadow-soft outline outline-1 outline-[#e2bc76]/60 ${k === 0 ? "aspect-[16/9]" : "aspect-[4/5] sm:aspect-square lg:aspect-[4/5]"}`}>
+                      <button type="button" onClick={() => lb.open(i)} className={`mask-up group relative block w-full overflow-hidden border-[5px] border-white shadow-soft outline outline-1 outline-[#e2bc76]/60 ${k === 0 ? "aspect-[16/9]" : "aspect-[4/5] sm:aspect-square lg:aspect-[4/5]"}`}><span className="sr-only">Open photo: </span>
                         <SmartImg src={ph.src!} alt="" slot={ph} sizes="(min-width:1024px) 760px, 92vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
                         {isSample(ph) && <SampleTag className="right-2 top-2" />}
                       </button>
@@ -167,13 +167,13 @@ export function RoyalVows({ content: c }: TemplateProps) {
             <Image src="/assets/v25/floral-corner.webp" alt="" width={1254} height={1254} sizes="220px" aria-hidden className="pointer-events-none absolute -right-10 -top-10 w-40 -scale-x-100 opacity-60 sm:w-56" />
             <h2 className="relative font-heading text-4xl">Venue</h2>
             <p className="relative mt-4 font-heading text-2xl text-[var(--accent)]">{c.location}</p>
-            <p className="relative mt-1 text-charcoal/70">{x(c, "venueAddress")}</p>
+            <p className="relative mt-1 text-charcoal/80">{x(c, "venueAddress")}</p>
           </section>
 
           {/* 7. RSVP + closing invitation */}
           <section className="px-6 pb-12 pt-20 text-center">
             <h2 className="font-heading text-4xl">Kindly <em className="italic text-[var(--accent)]">reply</em></h2>
-            <p className="mt-2 text-xs text-charcoal/55">Sample RSVP: nothing is sent or saved.</p>
+            <p className="mt-2 text-xs text-charcoal/75">Sample RSVP: nothing is sent or saved.</p>
             <div className="mt-8"><RsvpForm accent="var(--accent)" /></div>
           </section>
           <section className="px-6 pb-24 text-center">

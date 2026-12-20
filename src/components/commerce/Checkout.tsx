@@ -20,7 +20,7 @@ export function CheckoutSummary({ template, quote, state, error, onPay, onRetry,
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl" style={{ background: template.coverBg }}>
           <Image src={template.cover} alt={template.coverAlt} fill sizes="80px" className="object-contain p-1" />
         </div>
-        <div className="min-w-0"><p className="truncate text-lg font-medium text-midnight">{template.name}</p><p className="text-sm text-charcoal/65">{template.occasionLabel} · personalised digital gift</p></div>
+        <div className="min-w-0"><p className="truncate text-lg font-medium text-midnight">{template.name}</p><p className="text-sm text-charcoal/75">{template.occasionLabel} · personalised digital gift</p></div>
       </div>
       <dl className="mt-5 space-y-2 border-t border-plum/10 pt-4 text-sm">
         {quote.configured ? (
@@ -30,13 +30,13 @@ export function CheckoutSummary({ template, quote, state, error, onPay, onRetry,
             <div className="flex justify-between border-t border-plum/10 pt-2 text-base font-medium"><dt>Total payable</dt><dd>{formatInr(quote.totalPaise!)}</dd></div>
           </>
         ) : (
-          <div className="flex justify-between"><dt>Price</dt><dd className="text-charcoal/70">To be confirmed by the business</dd></div>
+          <div className="flex justify-between"><dt>Price</dt><dd className="text-charcoal/80">To be confirmed by the business</dd></div>
         )}
       </dl>
       <div className="mt-4">
         <label htmlFor="disc" className="text-sm font-medium">Discount code</label>
         <input id="disc" disabled placeholder="Not available yet" className="mt-1 h-11 w-full rounded-xl border border-plum/15 bg-lavender/20 px-3 text-sm" />
-        <p className="mt-1 text-xs text-charcoal/55">Codes are checked on the server once payments are on.</p>
+        <p className="mt-1 text-xs text-charcoal/75">Codes are checked on the server once payments are on.</p>
       </div>
 
       <div className="mt-5" aria-live="polite">
@@ -52,7 +52,7 @@ export function CheckoutSummary({ template, quote, state, error, onPay, onRetry,
           <button type="button" onClick={onPay} disabled={state !== "idle"} className="btn btn-gold disabled:cursor-not-allowed disabled:opacity-50">Pay and publish</button>
         )}
       </div>
-      <p className="mt-3 text-xs text-charcoal/55">Card and UPI details are entered only in the payment provider&apos;s secure window, never on this site.</p>
+      <p className="mt-3 text-xs text-charcoal/75">Card and UPI details are entered only in the payment provider&apos;s secure window, never on this site.</p>
     </section>
   );
 }

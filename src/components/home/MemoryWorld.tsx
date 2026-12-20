@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Reveal } from "@/components/ui/Reveal";
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
+import { ScrollScene } from "@/components/scroll";
 import { ScrapbookViewer } from "@/components/experience/ScrapbookViewer";
 import { useInView } from "@/components/ui/hooks";
 import { Lightbox } from "@/templates/media";
@@ -23,7 +24,7 @@ const PAGES = (open: (i: number) => void) => [
     <p className="hand text-center text-xl text-plum/80">the first chapter</p>
     <div className="absolute left-[2%] top-[11%] w-[62%]"><PolaroidFrame photo={PH[0]!} note="We shared one umbrella and two cups of chai." rotate={-4} onExpand={() => open(0)} /></div>
     <div className="absolute right-[0%] top-[44%] w-[60%]"><PolaroidFrame photo={PH[1]!} note="The playlist broke at kilometre ten. We sang the rest." rotate={3.5} onExpand={() => open(1)} /></div>
-    <p className="absolute inset-x-0 bottom-0 text-center text-[0.7rem] text-charcoal/55">Tap a photo to read its hidden note</p>
+    <p className="absolute inset-x-0 bottom-0 text-center text-[0.7rem] text-charcoal/75">Tap a photo to read its hidden note</p>
   </div>,
   <div key="p2" className="flex h-full flex-col justify-center text-center">
     <p className="hand text-xl text-plum/80">little things</p>
@@ -72,16 +73,16 @@ export function MemoryWorld() {
             <p className="mt-5 text-base text-charcoal/75 sm:text-lg">
               A scrapbook you can really hold: open the cover, turn the pages, flip a photo to find the note someone hid behind it.
             </p>
-            <p className="mt-4 text-sm text-charcoal/60">The photographs shown are sample artwork, not customer memories. Yours will hold your own.</p>
+            <p className="mt-4 text-sm text-charcoal/75">The photographs shown are sample artwork, not customer memories. Yours will hold your own.</p>
             <div className="mt-8">
               <FilterLink occasion="friendship" className="btn btn-primary">Create a Memory Experience</FilterLink>
             </div>
           </Reveal>
         </div>
-        <div className="relative">
-          <ScrapbookViewer pages={PAGES(setLbIdx)} title="Our little memories" subtitle="for someone special" sizeClass="max-w-[460px] lg:max-w-[560px]" />
+        <ScrollScene className="relative">
+          <div className="cam-soft"><ScrapbookViewer pages={PAGES(setLbIdx)} title="Our little memories" subtitle="for someone special" sizeClass="max-w-[460px] lg:max-w-[560px]" /></div>
           <Lightbox photos={PH} index={lbIdx} onClose={() => setLbIdx(null)} onIndex={setLbIdx} />
-        </div>
+        </ScrollScene>
       </div>
     </section>
   );

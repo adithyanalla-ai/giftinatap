@@ -23,7 +23,7 @@ export function AppShell({ children, wide = false, current }: { children: React.
         </div>
       </header>
       <main id="main" className={`mx-auto w-full flex-1 px-4 py-8 sm:px-6 sm:py-12 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>{children}</main>
-      <footer className="border-t border-plum/10 py-6 text-center text-xs text-charcoal/60">
+      <footer className="border-t border-plum/10 py-6 text-center text-xs text-charcoal/75">
         <Link href="/privacy" className="px-3 py-2 underline-offset-4 hover:underline">Privacy</Link>
         <Link href="/terms" className="px-3 py-2 underline-offset-4 hover:underline">Terms</Link>
         <Link href="/contact" className="px-3 py-2 underline-offset-4 hover:underline">Support</Link>

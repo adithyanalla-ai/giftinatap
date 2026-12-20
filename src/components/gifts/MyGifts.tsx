@@ -34,8 +34,8 @@ export function MyGifts() {
 
       <div role="tablist" aria-label="Gift status" className="mt-6 flex gap-1 overflow-x-auto border-b border-plum/10">
         {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`min-h-12 shrink-0 px-4 text-sm ${tab === t.id ? "border-b-2 border-plum font-medium text-plum" : "text-charcoal/65"}`}>
-            {t.label}{drafts && t.id !== "published" ? <span className="ml-1.5 text-xs opacity-60">({(drafts ?? []).filter((d) => (t.id === "all" ? true : t.id === "drafts" ? d.status === "draft" : d.status === "archived")).length})</span> : null}
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`min-h-12 shrink-0 px-4 text-sm ${tab === t.id ? "border-b-2 border-plum font-medium text-plum" : "text-charcoal/75"}`}>
+            {t.label}{drafts && t.id !== "published" ? <span className="ml-1.5 text-xs">({(drafts ?? []).filter((d) => (t.id === "all" ? true : t.id === "drafts" ? d.status === "draft" : d.status === "archived")).length})</span> : null}
           </button>
         ))}
       </div>
@@ -65,7 +65,7 @@ export function MyGifts() {
                           <button className="btn btn-primary !min-h-11 !px-4 !py-1 text-sm">Save</button>
                         </form>
                       ) : <h2 className="truncate text-xl font-medium text-midnight">{d.name}</h2>}
-                      <p className="mt-1 text-sm text-charcoal/65">{t?.name ?? d.templateId} · edited {new Date(d.updatedAt).toLocaleDateString()}</p>
+                      <p className="mt-1 text-sm text-charcoal/75">{t?.name ?? d.templateId} · edited {new Date(d.updatedAt).toLocaleDateString()}</p>
                     </div>
                     <span className="shrink-0 rounded-full bg-lavender/50 px-3 py-1 text-xs text-plum">{d.status === "archived" ? "Archived" : "Draft"}</span>
                   </div>
@@ -95,7 +95,7 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
   return (
     <div className="rounded-3xl border border-dashed border-plum/25 bg-white/60 px-6 py-12 text-center">
       <h2 className="text-2xl font-medium text-midnight">{title}</h2>
-      <p className="mx-auto mt-2 max-w-md text-charcoal/70">{body}</p>
+      <p className="mx-auto mt-2 max-w-md text-charcoal/80">{body}</p>
       {action && <Link href={action.href} className="btn btn-primary mt-6">{action.label}</Link>}
     </div>
   );

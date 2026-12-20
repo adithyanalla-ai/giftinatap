@@ -23,7 +23,7 @@ export function PolaroidFrame({ photo, note, rotate = 0, className = "", sizes =
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo.src} alt={photo.caption || "Photograph"} className="h-full w-full object-cover" draggable={false} />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blush to-lavender text-center text-[0.65rem] font-medium uppercase tracking-[0.14em] text-plum/70" role="img" aria-label="Photo placeholder">
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blush to-lavender text-center text-[0.65rem] font-medium uppercase tracking-[0.14em] text-plum/85" role="img" aria-label="Photo placeholder">
             Your photo here
           </div>
         )}
@@ -50,13 +50,13 @@ export function PolaroidFrame({ photo, note, rotate = 0, className = "", sizes =
           type="button"
           onClick={() => setFlipped((f) => !f)}
           aria-pressed={flipped}
-          aria-label={`${photo.caption || "Memory"}: ${flipped ? "show the photo" : "read the hidden note"}`}
           className="block w-full text-left transition-transform duration-300 [transition-timing-function:var(--ease-bounce)] hover:-translate-y-1 active:scale-[0.97]"
           style={{ perspective: "900px" }}
         >
+          <span className="sr-only">{flipped ? "Show the photo. " : "Read the hidden note. "}</span>
           <div className="relative w-full transition-transform duration-700 [transition-timing-function:var(--ease-soft)]" style={{ transformStyle: "preserve-3d", transform: flipped ? "rotateY(180deg)" : "none" }}>
-            <div style={{ backfaceVisibility: "hidden" }}>{face}</div>
-            <div className="absolute inset-0 flex items-center justify-center bg-[#fffaf2] p-[12%] text-center shadow-soft" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", backgroundImage: "url(/assets/paper-texture-320.webp)", backgroundSize: "cover" }}>
+            <div style={{ backfaceVisibility: "hidden", visibility: flipped ? "hidden" : "visible", transition: "visibility 0s linear 0.35s" }}>{face}</div>
+            <div className="absolute inset-0 flex items-center justify-center bg-[#fffaf2] p-[12%] text-center shadow-soft" style={{ backfaceVisibility: "hidden", visibility: flipped ? "visible" : "hidden", transition: "visibility 0s linear 0.35s", transform: "rotateY(180deg)", backgroundImage: "url(/assets/paper-texture-320.webp)", backgroundSize: "cover" }}>
               <p className="hand text-[clamp(1.05rem,6cqw,1.5rem)] leading-snug text-plum">{note}</p>
             </div>
           </div>
