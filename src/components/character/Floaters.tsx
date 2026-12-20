@@ -12,7 +12,9 @@ export function Floaters({ kind = "heart", count = 7, className = "", seed = 1, 
   return (
     <div aria-hidden className={`floaters pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
       {Array.from({ length: count }).map((_, i) => {
-        const r = (n: number) => ((Math.sin((i + 1) * 12.9898 * n + seed * 78.233) * 43758.5453) % 1 + 1) % 1;
+        // Integer hash, not Math.sin: sin() can differ in the last digits between the server and the browser, which
+        // made the server markup differ from the client's (a hydration mismatch). Integer maths is identical everywhere.
+        const r = (n: number) => { let h = Math.imul((i + 1) * 97 + n * 131 + seed * 8191, 2654435761); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return ((h >>> 0) % 10000) / 10000; };
         return (
           <span key={i} className={`floater floater-${kind} ${calm ? "floater-calm" : ""}`}
             style={{ left: `${6 + r(1) * 88}%`, fontSize: `${0.7 + r(2) * 0.9}rem`, color: COLORS[i % COLORS.length], animationDelay: `${-r(3) * 9}s`, animationDuration: `${(calm ? 12 : 8) + r(4) * 6}s`, ["--sway" as string]: `${(r(5) - 0.5) * 60}px` }}>

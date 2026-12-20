@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { sfx } from "@/lib/sound";
+import { sfx, type Sfx } from "@/lib/sound";
 import { ScrollScene } from "@/components/scroll";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox } from "@/templates/media";
@@ -162,7 +162,8 @@ export function FlipCards({ items, tone = "light" }: { items: { a: string; b: st
 }
 
 /** Timers that are always cleared on unmount, for stepped character moments. */
-export function useStepper(total: number, ms = 420) {
+/** Steps through `total` poses. `fx` plays once at pose index `fxAt` so the sound lands with the action, not before it. */
+export function useStepper(total: number, ms = 420, fx?: Sfx, fxAt = 1) {
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
   const t = useRef<number[]>([]);
@@ -171,9 +172,10 @@ export function useStepper(total: number, ms = 420) {
   const play = () => {
     if (running) return;
     t.current.forEach((x) => window.clearTimeout(x)); t.current = [];
-    if (reduced) { setStep(total - 1); return; }
+    if (reduced) { setStep(total - 1); if (fx) sfx(fx); return; }
     setRunning(true); setStep(0);
-    for (let i = 1; i < total; i++) t.current.push(window.setTimeout(() => { setStep(i); if (i === total - 1) setRunning(false); }, i * ms));
+    if (fx && fxAt <= 0) sfx(fx);
+    for (let i = 1; i < total; i++) t.current.push(window.setTimeout(() => { setStep(i); if (fx && i === fxAt) sfx(fx); if (i === total - 1) setRunning(false); }, i * ms));
   };
   const reset = () => { t.current.forEach((x) => window.clearTimeout(x)); t.current = []; setStep(0); setRunning(false); };
   return { step, running, play, reset, done: step === total - 1 && !running };

@@ -79,11 +79,11 @@ export function Character({ source, step, width = "12rem", motion = "breathe", e
   const a11y = decorative ? { "aria-hidden": true as const } : { role: "img" as const, "aria-label": label };
 
   return (
-    <div ref={box} className={`relative ${entr} ${className}`} style={{ width, aspectRatio: `${w} / ${h}`, transform: flip ? "scaleX(-1)" : undefined }} {...a11y}>
+    <div ref={box} className={`relative ${entr} ${className}`} style={{ width, maxWidth: "100%", aspectRatio: `${w} / ${h}`, transform: flip ? "scaleX(-1)" : undefined }} {...a11y}>
       <div className={`absolute inset-0 ${cls}`}>
         {source.kind === "pose" && poses.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={p} src={frameSrc(source.sheet, p)} alt="" draggable={false} decoding="async" loading={priority || i === idx ? "eager" : "lazy"} onError={() => setFailed(true)}
+          <img key={`${i}-${p}`} src={frameSrc(source.sheet, p)} alt="" draggable={false} decoding="async" loading={priority || i === idx ? "eager" : "lazy"} onError={() => setFailed(true)}
             className="char-frame absolute inset-0 h-full w-full select-none object-contain" style={{ opacity: i === idx ? 1 : 0 }} />
         ))}
         {source.kind === "image" && (

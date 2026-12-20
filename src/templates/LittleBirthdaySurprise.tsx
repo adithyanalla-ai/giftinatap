@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
@@ -21,7 +22,7 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
   const [out, setOut] = useState(false);
   const to = c.recipientName || "you";
   const age = x(c, "age");
-  const openGift = (i: number) => { setOpened((s) => new Set(s).add(i)); setBurst((b) => b + 1); };
+  const openGift = (i: number) => { sfx("giftOpen"); setOpened((s) => new Set(s).add(i)); setBurst((b) => b + 1); };
   return (
     <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff0d9 0%,#ffe0d0 30%,#f6d9e3 62%,#e9defa 100%)" }}>
       <Confetti burst={burst} />

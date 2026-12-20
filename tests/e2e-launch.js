@@ -43,12 +43,12 @@ async function page(b, o = {}) {
   // ---- Audio: nothing starts before a gesture ----
   p = await page(b);
   await p.addInitScript(() => { window.__ac = 0; const A = window.AudioContext; if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ac++; } }; });
-  await p.goto(`${BASE}/preview/birthday-wonderland?embed=1`, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+  await p.goto(`${BASE}/preview/birthday-wonderland`, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
   ok("audio: no AudioContext before a gesture", (await p.evaluate(() => window.__ac)) === 0);
-  await p.getByText("Sound", { exact: true }).click();
-  ok("audio: music is disabled while sound is off", await p.getByRole("button", { name: "Play music" }).isDisabled());
-  await p.getByRole("button", { name: "Sound off" }).click();
-  await p.getByRole("button", { name: "Play music" }).click(); await p.waitForTimeout(400);
+  await p.getByRole("button", { name: "Music and volume" }).click();
+  ok("audio: music is disabled while sound is off", await p.getByTestId("music-toggle").isDisabled());
+  await p.getByTestId("bar-sound").click(); await p.waitForTimeout(500);
+  await p.getByTestId("music-toggle").click(); await p.waitForTimeout(400);
   ok("audio: music plays only after sound is turned on", await p.getByRole("button", { name: "Pause music" }).count() === 1);
   await p.getByRole("button", { name: "Pause music" }).click();
   ok("audio: pause works", await p.getByRole("button", { name: "Play music" }).count() === 1);

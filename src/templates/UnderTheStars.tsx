@@ -40,7 +40,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
 
   const release = (i: number) => {
     if (state[i] !== "idle") return;
-    sfx("chime");
+    sfx("lantern");
     setState((s) => s.map((v, k) => (k === i ? "lit" : v)));
     setOrder((o) => (o.includes(i) ? o : [...o, i]));
     timers.current.push(window.setTimeout(() => setState((s) => s.map((v, k) => (k === i ? "released" : v))), reduced ? 100 : 1100));
@@ -72,7 +72,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
         <div className="relative">
           <p className="hand text-3xl text-[#e2bc76]">for {c.recipientName || "you"}</p>
           <h1 className="mt-3 text-[clamp(2.6rem,11vw,5.5rem)] font-medium leading-[1.02]">Under the <em className="italic text-[#e2bc76]">stars</em></h1>
-          {!started ? <button type="button" onClick={scene.start} className="btn btn-gold mt-10">Begin</button> : <p className="mt-8 text-sm text-ivory/80 hint-bob">Scroll down gently</p>}
+          {!started ? <button type="button" data-intro-gate onClick={scene.start} className="btn btn-gold mt-10">Begin</button> : <p className="mt-8 text-sm text-ivory/80 hint-bob">Scroll down gently</p>}
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
@@ -26,7 +27,7 @@ export function ReasonsYoureSpecial({ content: c }: TemplateProps) {
         <Glow className="left-1/2 top-1/4 -translate-x-1/2" color="rgba(226,188,118,.4)" />
         <div className="mx-auto flex max-w-md flex-col items-center">
           <p className="hand text-3xl text-[#e2bc76]">for {to}</p>
-          <button type="button" aria-label={open ? "The gift is open" : "Tap to open the gift"} onClick={() => setOpen(true)} disabled={open} className={`relative mt-2 w-[min(70vw,16rem)] transition-transform duration-700 ${open ? "scale-110" : "hover:scale-105"}`}>
+          <button type="button" data-intro-gate aria-label={open ? "The gift is open" : "Tap to open the gift"} onClick={() => { sfx("giftOpen"); setOpen(true); }} disabled={open} className={`relative mt-2 w-[min(70vw,16rem)] transition-transform duration-700 ${open ? "scale-110" : "hover:scale-105"}`}>
             <Art asset={open ? "giftBoxOpen" : "giftBoxClosed"} sizes="256px" priority />
           </button>
           <h1 className="mt-4 font-heading text-[clamp(2.2rem,9vw,4rem)] leading-tight"><Unveil text={x(c, "title", "Reasons you're special")} /></h1>

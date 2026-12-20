@@ -1,21 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
 import { Depth, Unveil } from "@/components/scroll";
 import { accentVars, x, type TemplateProps } from "./shared";
 import { Chapter, FlipCards, Letter, PolaroidDeck, lines, pairs, useStepper } from "./v3/kit";
 import { usePhotos } from "./media";
+import { sfx } from "@/lib/sound";
+import { Photobooth } from "@/components/photobooth/Photobooth";
+import { usePhotobooth } from "@/components/photobooth/context";
+import type { PhotoSlot } from "@/lib/templates/types";
 
 /** Partners in Crime: energetic but controlled. Every character moment is a tap, none loops loudly. */
 export function PartnersInCrime({ content: c }: TemplateProps) {
-  const photos = usePhotos(c);
+  const gift = usePhotos(c);
+  const { mode } = usePhotobooth();
+  const [booth, setBooth] = useState(false);
+  // A photobooth photo taken in this visit. In the studio it is saved into the gift's own photos instead,
+  // so this temporary copy exists only for sample previews and recipients (never saved, never uploaded).
+  const [mine, setMine] = useState<PhotoSlot | null>(null);
+  useEffect(() => () => { if (mine?.src) URL.revokeObjectURL(mine.src); }, [mine]);
+  const takeMine = (blob: Blob, caption: string) => {
+    if (mode !== "studio") setMine({ id: "booth", src: URL.createObjectURL(blob), caption: caption || "Just now, together" });
+    selfie.play();
+  };
+  const photos = mine ? [mine, ...gift] : gift;
   const jokes = pairs(x(c, "jokes"));
-  const dates = lines(x(c, "photoDates"), 12);
-  const hf = useStepper(4, 320);
+  const dates = [...(mine ? ["Just now"] : []), ...lines(x(c, "photoDates"), 12)];
+  const hf = useStepper(4, 320, "highFive", 2);
   const selfie = useStepper(9, 360);
-  const swap = useStepper(9, 380);
+  const swap = useStepper(9, 380, "swap", 4);
   const [snacks, setSnacks] = useState(0);
   const to = c.recipientName || "you";
   const sayings = lines(x(c, "snackLines"), 6);
@@ -35,13 +50,13 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
 
       {/* 2. Snacks */}
       <Chapter label="Snack break" className="text-center">
-        <div className="mx-auto max-w-3xl items-center gap-6 md:grid md:grid-cols-2">
-          <Depth depth={-20} className="mx-auto w-fit"><Character source={pose("snacks", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={Math.min(8, snacks * 2)} width="min(84vw,27rem)" enter="left" motion="breathe" /></Depth>
-          <div className="mt-5 md:mt-0 md:text-left">
+        <div className="mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10">
+          <Depth depth={-20} className="mx-auto w-full max-w-[27rem]"><Character source={pose("snacks", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={Math.min(8, snacks * 2)} width="100%" enter="left" motion="breathe" /></Depth>
+          <div className="mt-2 min-w-0 md:mt-0 md:text-left">
             <p className="hand text-3xl text-plum">emergency meeting</p>
             <h2 className="font-heading text-[clamp(1.8rem,5vw,2.8rem)]">{x(c, "snackTitle", "Snacks first. Always.")}</h2>
             <p className="mt-3 min-h-[3.5rem] font-heading text-xl italic text-charcoal/85" aria-live="polite">{snacks === 0 ? "Tap to pass the bowl." : sayings.length ? sayings[(snacks - 1) % sayings.length] : "Shared snacks taste better. That's science."}</p>
-            <button type="button" className="btn btn-ghost mt-3 !min-h-11" onClick={() => setSnacks((s) => (s >= 4 ? 0 : s + 1))}>{snacks >= 4 ? "Start over" : "Share a snack"}</button>
+            <button type="button" className="btn btn-ghost mt-3 !min-h-11" onClick={() => { if (snacks < 4) sfx("crunch"); setSnacks((s) => (s >= 4 ? 0 : s + 1)); }}>{snacks >= 4 ? "Start over" : "Share a snack"}</button>
           </div>
         </div>
       </Chapter>
@@ -63,7 +78,16 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
           <Character source={pose("selfie", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={selfie.step} width="min(82vw,25rem)" motion="breathe" enter="right" />
           <h2 className="mt-3 font-heading text-3xl text-plum">{selfie.done ? "Framed forever" : "Selfie time"}</h2>
           <p className="mt-1 text-charcoal/75">{selfie.done ? x(c, "selfieNote", "Best photo we never actually took.") : "Squish in. Tap when ready."}</p>
-          <button type="button" className="btn btn-gold mt-4" onClick={selfie.done ? selfie.reset : selfie.play} disabled={selfie.running}>{selfie.done ? "Retake" : selfie.running ? "Smile…" : "Say cheese"}</button>
+          <button type="button" data-testid="say-cheese" className="btn btn-gold mt-4" onClick={() => setBooth(true)} disabled={selfie.running}>{selfie.running ? "Smile…" : mine ? "Take another" : "Say cheese"}</button>
+          {mine && (
+            <figure data-testid="booth-souvenir" className="mt-6 w-48 rotate-[-2deg] bg-[#fffdf9] p-2 pb-3 shadow-object">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={mine.src} alt={mine.caption} className="aspect-[5/4] w-full object-cover" />
+              <figcaption className="hand mt-1 truncate text-center text-xl text-plum">{mine.caption}</figcaption>
+            </figure>
+          )}
+          {mine && <button type="button" className="mt-3 min-h-11 text-sm text-plum underline underline-offset-4" onClick={() => setMine(null)}>Remove this photo</button>}
+          <Photobooth open={booth} onClose={() => setBooth(false)} onUse={takeMine} />
         </div>
       </Chapter>
 
