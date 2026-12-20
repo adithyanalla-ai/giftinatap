@@ -43,9 +43,9 @@ export function PolaroidDeck({ photos, dates = [], tone = "light" }: { photos: P
   const tilt = [-4, 3, -2, 4, -3, 2];
   return (
     <>
-      <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-0 sm:gap-y-0 lg:grid-cols-4" role="list">
+      <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-6 lg:grid-cols-4" role="list">
         {photos.map((p, i) => (
-          <li key={p.id} className={`relative ${i % 2 ? "mt-8 sm:mt-0" : ""} ${i % 3 === 1 ? "sm:mt-12" : ""} sm:-mx-2`} style={{ zIndex: i % 3 }}>
+          <li key={p.id} className={`relative ${i % 2 ? "mt-8 sm:mt-0" : ""} ${i % 3 === 1 ? "sm:mt-12" : ""}`} style={{ zIndex: i % 3 }}>
             <button type="button" onClick={() => lb.open(i)} aria-label={`Open photo: ${p.caption || dates[i] || `photo ${i + 1}`}`} className="polaroid group block w-full bg-[#fffdf9] p-2 pb-9 text-left shadow-object transition-transform duration-500 hover:-translate-y-1 hover:rotate-0 focus-visible:rotate-0" style={{ rotate: `${tilt[i % tilt.length]}deg` }}>
               <span className="relative block aspect-[4/5] overflow-hidden bg-blush">
                 <SmartImg src={p.src!} alt="" slot={p} sizes="(min-width:1024px) 260px, 46vw" />

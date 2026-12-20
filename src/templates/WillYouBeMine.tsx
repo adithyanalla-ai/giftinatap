@@ -58,7 +58,7 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
             <Floaters kind="petal" count={9} seed={4} />
             <div className="mx-auto max-w-4xl items-center gap-8 md:grid md:grid-cols-2">
               <Depth depth={-24} className="mx-auto w-fit">
-                <Character source={pose("bouquet", [3, 4, 5, 6, 7], 900)} width="min(80vw,22rem)" enter="left" motion="breathe" />
+                <Character source={pose("bouquet", [3, 4, 5, 6, 7], 900)} width="min(80vw,26rem)" enter="left" motion="breathe" />
               </Depth>
               <div className="mt-6 md:mt-0 md:text-left">
                 <p className="hand text-3xl text-plum">first, these</p>

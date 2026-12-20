@@ -25,7 +25,7 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
         <Glow className="left-1/2 top-16 -translate-x-1/2" color="rgba(255,184,160,.35)" />
         <div className="mx-auto flex max-w-xl flex-col items-center">
           <Bubble side="left" className="mb-3 !bg-[#fff8f0]">{x(c, "greeting", "Hi, my favourite human!")}</Bubble>
-          <Character source={pose("hug", [0, 1, 2], 1200)} width="min(82vw,22rem)" enter="pop" motion="breathe" priority />
+          <Character source={pose("hug", [0, 1, 2], 1200)} width="min(82vw,26rem)" enter="pop" motion="breathe" priority />
           <h1 className="mt-5 font-heading text-[clamp(2.4rem,10vw,4.6rem)] leading-[1.03]"><Unveil text={x(c, "title", `This one is for ${to}`)} /></h1>
           <p className="hand mt-3 text-2xl text-[#ffb8a0]">{c.senderName ? `from ${c.senderName}` : "with love"}</p>
         </div>
@@ -61,7 +61,7 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
         <p className="hand text-3xl text-[#ffb8a0]">chapter three</p>
         <h2 className="font-heading text-[clamp(1.9rem,5vw,3rem)]">{gave ? "They're all yours" : "I brought you something"}</h2>
         <div className="mx-auto mt-4 flex max-w-md flex-col items-center">
-          <Character source={pose("bouquet", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={gave ? bq.step : 0} width="min(80vw,20rem)" motion="breathe" />
+          <Character source={pose("bouquet", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={gave ? bq.step : 0} width="min(80vw,24rem)" motion="breathe" />
           {!gave ? (
             <button type="button" className="btn btn-gold mt-5" onClick={() => { setGave(true); bq.play(); }}>Open the surprise</button>
           ) : (
@@ -73,7 +73,7 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
       {/* 5. Virtual hug */}
       <Chapter label="A hug" className="text-center">
         <div className="mx-auto flex max-w-md flex-col items-center">
-          <Character source={pose("hug", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={hug.step} width="min(82vw,21rem)" motion="breathe" />
+          <Character source={pose("hug", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={hug.step} width="min(82vw,25rem)" motion="breathe" />
           <h2 className="mt-4 font-heading text-3xl">{hug.done ? "Held. For as long as you like." : "Need a hug?"}</h2>
           <button type="button" onClick={hug.done ? hug.reset : hug.play} disabled={hug.running} className="btn btn-light mt-4">{hug.done ? "Hug again" : hug.running ? "Hugging…" : "Send a virtual hug"}</button>
         </div>

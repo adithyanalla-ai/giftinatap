@@ -29,7 +29,7 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
         <Floaters kind="sparkle" count={9} seed={41} />
         <div className="mx-auto flex max-w-xl flex-col items-center">
           <Bubble side="right" className="mb-3">Surprise!</Bubble>
-          <Character source={pose("gifts", [2, 3, 4, 6], 1100)} width="min(82vw,22rem)" enter="pop" motion="hop" priority />
+          <Character source={pose("gifts", [2, 3, 4, 6], 1100)} width="min(82vw,26rem)" enter="pop" motion="hop" priority />
           <h1 className="mt-4 font-heading text-[clamp(2.4rem,10vw,4.6rem)] leading-[1.03] text-plum"><Unveil text={x(c, "title", `Happy birthday, ${to}!`)} /></h1>
           <p className="hand mt-2 text-2xl text-charcoal/80">{age ? `${age} looks amazing on you` : x(c, "greeting", "Today is all yours.")}</p>
         </div>

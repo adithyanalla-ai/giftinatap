@@ -56,7 +56,7 @@ export function ReasonsYoureSpecial({ content: c }: TemplateProps) {
             <div className="mx-auto flex max-w-md flex-col items-center">
               {all || reasons.length === 0 ? (
                 <>
-                  <Character source={pose("gifts", [6, 7, 8], 1100)} width="min(80vw,20rem)" enter="pop" motion="hop" />
+                  <Character source={pose("gifts", [6, 7, 8], 1100)} width="min(80vw,24rem)" enter="pop" motion="hop" />
                   <p className="note-in mt-3 font-heading text-2xl italic text-[#f6d9e3]" role="status">{x(c, "surpriseLine", "You found them all. There are a hundred more.")}</p>
                 </>
               ) : (

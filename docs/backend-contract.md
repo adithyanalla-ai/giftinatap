@@ -43,3 +43,24 @@ Gift {
 
 `idle → validating → uploading(progress) → publishing → success{url} | failure{message, retry}`.
 Share actions (copy, WhatsApp, native share, QR, unpublish) appear only after `success` from a real call.
+
+## Character-world templates (v3): what the backend must know
+
+The six character templates add **no new endpoints and no new storage shape**. They use the same `GiftContent` document
+(`recipientName`, `senderName`, `message`, `accent`, `musicUrl`, `extras`, `photos`), so the existing `gifts` table and
+`photos` bucket described above are enough. Template ids to whitelist: `will-you-be-mine`, `my-favourite-human`,
+`partners-in-crime`, `sorry-my-favourite-person`, `reasons-youre-special`, `little-birthday-surprise`.
+
+Things the server must handle that are new in practice:
+
+- **Longer `extras` values.** Reasons, wishes, inside jokes and photo dates are newline separated lists stored in single
+  `extras` strings (up to about 1.6 KB each). Validate by length and strip control characters; render as text only.
+- **The proposal answer is NOT collected.** "Yes" and "Not yet" in *Will You Be Mine?* only change what the recipient sees
+  on their own screen. Nothing is sent. If you ever want to notify the sender, that needs a new, explicit, opt-in endpoint
+  (for example `POST /api/gifts/:id/response`), a privacy notice and consent wording. It is deliberately not built.
+- **Sample art must never be published.** `sampleSrc` is stripped before save, as it already is for drafts.
+- **Character artwork is static, bundled and public** under `/assets/v3`. It needs no storage, signing or per-gift copy.
+- **Music** stays optional and licensed by the customer. Nothing plays until the recipient taps.
+
+Until Supabase and Razorpay are connected, `publishing.ts` still reports "not enabled" and the studio shows that honestly.
+Previews, Quick Preview and drafts work without any backend.

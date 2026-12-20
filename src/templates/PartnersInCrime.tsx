@@ -26,7 +26,7 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
         <Floaters kind="sparkle" count={8} seed={11} />
         <div className="mx-auto flex max-w-xl flex-col items-center">
           <Bubble side="right" className="mb-3">{hf.done ? "Boom. Official." : x(c, "greeting", "Oi, partner!")}</Bubble>
-          <Character source={pose("highfive", [0, 1, 2, 3])} step={hf.step} width="min(84vw,23rem)" enter="pop" motion="bob" priority />
+          <Character source={pose("highfive", [0, 1, 2, 3])} step={hf.step} width="min(84vw,27rem)" enter="pop" motion="bob" priority />
           <h1 className="mt-4 font-heading text-[clamp(2.4rem,10vw,4.6rem)] leading-[1.03] text-plum"><Unveil text={x(c, "title", `${to}, we need to talk`)} /></h1>
           <p className="mt-3 text-charcoal/80">{x(c, "intro", "About how ridiculous (and wonderful) we are together.")}</p>
           <button type="button" className="btn btn-gold mt-6" onClick={hf.done ? hf.reset : hf.play} disabled={hf.running}>{hf.done ? "Again!" : "High five"}</button>
@@ -36,7 +36,7 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
       {/* 2. Snacks */}
       <Chapter label="Snack break" className="text-center">
         <div className="mx-auto max-w-3xl items-center gap-6 md:grid md:grid-cols-2">
-          <Depth depth={-20} className="mx-auto w-fit"><Character source={pose("snacks", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={Math.min(8, snacks * 2)} width="min(84vw,23rem)" enter="left" motion="breathe" /></Depth>
+          <Depth depth={-20} className="mx-auto w-fit"><Character source={pose("snacks", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={Math.min(8, snacks * 2)} width="min(84vw,27rem)" enter="left" motion="breathe" /></Depth>
           <div className="mt-5 md:mt-0 md:text-left">
             <p className="hand text-3xl text-plum">emergency meeting</p>
             <h2 className="font-heading text-[clamp(1.8rem,5vw,2.8rem)]">{x(c, "snackTitle", "Snacks first. Always.")}</h2>
@@ -60,7 +60,7 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
       {/* 4. Selfie */}
       <Chapter label="Selfie" className="text-center">
         <div className="mx-auto flex max-w-md flex-col items-center">
-          <Character source={pose("selfie", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={selfie.step} width="min(82vw,21rem)" motion="breathe" enter="right" />
+          <Character source={pose("selfie", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={selfie.step} width="min(82vw,25rem)" motion="breathe" enter="right" />
           <h2 className="mt-3 font-heading text-3xl text-plum">{selfie.done ? "Framed forever" : "Selfie time"}</h2>
           <p className="mt-1 text-charcoal/75">{selfie.done ? x(c, "selfieNote", "Best photo we never actually took.") : "Squish in. Tap when ready."}</p>
           <button type="button" className="btn btn-gold mt-4" onClick={selfie.done ? selfie.reset : selfie.play} disabled={selfie.running}>{selfie.done ? "Retake" : selfie.running ? "Smile…" : "Say cheese"}</button>
@@ -82,10 +82,10 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
       <Chapter label="Gift swap" className="text-center">
         <Floaters kind="sparkle" count={swap.done ? 8 : 0} seed={13} />
         <div className="mx-auto flex max-w-md flex-col items-center">
-          <Character source={pose("gifts", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={swap.step} width="min(82vw,21rem)" motion="breathe" />
+          <Character source={pose("gifts", [0, 1, 2, 3, 4, 5, 6, 7, 8])} step={swap.step} width="min(82vw,25rem)" motion="breathe" />
           <h2 className="mt-3 font-heading text-3xl text-plum">{swap.done ? "Best swap ever" : "Gift exchange"}</h2>
           <p className="mt-1 text-charcoal/80">{swap.done ? x(c, "giftNote", "The real gift is that you exist. (Cheesy, but true.)") : "On three. One… two…"}</p>
-          <button type="button" className="btn btn-light mt-4" onClick={swap.done ? swap.reset : swap.play} disabled={swap.running}>{swap.done ? "Swap again" : "Swap!"}</button>
+          <button type="button" className="btn btn-gold mt-4" onClick={swap.done ? swap.reset : swap.play} disabled={swap.running}>{swap.done ? "Swap again" : "Swap!"}</button>
         </div>
       </Chapter>
 
