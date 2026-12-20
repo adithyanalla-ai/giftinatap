@@ -1,6 +1,7 @@
 import { Nav } from "@/components/home/Nav";
 import { Hero } from "@/components/home/Hero";
 import { Boutique } from "@/components/home/Boutique";
+import { Packs } from "@/components/home/Packs";
 import { BirthdayWorld } from "@/components/home/BirthdayWorld";
 import { WeddingWorld } from "@/components/home/WeddingWorld";
 import { RomanticUniverse } from "@/components/home/RomanticUniverse";
@@ -22,6 +23,7 @@ export default function HomePage() {
       <main id="main">
         <Hero />
         <Boutique />
+        <Packs />
         <BirthdayWorld />
         <WeddingWorld />
         <RomanticUniverse />

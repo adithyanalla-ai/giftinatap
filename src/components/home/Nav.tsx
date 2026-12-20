@@ -7,6 +7,7 @@ import { SoundToggle } from "@/components/ui/SoundToggle";
 
 const LINKS = [
   { href: "/#collection", label: "Explore Gifts" },
+  { href: "/#packs", label: "Gift Packs" },
   { href: "/#occasions", label: "Occasions" },
   { href: "/#how-it-works", label: "How It Works" },
 ];

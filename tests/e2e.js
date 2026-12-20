@@ -84,7 +84,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
     return cp.includes("inset") ? 0 : 1 + (r.bottom > c.bottom ? 1 : 0);
   });
   ok("envelope: letter layer is clipped to the envelope", hang === 0, `(${hang})`);
-  await p.waitForTimeout(2600);
+  await p.waitForTimeout(3400);
   ok("royal-vows: names visible after opening", (await opacity(p, "Ira")) > 0.95);
 
   // Secret Celebration: details only after the reveal; accessible alternative works
@@ -123,21 +123,14 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   await g.click(); await g.click({ force: true, timeout: 300 }).catch(() => {}); await p.waitForTimeout(3400);
   ok("birthday: heading visible after opening", (await opacity(p, "Happy")) > 0.95);
 
-  // Quick Preview: modes, restart, close, focus return
+  // Product cards: premium thumbnail listing (no phone mockup / quick preview / carousel overlays); Preview Experience opens the real experience
   p = await page(b, { viewport: { width: 1440, height: 900 } });
   await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await p.locator("#collection").scrollIntoViewIfNeeded();
-  await p.locator('button:has-text("Quick Preview")').first().click(); await p.waitForTimeout(1500);
-  ok("quick preview: dialog open", await p.locator("dialog[open]").count() === 1);
-  const mobBox = await p.locator("dialog iframe").boundingBox();
-  await p.click('button:has-text("Desktop")'); await p.waitForTimeout(900);
-  const deskBox = await p.locator("dialog iframe").boundingBox();
-  ok("quick preview: desktop mode is wider than mobile", deskBox.width > mobBox.width * 1.8, `(${Math.round(mobBox.width)} -> ${Math.round(deskBox.width)})`);
-  ok("quick preview: iframe fits viewport", deskBox.y + deskBox.height <= 900);
-  await p.click('button:has-text("Restart")'); await p.waitForTimeout(500);
-  await p.click('dialog button:has-text("Close")'); await p.waitForTimeout(500);
-  ok("quick preview: closes", await p.locator("dialog[open]").count() === 0);
-  ok("quick preview: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
+  ok("cards: no Quick Preview or Play Preview overlays", await p.locator('button:has-text("Quick Preview"), button:has-text("Play preview")').count() === 0);
+  await p.getByRole("link", { name: /Preview Experience of Birthday Wonderland/ }).click(); await p.waitForTimeout(1200);
+  ok("cards: Preview Experience opens the real interactive preview", p.url().endsWith("/preview/birthday-wonderland") && await p.locator('button[aria-label^="Tap to open"]').count() >= 1);
+  ok("cards: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
 
   // ---- V2.5 ----
   const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC", "base64");
@@ -208,45 +201,6 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   ok("studio: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
 
   // ---- Scroll storytelling ----
-  // Animated homepage cards: hover plays one real-capture film at a time; pause/stop works; mobile has a visible Play action
-  p = await page(b, { viewport: { width: 1440, height: 900 } });
-  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await p.locator("#collection").scrollIntoViewIfNeeded(); await p.waitForTimeout(800);
-  const cards = p.locator("#collection article");
-  await cards.nth(0).hover(); await p.waitForTimeout(600);
-  ok("cards: hover plays a preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
-  await cards.nth(1).hover(); await p.waitForTimeout(600);
-  ok("cards: only one preview plays at a time", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
-  await p.getByRole("button", { name: /Stop of/ }).first().click({ force: true }); await p.waitForTimeout(300);
-  ok("cards: stop ends the preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 0);
-  ok("cards: no console errors (desktop)", p.errs.length === 0, JSON.stringify(p.errs));
-  p = await page(b, { viewport: { width: 390, height: 844 }, hasTouch: true });
-  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await p.locator("#collection").scrollIntoViewIfNeeded(); await p.waitForTimeout(800);
-  const playBtn = p.getByRole("button", { name: /Play preview/ }).first();
-  ok("cards: mobile shows a Play preview action", await playBtn.count() === 1);
-  await playBtn.scrollIntoViewIfNeeded(); await playBtn.tap({ force: true }); await p.waitForTimeout(500);
-  ok("cards: mobile Play starts the preview", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 1);
-  await p.getByRole("button", { name: /Stop of/ }).first().click({ force: true }); await p.waitForTimeout(300);
-  ok("cards: mobile Stop ends it", await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count() === 0);
-
-  // Scroll engine measures the iframe's own viewport (Quick Preview), not the parent page
-  p = await page(b, { viewport: { width: 1440, height: 900 } });
-  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await p.locator("#collection").scrollIntoViewIfNeeded();
-  await p.locator('button:has-text("Quick Preview")').nth(2).click(); await p.waitForTimeout(2000);
-  const fr = p.frames().find((f) => f.url().includes("/preview/"));
-  ok("quick preview: embedded sample loaded", !!fr);
-  if (fr) {
-    await fr.evaluate(() => [...document.querySelectorAll("button")].find((x) => /skip the envelope|tap to open|tap to enter|break the seal|begin|open the scrapbook/i.test((x.getAttribute("aria-label") || "") + x.textContent))?.click());
-    await p.waitForTimeout(3800);
-    const before = await fr.evaluate(() => [...document.querySelectorAll("*")].filter((e) => e.style && e.style.getPropertyValue("--r")).length);
-    await fr.evaluate(() => window.scrollTo(0, 1400)); await p.waitForTimeout(500);
-    const winY = await fr.evaluate(() => window.scrollY);
-    ok("quick preview: iframe scrolls in its own context", winY > 0 && (await p.evaluate(() => window.scrollY)) < 3000, `${winY}`);
-    ok("quick preview: scroll variables set inside the iframe", before >= 0 && await fr.evaluate(() => [...document.querySelectorAll("*")].some((e) => e.style && e.style.getPropertyValue("--r") !== "")));
-  }
-
   // Reduced motion: scroll effects fall back to the finished state (text fully visible)
   p = await page(b, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   await p.goto(`${BASE}/preview/sacred-beginnings?embed=1`, { waitUntil: "networkidle" });

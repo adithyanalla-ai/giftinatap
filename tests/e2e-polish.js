@@ -46,27 +46,15 @@ async function axe(p) {
   const balloon = p.locator('#birthday button[aria-label^="Pop balloon"]').first();
   if (await balloon.count()) { await balloon.focus(); await p.keyboard.press("Space"); await p.waitForTimeout(800); ok("keyboard: balloon pops with Space", await p.locator("#birthday").innerText().then((t) => /1 OF 6|1 of 6/i.test(t))); }
   const env = p.locator("#final-surprise button[aria-label]").first(); await env.focus(); await p.keyboard.press("Enter"); await p.waitForTimeout(4500);
-  ok("keyboard: final envelope opens and CTA appears", await p.getByRole("link", { name: "Make Someone Smile" }).first().isVisible());
+  ok("keyboard: final envelope opens and CTA appears", await p.getByRole("link", { name: "Create a Gift" }).first().isVisible());
   ok("a11y: one h1 on the homepage", await p.locator("h1").count() === 1);
 
-  // ---- Dialog focus: Quick Preview returns focus to its opener ----
-  const qp = p.locator('button:has-text("Quick Preview")').first(); await qp.scrollIntoViewIfNeeded(); await qp.focus(); await p.keyboard.press("Enter"); await p.waitForTimeout(900);
-  ok("dialog: Quick Preview opens", await p.locator("dialog[open]").count() === 1);
-  await p.keyboard.press("Escape"); await p.waitForTimeout(700);
-  ok("dialog: closes with Escape and restores focus", await p.locator("dialog[open]").count() === 0 && /Quick Preview/.test(await p.evaluate(() => document.activeElement?.textContent || "")));
-
-  // ---- Quick Preview preserves the homepage scroll position ----
-  for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-    p = await page(b, { viewport: vp }); await p.goto(BASE, { waitUntil: "networkidle" });
-    await p.evaluate(() => scrollTo({ top: 2600, behavior: "instant" })); await p.waitForTimeout(600);
-    const bt = p.locator('#collection button:has-text("Quick Preview")').first(); await bt.scrollIntoViewIfNeeded(); await p.waitForTimeout(900);
-    const y0 = await p.evaluate(() => scrollY);
-    await bt.click(); await p.waitForTimeout(1500); await p.keyboard.press("Escape"); await p.waitForTimeout(1000);
-    const y1 = await p.evaluate(() => scrollY);
-    await bt.click(); await p.waitForTimeout(1200); await p.getByRole("button", { name: "Close", exact: true }).click(); await p.waitForTimeout(1000);
-    const y2 = await p.evaluate(() => scrollY);
-    ok(`quick preview: scroll position preserved (${vp.width}px)`, Math.abs(y0 - y1) < 4 && Math.abs(y0 - y2) < 4, `${y0}/${y1}/${y2}`);
-  }
+  // ---- Dialog focus: the enquiry dialog traps focus and returns it to its opener ----
+  p = await page(b, { viewport: { width: 1440, height: 900 } }); await p.goto(BASE + "/packs/wedding-story-pack", { waitUntil: "networkidle" });
+  const eq = p.getByRole("button", { name: "Enquire about this pack" }); await eq.focus(); await p.keyboard.press("Enter"); await p.waitForTimeout(500);
+  ok("dialog: enquiry dialog opens", await p.locator("dialog[open]").count() === 1);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+  ok("dialog: closes with Escape and restores focus", await p.locator("dialog[open]").count() === 0 && /Enquire about this pack/.test(await p.evaluate(() => document.activeElement?.textContent || "")));
 
   // ---- Touch targets (WCAG 2.2 SC 2.5.8: at least 24x24 CSS px) on primary screens ----
   for (const r of ["/", "/gifts", "/account/sign-in", "/demo/checkout"]) {
@@ -82,7 +70,7 @@ async function axe(p) {
   await p.evaluate(() => scrollTo({ top: document.querySelector("#romantic").offsetTop - 200, behavior: "instant" })); await p.waitForTimeout(500); const a = await scale();
   await p.evaluate(() => scrollTo({ top: document.querySelector("#romantic").offsetTop + 300, behavior: "instant" })); await p.waitForTimeout(500); const c = await scale();
   ok("scroll: romantic world camera pushes in while scrolling", a !== c && a !== "none", `${a} -> ${c}`);
-  ok("scroll: wedding doors drift with depth", await p.evaluate(() => !!document.querySelector("#wedding .depth")));
+  ok("wedding: one immersive doorway stage replaces the old scroll card", await p.evaluate(() => document.querySelectorAll("#wedding [data-testid=wedding-stage]").length === 1));
   ok("scroll: page remains natively scrollable (no scroll lock)", await p.evaluate(() => getComputedStyle(document.documentElement).overflow !== "hidden" && getComputedStyle(document.body).overflow !== "hidden"));
   p = await page(b, { reducedMotion: "reduce", viewport: { width: 1280, height: 800 } }); await p.goto(BASE, { waitUntil: "networkidle" });
   ok("scroll: reduced motion disables the camera and depth transforms", await p.evaluate(() => getComputedStyle(document.querySelector("#romantic .cam-push")).transform === "none"));
@@ -91,17 +79,6 @@ async function axe(p) {
   await p.getByText("Sound", { exact: true }).click(); await p.getByRole("button", { name: "Sound off" }).click(); await p.getByRole("button", { name: "Play music" }).click(); await p.waitForTimeout(400);
   await p.goto(`${BASE}/privacy`, { waitUntil: "networkidle" }); await p.waitForTimeout(600);
   ok("cleanup: no page errors after leaving a template with music playing", p.errs.length === 0, JSON.stringify(p.errs));
-
-  // ---- Template cards: the tap flip-book plays once at a time and then yields to the scrolling film ----
-  p = await page(b, { viewport: { width: 1440, height: 900 }, hasTouch: false });
-  await p.goto(BASE, { waitUntil: "networkidle" }); await p.locator("#collection").scrollIntoViewIfNeeded(); await p.waitForTimeout(700);
-  const cards = p.locator("#collection article"); await cards.nth(0).hover(); await p.waitForTimeout(500);
-  ok("cards: hover plays the real tap flip-book first", await p.locator('img[src$="-tap.webp"]').count() === 1 && await p.locator('img[src*="-film.webp"]').count() === 0);
-  await p.waitForTimeout(5200);
-  ok("cards: then the scrolling film plays", await p.locator('img[src*="-film.webp"]').count() === 1);
-  ok("cards: never more than one preview playing", (await p.locator('img[src$="-tap.webp"], img[src*="-film.webp"]').count()) <= 2);
-  const tapFiles = fs.readdirSync("public/previews").filter((f) => f.endsWith("-tap.webp"));
-  ok("cards: a tap flip-book exists for all 12 templates", tapFiles.length === 12);
 
   await b.close();
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");

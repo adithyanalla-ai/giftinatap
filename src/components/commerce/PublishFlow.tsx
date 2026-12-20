@@ -8,6 +8,7 @@ import { CAPABILITY_LABELS, publicCapabilities } from "@/lib/config";
 import { initialPublish, publishReducer } from "@/lib/gifts/publish-machine";
 import { ownPhotos, validateContent } from "@/lib/gifts/validate";
 import { quoteFor } from "@/lib/pricing";
+import { EnquiryDialog } from "@/components/forms/EnquiryDialog";
 import { getDraft, hydratePhotos, latestDraftFor } from "@/lib/storage/drafts";
 import { cloneSample, restoreSamples } from "@/lib/templates/registry";
 import type { GiftContent, TemplateMeta } from "@/lib/templates/types";
@@ -87,6 +88,15 @@ export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: st
         </section>
 
         <CheckoutSummary template={meta} quote={quote} state={co} error={st.s === "failed" ? st.error : undefined} onPay={() => dispatch({ t: "PAY" })} onRetry={() => dispatch({ t: "RETRY" })} />
+
+        <section aria-labelledby="int-h" className="rounded-3xl border border-plum/15 bg-white p-5 sm:p-6">
+          <h2 id="int-h" className="text-xl font-medium text-midnight">Want to hear when publishing opens?</h2>
+          <p className="mt-1 text-sm text-charcoal/80">Entirely optional, and your draft is saved either way. Only your contact details and the name of this gift are sent. Your letter, photographs and personal content are never included.</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <EnquiryDialog label="Notify me when publishing is available" type="publish-interest" templateId={meta.id} title={`Publishing updates: ${meta.name}`} intro="Leave your name and email and we will let you know." messageOptional messageLabel="Anything we should know?" submitLabel="Notify me" className="btn btn-ghost !min-h-11 text-sm" />
+            <EnquiryDialog label="Get assistance with this gift" type="support" templateId={meta.id} title={`Help with ${meta.name}`} intro="Describe what you need. Please don't paste private letters or photographs." className="btn btn-ghost !min-h-11 text-sm" />
+          </div>
+        </section>
 
         <div className="rounded-3xl border border-gold/50 bg-gold/10 p-5">
           <button type="button" onClick={confirm} disabled={st.s !== "review"} className="btn btn-gold w-full disabled:cursor-not-allowed disabled:opacity-50">Confirm and publish</button>

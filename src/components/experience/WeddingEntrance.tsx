@@ -29,11 +29,17 @@ type Props = {
   onPhase?: (p: ScenePhase) => void;
   /** Bump to return to the closed entrance without touching the content. */
   scene: ReturnType<typeof useScene>;
+  /** Fit inside a parent box (homepage showcase) instead of filling the viewport. */
+  contained?: boolean;
+  /** Shown after the reveal in contained mode (instead of the "Scroll to continue" hint). */
+  actions?: ReactNode;
 };
 
-export function WeddingEntrance({ names, kicker, script, message, dateText, timeText, family, backdrop = "/assets/world-wedding.webp", scene }: Props) {
+export function WeddingEntrance({ names, kicker, script, message, dateText, timeText, family, backdrop = "/assets/world-wedding.webp", scene, contained = false, actions }: Props) {
   const reduced = usePrefersReducedMotion();
   const { phase, start, skip, replay } = scene;
+  // The standalone entrance is the page's h1; the homepage showcase sits under the page's own h1, so it is a level-3 heading.
+  const Heading = (contained ? "h3" : "h1") as "h1" | "h3";
   const closed = phase === "closed" || phase === "anticipating";
   const going = phase === "opening" || phase === "revealed";
   const done = phase === "revealed";
@@ -46,7 +52,7 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
   });
 
   return (
-    <section aria-label="Wedding invitation entrance" className="relative isolate h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#2a0b17] [contain:paint]" data-phase={phase}>
+    <section aria-label="Wedding invitation entrance" className={`relative isolate w-full overflow-hidden bg-[#2a0b17] [contain:paint] ${contained ? "h-full" : "h-[100svh] min-h-[560px]"}`} style={{ ["--wh" as string]: contained ? "100cqh" : "100svh", ...(contained ? { containerType: "size" } : {}) }} data-phase={phase} data-contained={contained || undefined}>
       {/* venue: dominant scene once the doors open */}
       <div aria-hidden className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: going ? "scale(1.14) translateZ(0)" : "scale(1) translateZ(0)", transition: `transform ${d(2600)}ms ${ease}`, willChange: going && !done ? "transform" : undefined }}>
         <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover" />
@@ -54,11 +60,21 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
       <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(42,11,23,0.6) 0%, rgba(42,11,23,0.5) 45%, rgba(42,11,23,0.85) 100%)", opacity: going ? 1 : 0, transition: `opacity ${d(1400)}ms ease ${d(600)}ms` }} />
 
       {/* palace wall: dissolves as the doors open */}
-      <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(75% 60% at 50% 45%, #6a1c37 0%, #3b0f20 62%, #25070f 100%)", opacity: going ? 0 : 1, transition: `opacity ${d(1300)}ms ease ${d(700)}ms` }} />
+      <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(75% 60% at 50% 45%, #6a1c37 0%, #3b0f20 62%, #25070f 100%)", opacity: going ? 0 : 1, transition: `opacity ${d(1300)}ms ease ${d(700)}ms` }}>
+        {contained && (
+          <>
+            <Image src="/assets/v25/bg-maroon.webp" alt="" fill sizes="(min-width:1024px) 1100px, 100vw" className="object-cover opacity-80 mix-blend-soft-light" />
+            <Image src="/assets/v25/floral-corner.webp" alt="" width={420} height={420} sizes="30vw" className="absolute -left-[3%] -top-[4%] h-auto w-[30%] max-w-[360px] -scale-y-100" />
+            <Image src="/assets/v25/floral-corner.webp" alt="" width={420} height={420} sizes="30vw" className="absolute -right-[3%] -top-[4%] h-auto w-[30%] max-w-[360px] -scale-100" />
+            <Image src="/assets/v2/diya.webp" alt="" width={300} height={166} sizes="16vw" className="absolute bottom-[6%] left-[6%] h-auto w-[14%] max-w-[150px] drop-shadow-[0_10px_16px_rgba(0,0,0,0.5)]" />
+            <Image src="/assets/v2/diya.webp" alt="" width={300} height={166} sizes="16vw" className="absolute bottom-[6%] right-[6%] h-auto w-[14%] max-w-[150px] -scale-x-100 drop-shadow-[0_10px_16px_rgba(0,0,0,0.5)]" />
+          </>
+        )}
+      </div>
 
       {/* doors */}
       <div className="absolute inset-0 flex items-center justify-center" style={{ perspective: "1600px" }}>
-        <div className="relative shrink-0" style={{ width: `calc(100svh * ${RATIO})`, aspectRatio: String(RATIO) }}>
+        <div className="relative shrink-0" style={{ width: `calc(var(--wh) * ${RATIO})`, aspectRatio: String(RATIO) }}>
           {/* gold casing */}
           <div aria-hidden className="absolute -inset-[1.6%] rounded-t-[2rem]" style={{ background: "linear-gradient(145deg,#f3dc9f,#b98f3e 45%,#f1dc9d)", opacity: going ? 0 : 1, transition: `opacity ${d(900)}ms ease ${d(900)}ms`, boxShadow: "0 0 80px rgba(243,220,159,0.25)" }} />
           {/* seam light */}
@@ -107,18 +123,22 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
       <div className="absolute inset-0 z-[3] flex flex-col items-center justify-center px-6 text-center text-[#fdf3e3]" aria-hidden={!going} style={{ pointerEvents: "none" }}>
         <div style={rise(1300)}>
           {kicker && <p className="text-xs uppercase tracking-[0.35em] text-[#e2bc76]">{kicker}</p>}
-          <h1 className="mt-3 font-heading text-[clamp(2.6rem,10vw,5.5rem)] font-light leading-[0.95]">
+          <Heading className="mt-3 font-heading font-light leading-[0.95]" style={{ fontSize: contained ? "clamp(2.1rem,6.4cqw,4.6rem)" : "clamp(2.6rem,10vw,5.5rem)" }}>
             {names[0]}
             <span className="block text-[0.32em] italic text-[#e2bc76]">and</span>
             {names[1]}
-          </h1>
+          </Heading>
         </div>
         {message && <p className="mt-5 max-w-md font-heading text-lg italic leading-relaxed sm:text-xl" style={rise(1650)}>{message}</p>}
         {(dateText || timeText) && (
           <p className="mt-5 text-sm uppercase tracking-[0.22em] text-[#e2bc76]" style={rise(1950)}>{[dateText, timeText].filter(Boolean).join(" · ")}</p>
         )}
         {family && <div className="mt-4 max-w-md text-sm text-[#fdf3e3]/85" style={rise(2250)}>{family}</div>}
-        <p className="absolute bottom-[max(1.5rem,4svh)] text-xs text-[#fdf3e3]/70" style={{ ...rise(2600), pointerEvents: "none" }}>Scroll to continue</p>
+        {contained && actions ? (
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3" style={{ ...rise(2600), pointerEvents: going ? "auto" : "none" }} inert={!going}>{actions}</div>
+        ) : (
+          <p className="absolute bottom-[max(1.5rem,4svh)] text-xs text-[#fdf3e3]/70" style={{ ...rise(2600), pointerEvents: "none" }}>Scroll to continue</p>
+        )}
       </div>
 
       {/* controls */}

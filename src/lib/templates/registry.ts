@@ -1,4 +1,5 @@
 import { ASSETS } from "@/lib/assets";
+import { thumbnailFor } from "@/lib/catalog/thumbnails";
 import { TIMEZONES } from "@/lib/format";
 import type {
   AccentId,
@@ -66,7 +67,7 @@ const base = (over: Partial<GiftContent>): GiftContent => ({
   ...over,
 });
 
-export const TEMPLATES: TemplateMeta[] = [
+const RAW: Omit<TemplateMeta, "thumbnail">[] = [
   {
     id: "birthday-wonderland",
     features: ["Gift unwrapping","Balloon wishes","Memory gallery"],
@@ -408,11 +409,11 @@ export const TEMPLATES: TemplateMeta[] = [
   },
 ];
 
-const v3 = (over: Partial<TemplateMeta> & Pick<TemplateMeta, "id" | "name" | "occasion" | "occasionLabel" | "occasions" | "blurb" | "features" | "keywords" | "cover" | "coverAlt" | "coverBg" | "photoSlots" | "fields" | "sample">): TemplateMeta => ({
+const v3 = (over: Partial<TemplateMeta> & Pick<TemplateMeta, "id" | "name" | "occasion" | "occasionLabel" | "occasions" | "blurb" | "features" | "keywords" | "cover" | "coverAlt" | "coverBg" | "photoSlots" | "fields" | "sample">): Omit<TemplateMeta, "thumbnail"> => ({
   slug: over.id, previewShots: 4, coverFit: "contain", supportsAccent: true, supportsMusic: true, ...over,
 });
 
-TEMPLATES.push(
+RAW.push(
   v3({
     id: "will-you-be-mine", name: "Will You Be Mine?", occasion: "proposal", occasionLabel: "Proposals", occasions: ["proposal", "love"],
     blurb: "A sealed letter, a bouquet, a polaroid trail and a flying kiss lead up to your question. Both answers get a kind reply.",
@@ -586,6 +587,7 @@ TEMPLATES.push(
   }),
 );
 
+export const TEMPLATES: TemplateMeta[] = RAW.map((t) => ({ ...t, thumbnail: thumbnailFor(t.id) }));
 export const TEMPLATE_IDS = TEMPLATES.map((t) => t.id) as TemplateId[];
 
 export function getTemplate(idOrSlug: string): TemplateMeta | undefined {

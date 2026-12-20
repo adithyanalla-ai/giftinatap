@@ -46,22 +46,6 @@ const open = async (p, slug, q = "?embed=1") => {
   ok("home: search finds the apology template", await p.locator("#collection article h3").allTextContents().then((a) => a.length === 1 && /Sorry/.test(a[0])));
   ok("home: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
 
-  // Quick Preview of a new template: real renderer, restart, close keeps scroll position
-  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await p.locator("#collection").scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
-  await p.evaluate(() => window.scrollBy(0, 300)); await p.waitForTimeout(300);
-  const y0 = await p.evaluate(() => Math.round(window.scrollY));
-  await p.getByRole("button", { name: /Quick Preview of Will You Be Mine/ }).click({ force: true }); await p.waitForTimeout(900);
-  const fr = p.frameLocator('iframe[title$="live sample"]');
-  ok("quick preview: renders the real template", await fr.locator("text=psst").first().isVisible());
-  ok("quick preview: offers Open Full Experience and Make It Yours", await p.getByRole("link", { name: "Open Full Experience" }).isVisible() && await p.getByRole("link", { name: "Make It Yours" }).last().isVisible());
-  await fr.locator('button[aria-label^="Tap to open the letter"]').click({ force: true }); await p.waitForTimeout(500);
-  await p.getByRole("button", { name: "Restart" }).click(); await p.waitForTimeout(900);
-  ok("quick preview: restart returns to the sealed letter", await fr.locator('button[aria-label^="Tap to open the letter"]').isVisible());
-  await p.getByRole("button", { name: "Close", exact: true }).click(); await p.waitForTimeout(700);
-  const y1 = await p.evaluate(() => Math.round(window.scrollY));
-  ok("quick preview: closing keeps the homepage scroll position", Math.abs(y1 - y0) < 4, `${y0} -> ${y1}`);
-
   // ---- Will You Be Mine ----
   p = await page(b);
   await p.goto(`${BASE}/preview/will-you-be-mine?embed=1`, { waitUntil: "networkidle" });

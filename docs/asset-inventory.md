@@ -55,3 +55,6 @@ None found.
 - All character art is static. No GIF, video or animated WebP is shipped; the `Character` component can play them if supplied.
 - No PNG has been renamed to GIF. Sources are retained and responsive WebP variants (320/640/960) are used on the site.
 - Sample photographs and characters are fictional demonstration art, never presented as testimonials.
+
+## Product thumbnails
+12 originals in `assets-source/thumbnails/` (kept), 36 WebP derivatives in `public/thumbnails/`. Fictional demo art; no text baked in. See `docs/storefront-packs-and-enquiries.md`.

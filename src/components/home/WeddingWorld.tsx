@@ -1,94 +1,69 @@
 "use client";
 
+import Link from "next/link";
+import { useRef } from "react";
 import { Reveal } from "@/components/ui/Reveal";
-import { Depth, ScrollScene } from "@/components/scroll";
-import { RoyalDoors } from "@/components/experience/RoyalDoors";
-import { CurtainReveal } from "@/components/experience/CurtainReveal";
+import { WeddingEntrance } from "@/components/experience/WeddingEntrance";
+import { useScene } from "@/components/experience/useScene";
+import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { FilterLink } from "./FilterLink";
+import { EnquiryDialog } from "@/components/forms/EnquiryDialog";
 import { getTemplate } from "@/lib/templates/registry";
-import { formatLongDate, formatTime, formatWeekday, parseSchedule } from "@/lib/format";
+import { formatLongDate, formatTime } from "@/lib/format";
 
-const POSSIBILITIES = ["Couple names", "Event dates", "Venue", "Wedding schedule", "Photographs", "RSVP, when configured", "Personalised messages"];
-
+/**
+ * Homepage wedding showcase: ONE immersive doorway that dominates the section. Tap to enter → warm light at the seam →
+ * doors swing from their outer hinges → the camera moves into the mandap → the sample invitation appears inside the venue
+ * with a clear next action. Skip and replay are always available; the information is never gated behind the animation.
+ */
 export function WeddingWorld() {
-  const t = getTemplate("royal-vows")!;
-  const c = t.sample;
-  const schedule = parseSchedule(c.extras.schedule ?? "");
+  const sacred = getTemplate("sacred-beginnings")!;
+  const c = sacred.sample;
+  const reduced = usePrefersReducedMotion();
+  const scene = useScene({ reduced });
+  const stage = useRef<HTMLDivElement>(null);
+  const x = (k: string) => c.extras[k] ?? "";
 
   return (
-    <section
-      id="wedding"
-      aria-labelledby="wedding-title"
-      className="relative overflow-hidden"
-      style={{ background: "linear-gradient(180deg,#fff8f0,#f7e8d4 50%,#fff8f0)" }}
-    >
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-[10%] top-[10%] h-[60%] w-[55%] rounded-full opacity-70 blur-3xl" style={{ background: "radial-gradient(closest-side, rgba(226,188,118,0.35), transparent)" }} />
-      </div>
+    <section id="wedding" aria-labelledby="wedding-title" className="relative overflow-hidden px-5 py-12 sm:px-8 sm:py-16" style={{ background: "linear-gradient(180deg,#fff8f0,#f7e8d4 50%,#fff8f0)" }}>
+      <div className="relative mx-auto max-w-6xl">
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <p className="text-[0.78rem] font-medium uppercase tracking-[0.24em] text-gold-deep">Wedding World</p>
+          <h2 id="wedding-title" className="mt-3 text-[clamp(2.3rem,5.6vw,4.2rem)] font-medium leading-[1.03] text-midnight">
+            Your forever deserves its own <em className="italic text-gold-deep">little world.</em>
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-base text-charcoal/80 sm:text-lg">
+            Wedding and engagement invitations that carry every detail your guests need, in a space that feels like the day itself.
+          </p>
+        </Reveal>
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_0.8fr] lg:gap-16 lg:py-24">
-        <div className="max-w-xl">
-          <Reveal>
-            <p className="text-[0.78rem] font-medium uppercase tracking-[0.24em] text-gold-deep">Wedding World</p>
-            <h2 id="wedding-title" className="mt-3 text-[clamp(2.5rem,6.2vw,4.6rem)] font-medium leading-[1.02] text-midnight">
-              Your forever deserves its own <em className="italic text-gold-deep">little world.</em>
-            </h2>
-            <p className="mt-5 text-base text-charcoal/80 sm:text-lg">
-              Digital wedding and engagement invitations that carry every detail your guests need, in a space that feels like the day itself.
-            </p>
-          </Reveal>
+        <Reveal delay={100} className="mt-8">
+          <div ref={stage} data-testid="wedding-stage" className="relative mx-auto h-[min(82svh,680px)] w-full max-w-4xl overflow-hidden rounded-[1.75rem] border border-[#e2bc76]/70 shadow-object sm:h-[min(78svh,700px)] lg:aspect-[5/4] lg:h-auto lg:max-h-[740px]">
+            <WeddingEntrance
+              contained
+              scene={scene}
+              names={[x("partner1"), x("partner2")]}
+              kicker="Wedding invitation · sample"
+              script={x("scriptTitle")}
+              message="With the blessings of our elders, we joyfully invite you to celebrate our wedding."
+              dateText={c.eventDate ? formatLongDate(c.eventDate) : ""}
+              timeText={c.eventTime ? formatTime(c.eventTime) : ""}
+              actions={
+                <>
+                  <Link href="/create/sacred-beginnings" className="btn btn-gold !min-h-11 !px-5 !py-2 text-sm">Personalise this invitation</Link>
+                  <Link href="/preview/sacred-beginnings" className="btn !min-h-11 !border !border-[#e2bc76]/70 !px-5 !py-2 text-sm !text-[#fdf3e3] hover:!bg-white/10">Explore the full invitation</Link>
+                </>
+              }
+            />
+          </div>
+          <p className="mt-3 text-center text-xs text-charcoal/75">Sample invitation · fictional names, dates and venue</p>
+        </Reveal>
 
-          <Reveal delay={120} className="mt-8">
-            <div className="relative max-w-md rounded-[1.75rem] border border-gold/70 bg-ivory/95 p-1.5 shadow-object">
-              <div className="rounded-[1.4rem] border border-gold/40 px-6 py-6 text-center">
-                <div className="flex flex-col items-center gap-2">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-plum text-gold shadow-soft" aria-hidden>
-                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M12 20.5c-5-3.9-8-6.600-8-10.200A4.300 4.300 0 0 1 8.300 6c1.500 0 2.900.8 3.700 2 .8-1.200 2.200-2 3.700-2A4.300 4.300 0 0 1 20 10.300c0 3.600-3 6.300-8 10.200z" /></svg>
-                  </span>
-                  <span className="font-heading text-2xl text-plum">
-                    {c.extras.partner1} <span className="italic text-gold-deep">&amp;</span> {c.extras.partner2}
-                  </span>
-                </div>
-                <CurtainReveal className="mt-4" label="Draw the curtains">
-                  <div className="space-y-3 px-1 py-3 text-sm">
-                    <p className="hand text-2xl leading-none text-plum">{c.senderName}</p>
-                    <p className="text-charcoal/75">invite you to celebrate their wedding</p>
-                    <div className="mx-auto h-px w-16 bg-gold" />
-                    <p className="font-heading text-lg text-midnight">{formatWeekday(c.eventDate)}, {formatLongDate(c.eventDate)}</p>
-                    <p className="text-charcoal/80">{formatTime(c.eventTime)} · {c.location}</p>
-                    <ul className="mx-auto max-w-xs divide-y divide-gold/30 text-left">
-                      {schedule.map((s) => (
-                        <li key={s.what} className="flex justify-between gap-4 py-1.5">
-                          <span className="font-medium text-plum">{s.when}</span>
-                          <span className="text-right text-charcoal/80">{s.what}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="pt-1 text-xs text-charcoal/75">Sample details · fictional names and dates</p>
-                  </div>
-                </CurtainReveal>
-              </div>
-            </div>
-          </Reveal>
-
-          <Reveal delay={200}>
-            <ul className="mt-6 flex max-w-lg flex-wrap gap-2" aria-label="What a wedding experience can include">
-              {POSSIBILITIES.map((p) => (
-                <li key={p} className="rounded-full border border-gold-deep/25 bg-ivory/85 px-3 py-1 text-[0.8rem] text-charcoal/80">
-                  {p}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-8">
-              <FilterLink occasion="wedding" className="btn btn-primary">
-                Explore Wedding Experiences
-              </FilterLink>
-            </div>
-          </Reveal>
-        </div>
-        <ScrollScene className="relative pb-6">
-          <Depth depth={-34}><RoyalDoors /></Depth>
-        </ScrollScene>
+        <Reveal delay={160} className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <FilterLink occasion="wedding" className="btn btn-primary">Explore Wedding Experiences</FilterLink>
+          <Link href="/packs/wedding-story-pack" className="btn btn-ghost">The Wedding Story Pack</Link>
+          <EnquiryDialog label="Ask about a custom invitation" type="wedding-enquiry" title="Wedding invitation enquiry" intro="Tell us about your celebration. Only what you type here is sent." className="btn btn-ghost" />
+        </Reveal>
       </div>
     </section>
   );

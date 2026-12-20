@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-vars */
 // Lab performance measurement (localhost, headless Chromium). Usage: node scripts/measure-perf.js [baseUrl]
 const { chromium } = require("playwright");
 const base = process.argv[2] || "http://localhost:3100";

@@ -1,0 +1,182 @@
+[
+ {
+  "profile": "desktop",
+  "route": "/",
+  "cache": "cold",
+  "lcp": 216,
+  "cls": 0,
+  "tbt": 21,
+  "kb": 1895
+ },
+ {
+  "profile": "desktop",
+  "route": "/",
+  "cache": "warm",
+  "lcp": 200,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 5
+ },
+ {
+  "profile": "desktop",
+  "route": "/preview/royal-vows",
+  "cache": "cold",
+  "lcp": 120,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 412
+ },
+ {
+  "profile": "desktop",
+  "route": "/preview/royal-vows",
+  "cache": "warm",
+  "lcp": 104,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 15
+ },
+ {
+  "profile": "desktop",
+  "route": "/preview/under-the-stars",
+  "cache": "cold",
+  "lcp": 72,
+  "cls": 0.0001,
+  "tbt": 0,
+  "kb": 483
+ },
+ {
+  "profile": "desktop",
+  "route": "/preview/under-the-stars",
+  "cache": "warm",
+  "lcp": 80,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 14
+ },
+ {
+  "profile": "desktop",
+  "route": "/studio",
+  "cache": "cold",
+  "lcp": 48,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 341
+ },
+ {
+  "profile": "desktop",
+  "route": "/studio",
+  "cache": "warm",
+  "lcp": 44,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 14
+ },
+ {
+  "profile": "desktop",
+  "route": "/gifts",
+  "cache": "cold",
+  "lcp": 52,
+  "cls": 0.002,
+  "tbt": 0,
+  "kb": 381
+ },
+ {
+  "profile": "desktop",
+  "route": "/gifts",
+  "cache": "warm",
+  "lcp": 40,
+  "cls": 0.002,
+  "tbt": 0,
+  "kb": 28
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/",
+  "cache": "cold",
+  "lcp": 1804,
+  "cls": 0,
+  "tbt": 535,
+  "kb": 1413
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/",
+  "cache": "warm",
+  "lcp": 328,
+  "cls": 0,
+  "tbt": 3,
+  "kb": 2
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/preview/royal-vows",
+  "cache": "cold",
+  "lcp": 1112,
+  "cls": 0,
+  "tbt": 95,
+  "kb": 408
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/preview/royal-vows",
+  "cache": "warm",
+  "lcp": 272,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 15
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/preview/under-the-stars",
+  "cache": "cold",
+  "lcp": 1496,
+  "cls": 0.0002,
+  "tbt": 73,
+  "kb": 440
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/preview/under-the-stars",
+  "cache": "warm",
+  "lcp": 348,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 14
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/studio",
+  "cache": "cold",
+  "lcp": 1128,
+  "cls": 0,
+  "tbt": 68,
+  "kb": 341
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/studio",
+  "cache": "warm",
+  "lcp": 268,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 14
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/gifts",
+  "cache": "cold",
+  "lcp": 948,
+  "cls": 0.0063,
+  "tbt": 97,
+  "kb": 381
+ },
+ {
+  "profile": "mobile4x",
+  "route": "/gifts",
+  "cache": "warm",
+  "lcp": 260,
+  "cls": 0,
+  "tbt": 0,
+  "kb": 28
+ }
+]

@@ -357,3 +357,10 @@ section:not([aria-hidden="true"]) .emerge { animation: emerge 0.9s cubic-bezier(
 @keyframes heart-idle { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 .glow { width: 28rem; height: 28rem; opacity: calc(.35 + var(--p, .5) * .5); }
 @media (prefers-reduced-motion: reduce) { .heart-idle { animation: none; } }
+
+/* Envelope anticipation: the envelope presses down a touch and the seal catches the light before the flap lifts. */
+@keyframes env-press { 0% { transform: translateY(0) scale(1) rotate(0); } 45% { transform: translateY(1.2%) scale(0.985) rotate(-0.5deg); } 100% { transform: translateY(0) scale(1.01) rotate(0.3deg); } }
+@keyframes env-glint { 0% { opacity: 0; transform: scale(0.6); } 50% { opacity: 0.9; transform: scale(1.25); } 100% { opacity: 0; transform: scale(1.6); } }
+.env-anticipate { animation: env-press 300ms cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 70%; }
+.env-seal-glint { z-index: 4; background: radial-gradient(closest-side, rgba(255,226,170,0.95), rgba(255,226,170,0)); animation: env-glint 300ms ease-out both; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .env-anticipate, .env-seal-glint { animation: none; } }
