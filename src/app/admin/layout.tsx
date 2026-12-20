@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SECTIONS } from "@/lib/admin-sections";
 import { adminAccess } from "@/lib/server/admin";
 
 export const metadata: Metadata = { title: "Administration", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
-
-export const SECTIONS = [
-  ["overview", "Overview"], ["customers", "Customers"], ["gifts", "Gifts"], ["templates", "Templates"], ["orders", "Orders"], ["payments", "Payments"],
-  ["responses", "Responses"], ["pricing", "Pricing"], ["discounts", "Discounts"], ["settings", "Settings"],
-] as const;
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   if (adminAccess() === "denied") notFound(); // production: the route does not exist until real auth is configured

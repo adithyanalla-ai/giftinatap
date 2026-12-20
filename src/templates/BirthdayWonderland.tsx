@@ -8,7 +8,7 @@ import { Burst } from "@/components/experience/Burst";
 import { CandleWish } from "@/components/experience/CandleWish";
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
-import { chime } from "@/lib/sound";
+import { chime, sfx } from "@/lib/sound";
 import { useScene } from "@/components/experience/useScene";
 import { formatLongDate } from "@/lib/format";
 import { BALLOON_SPRITES } from "@/lib/assets";
@@ -37,6 +37,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
 
   const unwrap = scene.start;
   const pop = useCallback((i: number) => {
+    sfx("balloonPop");
     setState((s) => (s[i] && s[i] !== "idle" ? s : { ...s, [i]: "popping" }));
     timers.current.push(window.setTimeout(() => {
       setState((s) => ({ ...s, [i]: "gone" }));

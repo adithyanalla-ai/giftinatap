@@ -5,7 +5,7 @@ import { publicCapabilities, CAPABILITY_LABELS } from "@/lib/config";
 import { missingEnv, serverCapabilities } from "@/lib/server/env";
 import { TEMPLATES } from "@/lib/templates/registry";
 import { displayPricePaise } from "@/lib/pricing";
-import { SECTIONS } from "../layout";
+import { SECTIONS } from "@/lib/admin-sections";
 
 const DEMO = "Fixture rows for demonstration only. No customer records exist.";
 const fixtures: Record<string, { cols: { key: string; label: string }[]; rows: Record<string, string>[] }> = {

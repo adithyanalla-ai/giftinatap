@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AudioControls } from "@/components/ui/AudioControls";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { TemplateRenderer } from "@/templates/TemplateRenderer";
@@ -101,6 +102,10 @@ function Inner({ templateId }: { templateId: TemplateId }) {
           <button type="button" onClick={toggleAudio} aria-pressed={audioOn} className={`${pill} right-3 top-3`}>{audioOn ? "Pause music" : "Play music"}</button>
         </>
       )}
+      <details className="fixed bottom-3 right-3 z-[80] rounded-2xl bg-white/90 text-plum shadow-soft backdrop-blur-sm">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">Sound</summary>
+        <div className="px-3 pb-3"><AudioControls scene="warm" /></div>
+      </details>
       <div className={embed ? "" : "pb-20"} aria-busy={!ready}>
         {ready ? <TemplateRenderer templateId={templateId} content={content} /> : null}
       </div>

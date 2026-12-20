@@ -1,5 +1,5 @@
 import { serverCapabilities } from "@/lib/server/env";
-import { badRequest, json, readJson, unavailable } from "@/lib/server/http";
+import { badRequest, readJson, unavailable } from "@/lib/server/http";
 import { getTemplate } from "@/lib/templates/registry";
 
 /**
