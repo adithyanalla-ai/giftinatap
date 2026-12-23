@@ -6,9 +6,13 @@ import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
 import { CandleWish } from "@/components/experience/CandleWish";
 import { Sprite } from "@/components/ui/Art";
+import { Env } from "@/components/scene/Env";
+import { StationeryLetter } from "@/components/scene/Stationery";
+import { usePrefersReducedMotion } from "@/components/ui/hooks";
+import { v5 } from "@/lib/v5";
 import { Unveil } from "@/components/scroll";
 import { Confetti, accentVars, x, type TemplateProps } from "./shared";
-import { Chapter, Letter, PolaroidDeck, TapHearts, lines } from "./v3/kit";
+import { Chapter, PolaroidDeck, TapHearts, lines } from "./v3/kit";
 import { usePhotos } from "./media";
 
 /** Little Birthday Surprise: a cheerful, sunny sibling to Birthday Wonderland, built around three small gifts, wishes and a candle. */
@@ -20,12 +24,20 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
   const [opened, setOpened] = useState<Set<number>>(new Set());
   const [burst, setBurst] = useState(0);
   const [out, setOut] = useState(false);
+  const reduced = usePrefersReducedMotion();
+  const [curtains, setCurtains] = useState<"closed" | "opening" | "open">("closed");
+  const drawCurtains = () => { if (curtains !== "closed") return; sfx("chime"); setCurtains(reduced ? "open" : "opening"); if (!reduced) window.setTimeout(() => { setCurtains("open"); setBurst((b) => b + 1); }, 2100); else setBurst((b) => b + 1); };
   const to = c.recipientName || "you";
   const age = x(c, "age");
   const openGift = (i: number) => { sfx("giftOpen"); setOpened((s) => new Set(s).add(i)); setBurst((b) => b + 1); };
   return (
-    <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff0d9 0%,#ffe0d0 30%,#f6d9e3 62%,#e9defa 100%)" }}>
+    <div className="relative isolate min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "#fbe9dc" }}>
       <Confetti burst={burst} />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+        <Env name="little-birthday" priority position="50% 55%" className="!-z-0" />
+        <div className="absolute inset-0 bg-[#fff4e8]/35" />
+      </div>
+      <div className="relative">
       <Chapter tall label="Surprise" className="text-center">
         <Floaters kind="sparkle" count={9} seed={41} />
         <div className="mx-auto flex max-w-xl flex-col items-center">
@@ -34,6 +46,20 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
           <h1 className="mt-4 font-heading text-[clamp(2.4rem,10vw,4.6rem)] leading-[1.03] text-plum"><Unveil text={x(c, "title", `Happy birthday, ${to}!`)} /></h1>
           <p className="hand mt-2 text-2xl text-charcoal/80">{age ? `${age} looks amazing on you` : x(c, "greeting", "Today is all yours.")}</p>
         </div>
+        {/* Stage curtains (Assets 97A/B, matched in width): they part to reveal the surprise */}
+        {curtains !== "open" && (
+          <div aria-hidden className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+            {(["left", "right"] as const).map((side) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={side} src={v5(`curtain-${side}`)} alt="" width={540} height={1426} draggable={false} className="absolute top-0 h-full w-1/2 object-cover" style={{ [side]: 0, transformOrigin: side === "left" ? "0 50%" : "100% 50%", transform: curtains === "opening" ? `translate3d(${side === "left" ? "-96%" : "96%"},0,0) scaleX(.55)` : "none", transition: reduced ? "none" : "transform 1.9s cubic-bezier(.55,.05,.25,1)", objectPosition: side === "left" ? "100% 50%" : "0% 50%" }} />
+            ))}
+          </div>
+        )}
+        {curtains === "closed" && (
+          <div className="absolute inset-x-0 bottom-[14%] z-30 flex justify-center">
+            <button type="button" data-intro-gate onClick={drawCurtains} className="btn btn-gold">Draw the curtains</button>
+          </div>
+        )}
       </Chapter>
 
       {gifts.length > 0 && (
@@ -81,7 +107,8 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
         <CandleWish dark={out} onChange={(p) => { setOut(p === "out"); if (p === "out") setBurst((b) => b + 1); }} message={x(c, "wishMade", "Wish made. May every part of it come true.")} />
       </Chapter>
 
-      <Chapter label="A letter"><Letter to={to} body={c.message} from={c.senderName ? `With love, ${c.senderName}` : undefined} /></Chapter>
+      <Chapter label="A letter"><StationeryLetter to={to} body={c.message} from={c.senderName ? `With love, ${c.senderName}` : undefined} /></Chapter>
+      </div>
     </div>
   );
 }

@@ -12,6 +12,8 @@ import { chime, sfx } from "@/lib/sound";
 import { useScene } from "@/components/experience/useScene";
 import { formatLongDate } from "@/lib/format";
 import { BALLOON_SPRITES } from "@/lib/assets";
+import { Env } from "@/components/scene/Env";
+import { StationeryLetter } from "@/components/scene/Stationery";
 import { Confetti, accentVars, x, type TemplateProps } from "./shared";
 import { Depth, ScrollScene, Unveil } from "@/components/scroll";
 import { Lightbox, useLightbox, usePhotos } from "./media";
@@ -61,11 +63,12 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
       <Confetti burst={burst} />
 
       {/* 1. Sealed gift opening: the room transforms into the celebration */}
-      <ScrollScene as="section" className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 bar-safe text-center" style={{ background: "radial-gradient(70% 55% at 50% 30%, #fff 0%, #f6d9e3 60%, #dcd3f5 120%)" }}>
-        <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(80% 60% at 50% 62%, #ffe3c2 0%, #ffc9b0 38%, #f2b7d0 80%)", opacity: open ? 1 : 0, transition: `opacity ${reduced ? 0 : 1600}ms ease` }} />
+      <ScrollScene as="section" className="relative isolate flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 bar-safe text-center" style={{ background: "#f6d9e3" }}>
+        <Env name="birthday" priority position="50% 70%" />
+        <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(70% 55% at 50% 66%, rgba(255,222,170,.75) 0%, rgba(255,201,176,.35) 45%, rgba(242,183,208,0) 80%)", opacity: open ? 1 : 0, transition: `opacity ${reduced ? 0 : 1600}ms ease` }} />
         <div aria-hidden className="absolute left-1/2 top-[58%] h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,240,200,0.95), rgba(255,220,160,0) 70%)", opacity: open ? 1 : 0, transform: `translate(-50%,-50%) scale(${open ? 1.25 : 0.4})`, transition: `opacity ${reduced ? 0 : 1200}ms ease, transform ${reduced ? 0 : 1800}ms cubic-bezier(.2,.8,.2,1)` }} />
-        {BALLOON_SPRITES.slice(0, 5).map((src, i) => (
-          <Depth key={src} depth={[-120, -60, 90, 140, -30][i]} className="absolute w-[14%] max-w-[90px]" style={{ left: `${[6, 78, 20, 66, 88][i]}%`, top: `${[10, 8, 62, 70, 40][i]}%` }}>
+        {BALLOON_SPRITES.slice(0, 3).map((src, i) => (
+          <Depth key={src} depth={[-120, -60, 90][i]} className="pointer-events-none absolute w-[12%] max-w-[84px]" style={{ left: `${[3, 86, 9][i]}%`, top: `${[16, 12, 60][i]}%` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="" aria-hidden className="float w-full" style={{ ["--delay" as string]: `${-i}s`, ["--amp" as string]: "14px", opacity: open ? 1 : 0.85, transition: "opacity 1s" }} />
           </Depth>
@@ -181,11 +184,7 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
               </button>
             </div>
             {!gift ? <p className="mt-3 text-sm text-charcoal/75">One last little gift is hiding here.</p> : <p className="note-in mx-auto mt-4 max-w-sm font-heading text-2xl italic text-[var(--accent)]" role="status">{x(c, "giftNote", "You are the best gift.")}</p>}
-            <div className="mx-auto mt-14 max-w-lg rounded-md bg-[#fff6e8] p-8 text-left shadow-object" style={{ backgroundImage: "url(/assets/paper-texture-640.webp)", backgroundSize: "cover" }}>
-              <p className="hand text-3xl text-plum">Dear {name},</p>
-              <p className="mt-3 font-heading text-lg leading-relaxed">Thank you for being exactly who you are. Today is yours.</p>
-              <p className="hand mt-5 text-2xl text-plum">{c.senderName ? `with love, ${c.senderName}` : "with love"}</p>
-            </div>
+            <div className="mt-14"><StationeryLetter to={name} body="Thank you for being exactly who you are. Today is yours." from={c.senderName ? `with love, ${c.senderName}` : "with love"} /></div>
             <button type="button" onClick={() => { replay(); scene.replay(); setDim(false); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); }} className="btn btn-ghost mt-10 !min-h-11 !px-5 !py-2 text-sm">Replay the celebration</button>
           </section>
         </>

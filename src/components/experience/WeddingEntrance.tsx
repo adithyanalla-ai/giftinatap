@@ -33,9 +33,11 @@ type Props = {
   contained?: boolean;
   /** Shown after the reveal in contained mode (instead of the "Scroll to continue" hint). */
   actions?: ReactNode;
+  /** Camera push-in factor once the doors open (default 1.14). */
+  zoom?: number;
 };
 
-export function WeddingEntrance({ names, kicker, script, message, dateText, timeText, family, backdrop = "/assets/world-wedding.webp", scene, contained = false, actions }: Props) {
+export function WeddingEntrance({ names, kicker, script, message, dateText, timeText, family, backdrop = "/assets/world-wedding.webp", scene, contained = false, actions, zoom = 1.14 }: Props) {
   const reduced = usePrefersReducedMotion();
   const { phase, start, skip, replay } = scene;
   // The standalone entrance is the page's h1; the homepage showcase sits under the page's own h1, so it is a level-3 heading.
@@ -54,13 +56,20 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
   return (
     <section aria-label="Wedding invitation entrance" className={`relative isolate w-full overflow-hidden bg-[#2a0b17] [contain:paint] ${contained ? "h-full" : "h-[100svh] min-h-[560px]"}`} style={{ ["--wh" as string]: contained ? "100cqh" : "100svh", ...(contained ? { containerType: "size" } : {}) }} data-phase={phase} data-contained={contained || undefined}>
       {/* venue: dominant scene once the doors open */}
-      <div aria-hidden className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: going ? "scale(1.14) translateZ(0)" : "scale(1) translateZ(0)", transition: `transform ${d(2600)}ms ${ease}`, willChange: going && !done ? "transform" : undefined }}>
-        <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover" />
+      <div aria-hidden className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: going ? `scale(${zoom}) translateZ(0)` : "scale(1) translateZ(0)", transition: `transform ${d(2600)}ms ${ease}`, willChange: going && !done ? "transform" : undefined }}>
+        <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover" style={{ objectPosition: "50% 38%" }} />
       </div>
-      <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(42,11,23,0.6) 0%, rgba(42,11,23,0.5) 45%, rgba(42,11,23,0.85) 100%)", opacity: going ? 1 : 0, transition: `opacity ${d(1400)}ms ease ${d(600)}ms` }} />
+      <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(42,11,23,0.4) 0%, rgba(42,11,23,0.32) 45%, rgba(42,11,23,0.78) 100%)", opacity: going ? 1 : 0, transition: `opacity ${d(1400)}ms ease ${d(600)}ms` }} />
 
       {/* palace wall: dissolves as the doors open */}
       <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(75% 60% at 50% 45%, #6a1c37 0%, #3b0f20 62%, #25070f 100%)", opacity: going ? 0 : 1, transition: `opacity ${d(1300)}ms ease ${d(700)}ms` }}>
+        {/* a custom venue shows through, dimmed and softened, around the closed doors so they never sit in a bare maroon column */}
+        {backdrop !== "/assets/world-wedding.webp" && (
+          <>
+            <Image src={backdrop} alt="" fill sizes="100vw" className="object-cover blur-[6px] scale-105" style={{ objectPosition: "50% 38%" }} />
+            <div className="absolute inset-0 bg-[#25070f]/72" />
+          </>
+        )}
         {contained && (
           <>
             <Image src="/assets/v25/bg-maroon.webp" alt="" fill sizes="(min-width:1024px) 1100px, 100vw" className="object-cover opacity-80 mix-blend-soft-light" />

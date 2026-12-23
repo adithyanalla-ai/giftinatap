@@ -1,12 +1,15 @@
 "use client";
 
+import { Backdrop } from "@/components/scene/Backdrop";
+import { StationeryLetter } from "@/components/scene/Stationery";
+
 import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, Portrait, pose } from "@/components/character/Character";
 import { Depth, Unveil } from "@/components/scroll";
 import { Confetti, accentVars, x, type TemplateProps } from "./shared";
-import { Chapter, Glow, Letter, PolaroidDeck, lines } from "./v3/kit";
+import { Chapter, Glow, PolaroidDeck, lines } from "./v3/kit";
 import { usePhotos } from "./media";
 
 type Answer = "none" | "yes" | "notyet";
@@ -26,7 +29,8 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
   const yes = () => { sfx("yes"); setAnswer("yes"); setBurst((b) => b + 1); };
 
   return (
-    <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff3ea 0%,#f9e1ea 38%,#e9defa 72%,#f9e1ea 100%)" }}>
+    <div className="relative isolate min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "#f9e1ea" }}>
+      <Backdrop name="proposal" priority position="50% 55%" veil="linear-gradient(180deg, rgba(255,243,234,.45), rgba(249,225,234,.55))" />
       <Confetti burst={burst} />
 
       {/* 1. The panda peeks in, a sealed letter waits */}
@@ -127,7 +131,7 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
           {/* 6. Closing letter */}
           {answer !== "none" && (
             <Chapter label="A closing letter">
-              <Letter to={to} body={x(c, "finalLetter", "Whatever happens next, thank you for reading this far. It meant a great deal to me to make this for you.")} from={c.senderName ? `— ${c.senderName}` : undefined} />
+              <StationeryLetter to={to} body={x(c, "finalLetter", "Whatever happens next, thank you for reading this far. It meant a great deal to me to make this for you.")} from={c.senderName ? `— ${c.senderName}` : undefined} />
               <div className="mt-8 flex justify-center"><Portrait who="bear" width="5.5rem" motion="bob" /><Portrait who="panda" width="5.5rem" motion="bob" className="-ml-2" /></div>
             </Chapter>
           )}
