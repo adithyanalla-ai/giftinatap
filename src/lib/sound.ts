@@ -160,7 +160,7 @@ export function whoosh(kind: "door" | "paper" = "door") {
 
 export type Sfx =
   | "giftOpen" | "paper" | "envelope" | "door" | "chime" | "balloonPop" | "pageTurn" | "confetti" | "squeak" | "heart"
-  | "candle" | "blow" | "lantern" | "bouquet" | "hug" | "highFive" | "crunch" | "shutter" | "swap" | "photo" | "countdown" | "seal" | "yes";
+  | "candle" | "blow" | "lantern" | "bouquet" | "hug" | "highFive" | "crunch" | "shutter" | "swap" | "photo" | "countdown" | "seal" | "yes" | "key" | "chest" | "curtain" | "ignite";
 
 /** Plays a short synthesised effect. Silent unless sound is on; safe to call from any handler. */
 export function sfx(name: Sfx) {
@@ -188,6 +188,10 @@ export function sfx(name: Sfx) {
       case "swap": tone(c, 523, 0, 0.15, 0.24, "triangle"); tone(c, 784, 0.12, 0.2, 0.24, "triangle"); bell(c, 1047, 0.26, 0.2); break;
       case "photo": burst(c, { dur: 0.35, type: "bandpass", f0: 700, f1: 2400, peak: 0.25 }); bell(c, 880, 0.2, 0.18); break;
       case "countdown": tone(c, 740, 0, 0.12, 0.25, "triangle"); break;
+      case "key": [1568, 2093].forEach((f, i) => bell(c, f, i * 0.09, 0.16)); burst(c, { dur: 0.05, type: "highpass", f0: 3000, f1: 6000, peak: 0.3, at: 0.2 }); break;
+      case "chest": tone(c, 120, 0, 0.7, 0.3, "triangle", 260); burst(c, { dur: 0.5, type: "bandpass", f0: 400, f1: 1200, peak: 0.25 }); [523, 784, 1046].forEach((f, i) => bell(c, f, 0.5 + i * 0.08, 0.2)); break;
+      case "curtain": burst(c, { dur: 1.1, type: "bandpass", f0: 250, f1: 1100, peak: 0.32, q: 0.5 }); break;
+      case "ignite": burst(c, { dur: 0.18, type: "highpass", f0: 1800, f1: 5000, peak: 0.3 }); bell(c, 660, 0.12, 0.16); break;
       case "yes": [523, 659, 784, 1047].forEach((f, i) => bell(c, f, i * 0.09, 0.22)); break;
     }
   });

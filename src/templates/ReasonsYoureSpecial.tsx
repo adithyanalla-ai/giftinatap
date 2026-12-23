@@ -42,7 +42,7 @@ export function ReasonsYoureSpecial({ content: c }: TemplateProps) {
             <img src={v5("chest-glow")} alt="" aria-hidden draggable={false} className="v5-layer chest-glow" style={{ left: "17%", top: "-30%", width: "62%", height: "auto" }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={v5("chest-lid")} alt="" aria-hidden draggable={false} className="v5-layer chest-lid" width={CHEST.w} height={CHEST.h} />
-            <button type="button" data-intro-gate aria-label={open ? "The chest is open" : "Tap to open the chest"} onClick={() => { sfx("giftOpen"); setOpen(true); setBurst((b) => b + 1); }} disabled={open} className="absolute inset-[8%_6%_6%_6%] z-10 rounded-3xl" />
+            <button type="button" data-intro-gate aria-label={open ? "The chest is open" : "Tap to open the chest"} onClick={() => { sfx("chest"); setOpen(true); setBurst((b) => b + 1); }} disabled={open} className="absolute inset-[8%_6%_6%_6%] z-10 rounded-3xl" />
           </div>
           <h1 className="mt-4 font-heading text-[clamp(2.2rem,9vw,4rem)] leading-tight"><Unveil text={x(c, "title", "Reasons you're special")} /></h1>
           {!open ? <p className="mt-2 text-ivory/85">Tap the chest to open it</p> : <p className="note-in mt-2 text-ivory/80" role="status">Scroll down. Every crystal heart holds a reason.</p>}

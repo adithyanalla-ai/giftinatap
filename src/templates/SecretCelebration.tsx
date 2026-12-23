@@ -16,13 +16,13 @@ import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from 
 export function SecretCelebration({ content: c }: TemplateProps) {
   const reduced = usePrefersReducedMotion();
   const [revealed, setRevealed] = useState(false); // chest open
-  const scene = useScene({ anticipate: 260, opening: 2700, reduced, onPhase: (p) => { if (p === "revealed") { setRevealed(true); setBurst((b) => b + 1); sfx("confetti"); } if (p === "opening") window.setTimeout(() => sfx("giftOpen"), 1550); } });
+  const scene = useScene({ anticipate: 260, opening: 2700, reduced, onPhase: (p) => { if (p === "revealed") { setRevealed(true); setBurst((b) => b + 1); sfx("confetti"); }  } });
   const broken = scene.phase === "opening" || scene.phase === "revealed";
   const [lidOpen, setLidOpen] = useState(false);
   const chestState = scene.phase === "revealed" || lidOpen ? "open" : scene.phase === "opening" ? "opening" : scene.phase === "anticipating" ? "anticipating" : "locked";
   const lidTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(lidTimer.current), []);
-  const unlock = () => { sfx("seal"); scene.start(); if (!reduced) lidTimer.current = window.setTimeout(() => setLidOpen(true), 260 + 1750); };
+  const unlock = () => { sfx("key"); window.setTimeout(() => sfx("chest"), 1750); scene.start(); if (!reduced) lidTimer.current = window.setTimeout(() => setLidOpen(true), 260 + 1750); };
   const [burst, setBurst] = useState(0);
   const [finale, setFinale] = useState(false);
   const lb = useLightbox();

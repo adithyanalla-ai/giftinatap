@@ -26,7 +26,7 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
   const [out, setOut] = useState(false);
   const reduced = usePrefersReducedMotion();
   const [curtains, setCurtains] = useState<"closed" | "opening" | "open">("closed");
-  const drawCurtains = () => { if (curtains !== "closed") return; sfx("chime"); setCurtains(reduced ? "open" : "opening"); if (!reduced) window.setTimeout(() => { setCurtains("open"); setBurst((b) => b + 1); }, 2100); else setBurst((b) => b + 1); };
+  const drawCurtains = () => { if (curtains !== "closed") return; sfx("curtain"); window.setTimeout(() => sfx("chime"), 1700); setCurtains(reduced ? "open" : "opening"); if (!reduced) window.setTimeout(() => { setCurtains("open"); setBurst((b) => b + 1); }, 2100); else setBurst((b) => b + 1); };
   const to = c.recipientName || "you";
   const age = x(c, "age");
   const openGift = (i: number) => { sfx("giftOpen"); setOpened((s) => new Set(s).add(i)); setBurst((b) => b + 1); };

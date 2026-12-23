@@ -91,8 +91,7 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   p = await page(b);
   await p.goto(`${BASE}/preview/secret-celebration?embed=1`, { waitUntil: "networkidle" });
   ok("secret: venue hidden before opening", !(await p.getByText("The secret is out").count()));
-  await p.click('button[aria-label*="break the seal"]'); await p.waitForTimeout(1400);
-  await p.click('button:has-text("Reveal without scratching")'); await p.waitForTimeout(1200);
+  await p.click('button[aria-label*="Unlock the chest"]'); await p.waitForTimeout(4600);
   ok("secret: announcement after reveal", await visible(p, "The secret is out"));
   ok("secret: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
 
@@ -100,10 +99,10 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   p = await page(b);
   await p.goto(`${BASE}/preview/under-the-stars?embed=1`, { waitUntil: "networkidle" });
   await p.click('button:has-text("Begin")'); await p.waitForTimeout(500);
-  ok("stars: lantern 2 locked until lantern 1 released", await p.locator('button[aria-label^="Lantern 2, available after"]').isDisabled());
-  await p.locator('button[aria-label="Release lantern 1"]').click({ force: true }); await p.waitForTimeout(2200);
+  await p.locator('button[aria-label="Release lantern 1 of 3"]').click({ force: true }); await p.waitForTimeout(3800);
   ok("stars: first message persists", await visible(p, "favourite person"));
-  ok("stars: lantern 2 now available", await p.locator('button[aria-label="Release lantern 2"]').isEnabled());
+  ok("stars: lantern 1 cannot be released twice", (await p.locator('button[aria-label^="Release lantern 1 of 3"]').count()) === 0);
+  ok("stars: lantern 2 still available", await p.locator('button[aria-label="Release lantern 2 of 3"]').isEnabled());
   ok("stars: no console errors", p.errs.length === 0, JSON.stringify(p.errs));
 
   // Our Little Memories: pages reveal inside the book, controls work
@@ -219,14 +218,15 @@ const opacity = (p, text) => p.getByText(text, { exact: false }).first().evaluat
   const art = p.locator('img[alt^="Illustrative"]').first();
   ok("scroll reveal: ceremony art visible after scrolling to it", await art.evaluate((el) => { const r = el.getBoundingClientRect(); return r.width > 100 && r.height > 60; }));
 
-  // Little Memories (desktop): scrolling turns pages, buttons still work
+  // Little Memories (desktop): two-page spread with a working page turn
   p = await page(b, { viewport: { width: 1440, height: 900 } });
   await p.goto(`${BASE}/preview/little-memories?embed=1`, { waitUntil: "networkidle" });
   await p.click('button[aria-label*="open the scrapbook"]'); await p.waitForTimeout(1500);
-  await p.evaluate(() => window.scrollBy(0, 700)); await p.waitForTimeout(900);
-  ok("memories: scrolling advances the page", !(await visible(p, "Page 1 of 4")));
-  await p.click('button:has-text("Previous")'); await p.waitForTimeout(900);
-  ok("memories: buttons still work during scroll sync", await visible(p, "Page 1 of 4") || await visible(p, "Page 2 of 4"));
+  ok("memories: desktop shows a two-page spread", await visible(p, "Spread 1 of 2") && (await p.locator('section[aria-label^="Left page"]').count()) === 1 && (await p.locator('section[aria-label^="Right page"]').count()) === 1);
+  await p.click('button:has-text("Next")'); await p.waitForTimeout(1200);
+  ok("memories: next turns the spread", await visible(p, "Spread 2 of 2"));
+  await p.click('button:has-text("Previous")'); await p.waitForTimeout(1200);
+  ok("memories: previous returns to the first spread", await visible(p, "Spread 1 of 2"));
 
   await b.close();
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");

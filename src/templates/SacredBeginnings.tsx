@@ -144,7 +144,7 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
           {ceremonies.length > 0 && (
             <section className="relative overflow-hidden px-5 py-14 sm:px-8 lg:py-24" style={MAROON}>
               <div className="mx-auto max-w-[1280px]">
-                <Reveal className="text-center"><Kicker>The celebrations</Kicker><h2 className="mt-3 font-heading text-[clamp(2rem,4.5vw,3.4rem)]">Join us for every <em className="italic text-[#e2bc76]">moment</em></h2></Reveal>
+                <Reveal className="text-center"><Kicker>The celebrations</Kicker><h2 className="mt-3 font-heading text-[clamp(2rem,4.5vw,3.4rem)]">Join us for every <em className="italic text-[#e2bc76]">moment</em></h2><p className="mt-2 text-xs text-[#fdf3e3]/60">Scenery shown is illustrative and is not the actual venue.</p></Reveal>
                 <ol className="mt-10 space-y-6 lg:space-y-10">
                   {ceremonies.map((cer, i) => {
                     const kind = ceremonyKind(cer.what);

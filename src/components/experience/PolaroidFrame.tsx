@@ -5,18 +5,18 @@ import { useState } from "react";
 import type { PhotoSlot } from "@/lib/templates/types";
 
 /**
- * The supplied transparent Polaroid frame (Asset 31, 954x1133 after trimming) is a REAL
+ * The supplied transparent Polaroid frame (Asset 95, 900x856 after trimming) is a REAL
  * overlay: the photograph sits behind it, inside the measured window
  * (x 5.14–94.76 %, y 4.5–76.43 % of the frame). Optional hidden note on the back (tap to flip).
  */
-const WIN = { l: 5.14, t: 4.5, r: 94.76, b: 76.43 };
+const WIN = { l: 13.24, t: 11.06, r: 86.68, b: 82.23 }; // Asset 95 aperture, measured in the asset manifest
 
 export function PolaroidFrame({ photo, note, rotate = 0, className = "", sizes = "(min-width:640px) 260px, 44vw", showCaption = true, onExpand }: { photo: PhotoSlot; note?: string; rotate?: number; className?: string; sizes?: string; showCaption?: boolean; onExpand?: () => void }) {
   const [flipped, setFlipped] = useState(false);
   const isSample = !!photo.sampleSrc && photo.src === photo.sampleSrc;
   const canFlip = !!note;
   const face = (
-    <div className="relative w-full" style={{ aspectRatio: "954 / 1133" }}>
+    <div className="relative w-full" style={{ aspectRatio: "900 / 856" }}>
       {/* photograph behind the frame */}
       <div className="absolute overflow-hidden bg-blush" style={{ left: `${WIN.l}%`, top: `${WIN.t}%`, width: `${WIN.r - WIN.l}%`, height: `${WIN.b - WIN.t}%` }}>
         {photo.src ? (
@@ -28,9 +28,9 @@ export function PolaroidFrame({ photo, note, rotate = 0, className = "", sizes =
           </div>
         )}
       </div>
-      <Image src="/assets/v2/polaroid.webp" alt="" width={954} height={1133} sizes={sizes} className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_14px_14px_rgba(36,29,53,0.25)]" draggable={false} />
+      <Image src="/assets/v5/polaroid.webp" alt="" width={900} height={856} sizes={sizes} className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_14px_14px_rgba(36,29,53,0.25)]" draggable={false} />
       {showCaption && (
-        <p className="hand absolute inset-x-[8%] text-center text-[clamp(0.95rem,2.2cqw,1.2rem)] leading-tight text-plum" style={{ top: "79%", height: "17%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p className="hand absolute inset-x-[8%] text-center text-[clamp(0.95rem,2.2cqw,1.2rem)] leading-tight text-plum" style={{ top: "86%", height: "11%", display: "flex", alignItems: "center", justifyContent: "center" }}>
           {photo.caption}
         </p>
       )}

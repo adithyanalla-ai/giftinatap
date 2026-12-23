@@ -9,7 +9,7 @@ function makePng(w, h) { const T = []; for (let n = 0; n < 256; n++) { let c = n
 let fails = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"}  ${name} ${extra}`); if (!cond) fails++; };
 const SLUGS = ["will-you-be-mine", "my-favourite-human", "partners-in-crime", "sorry-my-favourite-person", "reasons-youre-special", "little-birthday-surprise"];
-const GATE = { "will-you-be-mine": 'button[aria-label^="Tap to open the letter"]', "reasons-youre-special": 'button[aria-label="Tap to open the gift"]' };
+const GATE = { "will-you-be-mine": 'button[aria-label^="Tap to open the letter"]', "reasons-youre-special": 'button[aria-label="Tap to open the chest"]' };
 
 async function page(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, ...opts });
@@ -175,7 +175,7 @@ const open = async (p, slug, q = "?embed=1") => {
   ok("studio: shows only this template's fields", await p.getByLabel("Reasons").count() === 1 && await p.getByLabel("Your question").count() === 0);
   await p.getByLabel("Reasons").fill("Short list one\nShort list two"); await p.waitForTimeout(900);
   const live = p.frameLocator('section[aria-label="Live preview"] iframe');
-  await live.locator('button[aria-label="Tap to open the gift"]').click({ force: true }); await p.waitForTimeout(600);
+  await live.locator('button[aria-label="Tap to open the chest"]').click({ force: true }); await p.waitForTimeout(600);
   ok("studio: live preview follows edits (2 reasons, 2 hearts)", await live.getByRole("button", { name: /^Reveal reason \d of 2$/ }).count() === 2);
   await p.getByRole("button", { name: /Details/ }).first().click(); await p.waitForTimeout(300);
   await p.getByLabel("Recipient name").fill("Zoya"); await p.waitForTimeout(700);

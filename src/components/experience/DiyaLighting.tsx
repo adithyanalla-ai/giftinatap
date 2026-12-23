@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { v5 } from "@/lib/v5";
+import { sfx } from "@/lib/sound";
 
 /** Lamp (Asset 91A, 640x459) and its separate flame (91B, 287x869). The flame is scaled to ~36% of the lamp width in height and seated on the wick tip (measured), as % of the lamp box. */
 const FLAME = { left: 90, top: -42, width: 11.9 };
@@ -21,7 +22,7 @@ export function DiyaLighting({ message = "May this light welcome every good begi
       <div className="relative w-full" style={{ aspectRatio: "640 / 459" }}>
         {/* room glow */}
         <div aria-hidden className="pointer-events-none absolute -inset-[40%] rounded-full transition-opacity duration-[1400ms]" style={{ background: "radial-gradient(closest-side, rgba(255,196,110,0.55), rgba(255,150,70,0) 68%)", opacity: lit ? 1 : 0 }} />
-        <button type="button" onClick={() => setLit((l) => !l)} aria-pressed={lit} aria-label={lit ? "Extinguish the diya" : "Light the diya"} className="relative block h-full w-full outline-offset-8">
+        <button type="button" onClick={() => { if (!lit) sfx("ignite"); setLit((l) => !l); }} aria-pressed={lit} aria-label={lit ? "Extinguish the diya" : "Light the diya"} className="relative block h-full w-full outline-offset-8">
           <Image src={v5("lamp")} alt="A brass ceremonial lamp" width={640} height={459} sizes="380px" className="h-full w-full drop-shadow-[0_18px_18px_rgba(36,29,53,0.35)]" />
         </button>
         {/* flame (Asset 91B): its own layer, positioned from the manifest; flickers while lit */}
