@@ -80,6 +80,9 @@ export function BookSpread({ pages, title, subtitle }: { pages: React.ReactNode[
           <img src={v5("scrapbook-open")} alt="" width={1423} height={724} className="absolute inset-0 h-full w-full drop-shadow-[0_22px_28px_rgba(36,29,53,0.3)]" draggable={false} />
           <section aria-label={`Left page, spread ${at + 1} of ${total}`} className={`absolute ${pageBox}`} style={{ left: `${L.x}%`, top: `${L.y}%`, width: `${L.w}%`, height: `${L.h}%` }} tabIndex={0}>{pages[at * 2]}</section>
           <section aria-label={`Right page, spread ${at + 1} of ${total}`} className={`absolute ${pageBox}`} style={{ left: `${R.x}%`, top: `${R.y}%`, width: `${R.w}%`, height: `${R.h}%` }} tabIndex={0}>{pages[at * 2 + 1] ?? <div className="h-full" />}</section>
+          {/* Asset 94D: a subtle lifted corner on the right page */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img aria-hidden src={v5("paper-curl")} alt="" width={480} height={511} draggable={false} className="pointer-events-none absolute z-[5] opacity-90" style={{ left: `${R.x + R.w - 6.2}%`, top: `${R.y + R.h - 9.2}%`, width: "6.6%", mixBlendMode: "multiply" }} />
           {flip !== 0 && (
             <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: `${flip === 1 ? R.x : L.x}%`, top: `${R.y}%`, width: `${R.w}%`, height: `${R.h}%`, transformOrigin: flip === 1 ? "0% 50%" : "100% 50%", animation: `${flip === 1 ? "book-turn-next" : "book-turn-prev"} ${dur} cubic-bezier(.45,.05,.2,1) forwards`, backgroundImage: `linear-gradient(${flip === 1 ? 90 : 270}deg, rgba(36,29,53,.28), rgba(255,250,242,0) 40%), url(/assets/paper-texture-640.webp)`, backgroundSize: "cover", borderRadius: 3, boxShadow: "0 10px 30px -8px rgba(36,29,53,.5)" }} />
           )}

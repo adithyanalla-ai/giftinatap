@@ -152,7 +152,7 @@ function makePng(w, h) { const crcT = []; for (let n = 0; n < 256; n++) { let c 
     p = await page(b, { viewport: { width: 1280, height: 720 } }); await p.goto(`${BASE}/preview/${id}`, { waitUntil: "networkidle" }); await openGate(p);
     await p.mouse.move(640, 360); for (let i = 0; i < 160; i++) { await p.mouse.wheel(0, 500); await p.waitForTimeout(14); } await p.waitForTimeout(600);
     const e = await p.evaluate(() => ({ y: Math.round(scrollY), max: document.documentElement.scrollHeight - innerHeight }));
-    ok(`final scene reachable by wheel: ${id}`, e.y >= e.max - 3 && (e.max > 600 || id === "little-memories"), JSON.stringify(e)); await p.context().close();
+    ok(`final scene reachable by wheel: ${id}`, e.y >= e.max - 3 && e.max > 600, JSON.stringify(e)); await p.context().close();
   }
 
   // ================= 5. Sound: real audio state, controls and effects =================

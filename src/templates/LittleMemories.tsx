@@ -3,6 +3,8 @@
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
 import { BookSpread } from "@/components/experience/BookSpread";
 import { Env } from "@/components/scene/Env";
+import { StationeryLetter } from "@/components/scene/Stationery";
+import { useState } from "react";
 import { parseSchedule } from "@/lib/format";
 import { accentVars, x, type TemplateProps } from "./shared";
 import { Lightbox, useLightbox, usePhotos } from "./media";
@@ -12,6 +14,7 @@ export function LittleMemories({ content: c }: TemplateProps) {
   const timeline = parseSchedule(x(c, "timeline"));
   const photos = usePhotos(c); // only slots that hold an image: no empty frames
   const lb = useLightbox();
+  const [run, setRun] = useState(0);
   const tilts: [number, number][] = [[-3, 2.5], [2, -2.5], [-2, 3]];
   const titles = ["the first pages", "little things", "and then some", "more of us"];
   const pair = (idx: number[], tilt: [number, number]) => (
@@ -42,11 +45,10 @@ export function LittleMemories({ content: c }: TemplateProps) {
     </div>,
   );
   pages.push(
-    <div key="l" className="flex min-h-full flex-col justify-center py-2">
-      <p className="hand text-2xl text-plum">Dear {c.recipientName || "you"},</p>
-      <p className="mt-3 break-words font-heading text-[1rem] leading-relaxed text-midnight">{c.message}</p>
-      <p className="hand mt-4 text-2xl text-plum">{c.senderName ? `with love, ${c.senderName}` : "with love"}</p>
-      {x(c, "closing") && <p className="mt-4 border-t border-gold/50 pt-3 text-center font-heading text-lg italic text-plum">{x(c, "closing")}</p>}
+    <div key="l" className="flex min-h-full flex-col items-center justify-center py-2 text-center">
+      <p className="hand text-2xl text-plum">the last page</p>
+      <p className="mt-3 break-words font-heading text-lg italic leading-snug text-midnight">{x(c, "closing") || "There is one more thing, written just for you."}</p>
+      <button type="button" onClick={() => { const el = document.getElementById("memories-letter"); el?.scrollIntoView({ behavior: "smooth", block: "start" }); el?.focus({ preventScroll: true }); }} className="btn btn-primary mt-5 !min-h-11 !px-5 !py-2 text-sm">Read my letter</button>
     </div>,
   );
 
@@ -59,8 +61,14 @@ export function LittleMemories({ content: c }: TemplateProps) {
         <p className="mt-3 text-sm text-charcoal/85">Open the book. Turn the pages. Flip a photo.</p>
       </div>
       <div className="mt-8">
-        <BookSpread pages={pages} title="Our little memories" subtitle={`for ${c.recipientName || "you"}`} />
+        <BookSpread key={run} pages={pages} title="Our little memories" subtitle={`for ${c.recipientName || "you"}`} />
       </div>
+      <section id="memories-letter" tabIndex={-1} aria-label="Your letter" className="relative mx-auto mt-16 max-w-xl scroll-mt-6 outline-none">
+        <StationeryLetter to={c.recipientName || "you"} body={c.message} from={c.senderName ? `with love, ${c.senderName}` : "with love"} />
+        <div className="mt-6 text-center">
+          <button type="button" onClick={() => { setRun((r) => r + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm bg-white/70">Replay the scrapbook</button>
+        </div>
+      </section>
       <Lightbox photos={photos} index={lb.index} onClose={lb.close} onIndex={lb.set} />
     </div>
   );

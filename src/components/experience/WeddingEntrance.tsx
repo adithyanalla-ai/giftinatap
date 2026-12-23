@@ -131,7 +131,7 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
       {/* invitation reveal over the venue */}
       <div className="absolute inset-0 z-[3] flex flex-col items-center justify-center px-6 text-center text-[#fdf3e3]" aria-hidden={!going} style={{ pointerEvents: "none" }}>
         <div style={rise(1300)}>
-          {kicker && <p className="text-xs uppercase tracking-[0.35em] text-[#e2bc76]">{kicker}</p>}
+          {kicker && <p className="text-xs uppercase tracking-[0.35em] text-[#f6dca0] [text-shadow:0_1px_10px_rgba(30,8,10,.85)]">{kicker}</p>}
           <Heading className="mt-3 font-heading font-light leading-[0.95]" style={{ fontSize: contained ? "clamp(2.1rem,6.4cqw,4.6rem)" : "clamp(2.6rem,10vw,5.5rem)" }}>
             {names[0]}
             <span className="block text-[0.32em] italic text-[#e2bc76]">and</span>
@@ -140,7 +140,7 @@ export function WeddingEntrance({ names, kicker, script, message, dateText, time
         </div>
         {message && <p className="mt-5 max-w-md font-heading text-lg italic leading-relaxed sm:text-xl" style={rise(1650)}>{message}</p>}
         {(dateText || timeText) && (
-          <p className="mt-5 text-sm uppercase tracking-[0.22em] text-[#e2bc76]" style={rise(1950)}>{[dateText, timeText].filter(Boolean).join(" · ")}</p>
+          <p className="mt-5 text-sm uppercase tracking-[0.22em] text-[#f6dca0] [text-shadow:0_1px_10px_rgba(30,8,10,.85)]" style={rise(1950)}>{[dateText, timeText].filter(Boolean).join(" · ")}</p>
         )}
         {family && <div className="mt-4 max-w-md text-sm text-[#fdf3e3]/85" style={rise(2250)}>{family}</div>}
         {contained && actions ? (
