@@ -5,6 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCloudSync } from "./useCloudSync";
 import { CloudBar } from "./CloudBar";
+import { MediaAttachPanel } from "./MediaAttachPanel";
+import { MediaPicker } from "@/components/media/MediaPicker";
+import { useResolvedMedia } from "@/components/media/useResolvedMedia";
+import { libraryDeps } from "@/lib/cloud/client";
+import { uploadAsset, type MediaAsset } from "@/lib/cloud/library";
+import { validateAttachments } from "@/lib/media/chapters";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { getPackDraft, linkPackSlot } from "@/lib/storage/packs";
@@ -160,7 +166,8 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   }, [content, dirty, persist]);
 
   /* Live preview plumbing. */
-  const push = useCallback(() => { iframe.current?.contentWindow?.postMessage({ type: "giat:content", content }, window.location.origin); }, [content]);
+  const { display } = useResolvedMedia(content);
+  const push = useCallback(() => { iframe.current?.contentWindow?.postMessage({ type: "giat:content", content: display }, window.location.origin); }, [display]);
   useEffect(() => { if (frameReady.current) push(); }, [push]);
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -174,7 +181,11 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
         const slot = free >= 0 ? free : photos.length - 1;
         const reply = (extra: object) => iframe.current?.contentWindow?.postMessage({ type: "giat:photobooth-saved", id, ...extra }, window.location.origin);
         if (slot < 0) return reply({ error: "This gift has no photo spots." });
-        void addFileToSlot(slot, new File([blob], "photobooth.jpg", { type: "image/jpeg" }), caption || "Just now, together").then((ok) => reply(ok ? { slot, replaced: free < 0 } : { error: "That photo could not be saved on this device." }));
+        const file = new File([blob], "photobooth.jpg", { type: "image/jpeg" });
+        // Only on the creator's explicit opt-in, and only the photo they pressed "Save" on. Nothing is uploaded automatically.
+        const d = boothRef.current ? libraryDeps() : null;
+        if (d) void uploadAsset(d, file, { name: `Photo booth ${new Date().toLocaleDateString()}`, source: "capture" }).catch(() => {});
+        void addFileToSlot(slot, file, caption || "Just now, together").then((ok) => reply(ok ? { slot, replaced: free < 0 } : { error: "That photo could not be saved on this device." }));
       }
     };
     window.addEventListener("message", onMsg);
@@ -203,6 +214,10 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   }, []);
   const toFrame = (m: object) => iframe.current?.contentWindow?.postMessage(m, window.location.origin);
 
+  const [pickFor, setPickFor] = useState<number | null>(null);
+  const [boothToLibrary, setBoothToLibrary] = useState(false);
+  const boothRef = useRef(false); boothRef.current = boothToLibrary;
+  const libraryOn = !!libraryDeps();
   const update = (next: GiftContent) => { setContent(next); setDirty(true); };
   const onField = (f: FieldDef, v: string) => {
     const next = writeField(content, f.key, v);
@@ -224,7 +239,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
       const url = URL.createObjectURL(blob);
       urls.current.push(url);
       setPhotoErr((p) => ({ ...p, [slot.id]: "" }));
-      setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, src: url, noSample: false, ...(caption ? { caption } : {}) } : p)) }; contentRef.current = n; return n; });
+      setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, src: url, assetId: undefined, noSample: false, ...(caption ? { caption } : {}) } : p)) }; contentRef.current = n; return n; });
       setDirty(true);
       void cloud.photoAdded(id, slot.id, blob);
       return true;
@@ -245,8 +260,16 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   };
   const removePhoto = async (idx: number) => {
     const slot = content.photos[idx]; if (!slot) return;
-    if (draftId) { await deletePhoto(draftId, slot.id); void cloud.photoRemoved(draftId, slot.id); }
-    update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: undefined, noSample: true } : p)) });
+    if (draftId && !slot.assetId) { await deletePhoto(draftId, slot.id); void cloud.photoRemoved(draftId, slot.id); }
+    update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: undefined, assetId: undefined, noSample: true } : p)) });
+  };
+  /** Use an image from My Media in a photo spot (stored as a reference; the file is not copied). */
+  const chooseLibraryImage = async (idx: number, a: MediaAsset) => {
+    const slot = contentRef.current.photos[idx]; if (!slot) return;
+    if (draftId && !slot.assetId) { await deletePhoto(draftId, slot.id).catch(() => {}); void cloud.photoRemoved(draftId, slot.id); }
+    setPhotoErr((e) => ({ ...e, [slot.id]: "" }));
+    setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, assetId: a.id, src: undefined, noSample: true, ...(p.caption ? {} : { caption: "" }) } : p)) }; contentRef.current = n; return n; });
+    setDirty(true); setPickFor(null);
   };
   const showSampleArt = (idx: number) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: p.sampleSrc, noSample: false } : p)) });
   const patchPhoto = (idx: number, patch: Partial<PhotoSlot>) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, ...patch } : p)) });
@@ -277,6 +300,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   const problems = useMemo(() => validateContent(meta, content), [meta, content]);
   const missing = Object.keys(problems).length;
   const own = ownPhotos(content).length;
+  const attachProblems = validateAttachments(meta.id, content.media);
   const input = "w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base text-charcoal placeholder:text-charcoal/40 focus:border-plum focus:outline-none aria-[invalid=true]:border-red-500";
   const { fw, fh, scale } = geo;
   const saveText = save.kind === "saving" ? "Saving on this device…" : save.kind === "saved" ? `Saved on this device at ${new Date(save.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : save.kind === "error" ? save.text : dirty ? "Unsaved changes" : draftId ? "All changes saved on this device" : "Not saved yet. It saves as you type.";
@@ -368,29 +392,32 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                 </label>
                 <ul className="space-y-4">
                   {content.photos.map((p, i) => {
-                    const sample = !!p.src && p.src === p.sampleSrc;
-                    const origin = p.src ? (sample ? "sample" : "local") : null;
+                    const src = display.photos[i]?.src;
+                    const lib = !!p.assetId;
+                    const sample = !!src && src === p.sampleSrc;
+                    const origin = src || lib ? (sample ? "sample" : "local") : null;
                     return (
                       <li key={p.id} className="rounded-2xl border border-plum/15 bg-white p-3">
                         <div className="flex gap-3">
                           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-blush">
-                            {p.src ? (
+                            {src ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={p.src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" }} />
+                              <img src={src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" }} />
                             ) : <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/85">No photo</div>}
                             {sample && <span className="absolute inset-x-0 bottom-0 bg-midnight/70 py-0.5 text-center text-[0.55rem] uppercase tracking-wider text-ivory">Sample art</span>}
                           </div>
                           <div className="min-w-0 flex-1">
                             <label htmlFor={`cap-${p.id}`} className="sr-only">Caption for photo {i + 1}</label>
                             <input id={`cap-${p.id}`} value={p.caption} maxLength={80} placeholder={`Caption ${i + 1}`} onChange={(e) => patchPhoto(i, { caption: e.target.value })} className={input + " !py-2 text-sm"} />
-                            <p className="mt-1 text-xs text-charcoal/75">{origin ? (sample ? "Sample art, not published" : originLabel.local) : "Empty. This spot is hidden in the gift."}</p>
+                            <p className="mt-1 text-xs text-charcoal/75">{lib ? "From My Media" : origin ? (sample ? "Sample art, not published" : originLabel.local) : "Empty. This spot is hidden in the gift."}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <label className="btn btn-ghost !min-h-10 cursor-pointer !px-4 !py-1.5 text-sm">
-                                {p.src && !sample ? "Replace" : "Add your photo"}
-                                <input type="file" accept={PHOTO_RULES.types.join(",")} className="sr-only" aria-label={`${p.src && !sample ? "Replace" : "Add"} photo ${i + 1}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) void addFileToSlot(i, f); e.target.value = ""; }} />
+                                {src && !sample ? "Replace" : "Add your photo"}
+                                <input type="file" accept={PHOTO_RULES.types.join(",")} className="sr-only" aria-label={`${src && !sample ? "Replace" : "Add"} photo ${i + 1}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) void addFileToSlot(i, f); e.target.value = ""; }} />
                               </label>
-                              {p.src && <button type="button" onClick={() => void removePhoto(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Remove</button>}
-                              {!p.src && p.sampleSrc && <button type="button" onClick={() => showSampleArt(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Show sample art</button>}
+                              {libraryOn && <button type="button" onClick={() => setPickFor(i)} className="btn btn-ghost !min-h-10 !px-4 !py-1.5 text-sm">Choose from My Media</button>}
+                              {(src || lib) && <button type="button" onClick={() => void removePhoto(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Remove</button>}
+                              {!src && !lib && p.sampleSrc && <button type="button" onClick={() => showSampleArt(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Show sample art</button>}
                               <span className="ml-auto flex gap-1">
                                 <button type="button" onClick={() => movePhoto(i, -1)} disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`} className="h-10 w-10 rounded-full border border-plum/20 text-plum disabled:opacity-30">↑</button>
                                 <button type="button" onClick={() => movePhoto(i, 1)} disabled={i === content.photos.length - 1} aria-label={`Move photo ${i + 1} later`} className="h-10 w-10 rounded-full border border-plum/20 text-plum disabled:opacity-30">↓</button>
@@ -398,7 +425,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                             </div>
                           </div>
                         </div>
-                        {p.src && (
+                        {(src || lib) && (
                           <div className="mt-3 grid grid-cols-2 gap-3 border-t border-plum/10 pt-3 text-sm">
                             <label className="col-span-2 block">
                               <span className="mb-1 block text-xs text-charcoal/80">Framing</span>
@@ -418,7 +445,17 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                     );
                   })}
                 </ul>
+                {libraryOn && (
+                  <label className="mt-4 flex min-h-11 items-center gap-3 text-sm">
+                    <input type="checkbox" checked={boothToLibrary} onChange={(e) => setBoothToLibrary(e.target.checked)} className="h-5 w-5 accent-[var(--color-plum)]" />
+                    Also keep photos I save from the photo booth in My Media
+                  </label>
+                )}
+                {pickFor !== null && <MediaPicker open kinds={["image"]} title={`Choose a photo for spot ${pickFor + 1}`} onPick={(a) => void chooseLibraryImage(pickFor, a)} onClose={() => setPickFor(null)} />}
               </fieldset>
+            )}
+            {cur === "photos" && libraryOn && (
+              <MediaAttachPanel templateId={meta.id} media={content.media ?? []} display={display.media ?? []} onChange={(m) => update({ ...content, media: m.length ? m : undefined })} />
             )}
 
             {cur === "style" && (
@@ -454,6 +491,8 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                   {meta.fields.filter((f) => f.required).map((f) => { const ok = !problems[f.key] && !!readField(content, f.key).trim(); return <li key={f.key} className="flex gap-2"><span aria-hidden>{ok ? "✓" : "•"}</span><span className={ok ? "" : "text-red-700"}>{f.label}: {ok ? "ready" : "needs attention"}</span></li>; })}
                   <li className="flex gap-2"><span aria-hidden>{own ? "✓" : "•"}</span><span>{own} of {meta.photoSlots} of your own photos added. Sample art is never published.</span></li>
                 </ul>
+                {attachProblems.length > 0 && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{attachProblems[0]}</p>}
+                {(content.media?.length ?? 0) > 0 && <p className="text-sm">✓ {content.media!.length} video or voice item{content.media!.length > 1 ? "s" : ""} from My Media. Only items you include are shared with the recipient.</p>}
                 {missing > 0 && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{missing} field{missing > 1 ? "s" : ""} need attention before this can be published.</p>}
                 <div className="flex flex-wrap gap-3">
                   <Link href={`/preview/${meta.slug}?draft=${draftId ?? "1"}`} onClick={() => persist()} className="btn btn-ghost">Full-screen preview</Link>

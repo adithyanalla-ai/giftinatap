@@ -10,6 +10,8 @@ export interface Capabilities {
   payments: boolean;
   /** Publishing needs auth + database + storage. The paid-entitlement requirement is enforced server side in the database, so it does not depend on the payments flag. */
   publishing: boolean;
+  /** My Media library (needs migration 0007 applied). Requires auth + database + storage. */
+  mediaLibrary: boolean;
 }
 
 const on = (v: string | undefined) => !!v && v.trim().length > 0;
@@ -22,7 +24,8 @@ export function publicCapabilities(): Capabilities {
   const storage = supabase && process.env.NEXT_PUBLIC_STORAGE_ENABLED === "true";
   const payments = on(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) && process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true";
   const publishing = auth && database && storage && process.env.NEXT_PUBLIC_PUBLISHING_ENABLED === "true";
-  return { auth, database, storage, payments, publishing };
+  const mediaLibrary = auth && database && storage && process.env.NEXT_PUBLIC_MEDIA_LIBRARY_ENABLED === "true";
+  return { auth, database, storage, payments, publishing, mediaLibrary };
 }
 
 export const CAPABILITY_LABELS: Record<keyof Capabilities, string> = {
@@ -31,6 +34,7 @@ export const CAPABILITY_LABELS: Record<keyof Capabilities, string> = {
   storage: "Cloud photo storage",
   payments: "Online payment",
   publishing: "Publishing and share links",
+  mediaLibrary: "My Media library",
 };
 
 export const unavailableCopy = (cap: keyof Capabilities) => `${CAPABILITY_LABELS[cap]} will be switched on after launch setup. Nothing is lost: your drafts stay on this device.`;

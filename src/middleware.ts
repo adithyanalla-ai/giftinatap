@@ -7,7 +7,7 @@ import { publicSupabaseConfig } from "@/lib/supabase/config";
  * public site, templates and recipient links are untouched. The cookie refresh keeps persistent sessions alive.
  * Authorisation of data is NOT decided here: RLS, grants and server checks are the real gates.
  */
-const PROTECTED = [/^\/account\/settings(\/|$)/, /^\/orders(\/|$)/]; // /gifts and /create stay public: local drafts work without an account
+const PROTECTED = [/^\/account\/(settings|overview|media|receipts|profile|privacy|help)(\/|$)/, /^\/orders(\/|$)/]; // /gifts and /create stay public: local drafts work without an account
 
 export async function middleware(req: NextRequest) {
   const cfg = publicSupabaseConfig();

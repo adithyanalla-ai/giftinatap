@@ -2,8 +2,8 @@ import { adminSupabase } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
 import { publicCapabilities } from "@/lib/config";
 import { json } from "@/lib/server/http";
-import { badPhotoPaths, newSlug } from "@/lib/server/publish";
-import type { GiftContent } from "@/lib/templates/types";
+import { assetProblem, badPhotoPaths, contentAssetRefs, newSlug } from "@/lib/server/publish";
+import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,6 +35,15 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
   const bad = badPhotoPaths(who.user.id, id, gift.content, (media.data ?? []).map((m: { storage_path: string }) => m.storage_path));
   if (bad.length) return json({ ok: false, code: "bad_media", message: "A photograph on this gift is not properly uploaded. Re-add it in the studio and try again." }, 422);
 
+  // Library media (V5.4): each referenced item must be the customer's own, verified and of the right kind for where it is used.
+  const refs = contentAssetRefs(gift.content);
+  if (refs.all.length) {
+    const rows = await who.db.from("media_assets").select("id, kind, status").in("id", refs.all);
+    if (rows.error) return json({ ok: false, code: "unavailable", message: "We couldn't check the media. Please try again." }, 503);
+    const problem = assetProblem(gift.template_id as TemplateId, gift.content, (rows.data ?? []) as { id: string; kind: string; status: string }[]);
+    if (problem) return json({ ok: false, code: "bad_media", message: problem }, 422);
+  }
+
   // An entitlement for this experience: one already attached to this gift, otherwise an unused one.
   const ents = await who.db.from("entitlements").select("id, status, gift_id, template_id").eq("template_id", gift.template_id).in("status", ["unused", "attached", "consumed"]);
   if (ents.error) return json({ ok: false, code: "unavailable", message: "We couldn't check your entitlements. Please try again." }, 503);
@@ -45,6 +54,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
 
   const slug = gift.slug ?? newSlug(); // a gift that was published before keeps its link (the database enforces it)
   const r = await admin.rpc("publish_gift_with_entitlement", { p_gift: id, p_entitlement: ent.id, p_slug: slug });
+  if (r.error && /media is not available/i.test(r.error.message)) return json({ ok: false, code: "bad_media", message: "A photo, video or recording in this gift isn't available any more. Re-add it from My Media and try again. Nothing was published." }, 422);
   if (r.error) return json({ ok: false, code: "publish_failed", message: "We couldn't publish this gift. Nothing was changed. Please try again." }, 409);
   return json({ ok: true, slug, url: `/g/${slug}` });
 }

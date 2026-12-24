@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Notice } from "@/components/shell/AppShell";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { DeleteAccountPanel } from "./DeleteAccountPanel";
 import { AuthFailure, AuthUnavailableError, authService, validateEmail, validatePassword, type Session } from "@/lib/auth";
 import { publicCapabilities, unavailableCopy } from "@/lib/config";
 import { browserSupabase } from "@/lib/supabase/browser";
@@ -117,8 +118,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   );
 }
 
-export function AccountSettings() {
-  const [dlg, setDlg] = useState<null | "delete" | "clear">(null);
+export function AccountSettings({ section = "all" }: { section?: "all" | "profile" | "privacy" }) {
+  const [dlg, setDlg] = useState<null | "clear">(null);
   const [msg, setMsg] = useState("");
   const [me, setMe] = useState<Session | null | undefined>(undefined);
   const [display, setDisplay] = useState("");
@@ -154,13 +155,13 @@ export function AccountSettings() {
 
   return (
     <div>
-      <h1 className="text-4xl font-medium text-midnight">Account settings</h1>
+      {section === "all" && <h1 className="text-4xl font-medium text-midnight">Account settings</h1>}
       {!available && <div className="mt-5"><Notice title="You are not signed in">{unavailableCopy("auth")}</Notice></div>}
       {available && me === null && <div className="mt-5"><Notice title="You are not signed in"><Link href="/account/sign-in?next=/account/settings" className="text-plum underline">Sign in</Link> to manage your account.</Notice></div>}
       <p role="status" className="mt-4 text-sm text-plum">{msg}</p>
       {me && (
         <>
-          <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="acc-h">
+          {section !== "privacy" && <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="acc-h">
             <h2 id="acc-h" className="text-xl font-medium">Account</h2>
             <p className="mt-1 text-sm text-charcoal/80">Signed in as <strong>{me.email}</strong>{me.emailVerified ? " (email confirmed)" : " (email not confirmed yet)"}.</p>
             <form onSubmit={saveProfile} className="mt-4 flex max-w-md flex-wrap items-end gap-3">
@@ -168,22 +169,30 @@ export function AccountSettings() {
               <button className="btn btn-primary !min-h-11 text-sm">Save</button>
             </form>
             {profileMsg && <p role={profileMsg.ok ? "status" : "alert"} className={`mt-2 text-sm ${profileMsg.ok ? "text-plum" : "text-red-700"}`}>{profileMsg.text}</p>}
-            <div className="mt-5 flex flex-wrap gap-3">
+            {section === "profile" && <p className="mt-4 text-xs text-charcoal/75">To change your email or password, or to sign out or delete your account, open <Link className="text-plum underline" href="/account/privacy">Privacy and Security</Link>.</p>}
+            {section === "all" && <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/account/reset-password" className="btn btn-ghost !min-h-11 text-sm">Change password</Link>
               <button type="button" onClick={signOut} className="btn btn-ghost !min-h-11 text-sm">Sign out</button>
-              <button type="button" onClick={() => setDlg("delete")} className="btn btn-ghost !min-h-11 text-sm !text-[#9b2c3f]">Delete account</button>
+            </div>}
+          </section>}
+          {section !== "profile" && <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="sec-h">
+            <h2 id="sec-h" className="text-xl font-medium">Sign-in and security</h2>
+            <p className="mt-1 text-sm text-charcoal/80">Signed in as <strong>{me.email}</strong>. Your session stays signed in on this device until you sign out.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/account/reset-password" className="btn btn-ghost !min-h-11 text-sm">Change password</Link>
+              <button type="button" onClick={signOut} className="btn btn-ghost !min-h-11 text-sm">Sign out</button>
             </div>
-          </section>
-          {caps.database && <CloudImport />}
+          </section>}
+          {section !== "profile" && <DeleteAccountPanel onDeleted={() => { router.replace("/"); router.refresh(); }} />}
+          {caps.database && section !== "privacy" && <CloudImport />}
         </>
       )}
-      <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="dev-h">
+      {section !== "profile" && <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="dev-h">
         <h2 id="dev-h" className="text-xl font-medium">Data on this device</h2>
         <p className="mt-1 text-sm text-charcoal/80">Drafts and photographs saved by this browser. You can remove them at any time. Removing them here does not delete anything saved in your account.</p>
         <button type="button" onClick={() => setDlg("clear")} className="btn btn-ghost mt-4 !min-h-11 text-sm">Remove all drafts from this device</button>
-      </section>
+      </section>}
       <p className="mt-6 text-sm text-charcoal/80">See <Link href="/data-deletion" className="text-plum underline">account and data deletion</Link> for how deletion works.</p>
-      <ConfirmDialog open={dlg === "delete"} title="Delete your account?" body="This will permanently remove your account, its gifts and its photographs. This cannot be undone." confirmLabel="Delete account" danger onCancel={() => setDlg(null)} onConfirm={async () => { setDlg(null); try { await authService.deleteAccount(); router.replace("/"); router.refresh(); } catch (x) { setMsg(x instanceof AuthFailure ? x.message : "We couldn't delete the account."); } }} />
       <ConfirmDialog open={dlg === "clear"} title="Remove all drafts from this device?" body="Every draft and its photographs saved in this browser will be removed. Gifts saved in your account are not affected. This cannot be undone." confirmLabel="Remove everything" danger onCancel={() => setDlg(null)} onConfirm={async () => { const all = listDrafts(); await Promise.all(all.map((d) => deleteDraft(d.id))); setDlg(null); setMsg(`Removed ${all.length} draft${all.length === 1 ? "" : "s"} from this device.`); }} />
     </div>
   );

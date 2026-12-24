@@ -40,6 +40,8 @@ export interface PhotoSlot {
   noSample?: boolean;
   /** Cloud only: object path inside the private `gift-media` bucket (`<owner>/<gift>/<slot>-<token>.<ext>`). Never a URL. */
   path?: string;
+  /** Cloud only: a My Media library image used in this slot instead of a photo stored inside the gift. Never a URL. */
+  assetId?: string;
 }
 
 /**
@@ -59,6 +61,8 @@ export interface GiftContent {
   /** Template specific text fields (partner names, schedule lines, notes…). */
   extras: Record<string, string>;
   photos: PhotoSlot[];
+  /** Optional personal videos and voice messages from My Media, attached to named moments of the gift. */
+  media?: import("@/lib/media/chapters").MediaAttachment[];
 }
 
 export type FieldKind = "text" | "textarea" | "date" | "time" | "url" | "select";

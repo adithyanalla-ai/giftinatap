@@ -39,7 +39,8 @@ export interface StoredDraft { content: GiftContent; updatedAt: number; meta: Dr
 /** Photos are stored by reference only (their bytes live in IndexedDB); sample art is never persisted. */
 export const stripSrc = (content: GiftContent): GiftContent => ({
   ...content,
-  photos: content.photos.map(({ id, caption, fit, focus, noSample }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(noSample ? { noSample } : {}) })),
+  photos: content.photos.map(({ id, caption, fit, focus, noSample, assetId }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(noSample ? { noSample } : {}), ...(assetId ? { assetId } : {}) })),
+  ...(content.media?.length ? { media: content.media.map(({ id, assetId, kind, chapter, title, posterAssetId }) => ({ id, assetId, kind, chapter, title, ...(posterAssetId ? { posterAssetId } : {}) })) } : { media: undefined }),
 });
 
 const ls = () => { try { return window.localStorage; } catch { return null; } };

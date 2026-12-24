@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { AppShell } from "@/components/shell/AppShell";
-import { OrdersList } from "@/components/commerce/OrdersList";
+import { AccountShell } from "@/components/account/AccountShell";
+import { TransactionHistory } from "@/components/commerce/TransactionHistory";
 
-export const metadata: Metadata = { title: "Orders", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Transaction history", robots: { index: false, follow: false } };
 export default function OrdersPage() {
   return (
-    <AppShell wide current="/orders">
-      <h1 className="text-4xl font-medium text-midnight">Orders</h1>
-      <OrdersList />
-    </AppShell>
+    <AccountShell section="transactions" title="Transaction history" intro="Every purchase on your account, with its payment status and what it unlocked. Only genuine, completed records appear here.">
+      <TransactionHistory />
+    </AccountShell>
   );
 }

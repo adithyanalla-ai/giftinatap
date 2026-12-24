@@ -12,3 +12,10 @@ export function cloudDeps(opts: { storage?: boolean } = {}): SyncDeps | null {
   const cfg = publicSupabaseConfig(); const db = browserSupabase();
   return cfg && db ? { db, upload: xhrUploader(db, cfg.url, cfg.key) } : null;
 }
+
+/** My Media needs auth + database + storage and its own switch (migration 0007). Returns what the library client needs, or null. */
+export function libraryDeps(): { db: import("@supabase/supabase-js").SupabaseClient; baseUrl: string; key: string } | null {
+  if (!publicCapabilities().mediaLibrary) return null;
+  const cfg = publicSupabaseConfig(); const db = browserSupabase();
+  return cfg && db ? { db, baseUrl: cfg.url, key: cfg.key } : null;
+}

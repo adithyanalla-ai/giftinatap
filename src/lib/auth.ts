@@ -20,7 +20,7 @@ export interface AuthService {
   requestPasswordReset(email: string): Promise<void>;
   updatePassword(newPassword: string): Promise<void>;
   signOut(): Promise<void>;
-  deleteAccount(): Promise<void>;
+  deleteAccount(opts?: { unpublish?: boolean }): Promise<void>;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -83,12 +83,12 @@ export const authService: AuthService = {
     const { error } = await client().auth.signOut();
     if (error) throw friendlyAuthError(error);
   },
-  async deleteAccount() {
+  async deleteAccount(opts = {}) {
     client();
-    const r = await fetch("/api/account/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "DELETE" }) });
-    const j = (await r.json().catch(() => ({}))) as { message?: string };
-    if (!r.ok) throw new AuthFailure(j.message ?? "We couldn't delete the account. Please try again.", "delete_failed");
-    await client().auth.signOut().catch(() => {});
+    const r = await fetch("/api/account/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "DELETE", unpublish: opts.unpublish === true }) });
+    const j = (await r.json().catch(() => ({}))) as { message?: string; code?: string };
+    if (!r.ok) throw new AuthFailure(j.message ?? "We couldn't delete the account. Please try again.", j.code ?? "delete_failed");
+    await client().auth.signOut().catch(() => {});   // the server already ended every session by deleting the user; this clears this browser
   },
 };
 

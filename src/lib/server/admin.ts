@@ -19,7 +19,7 @@ export type AdminAccess =
   | { mode: "denied" } | { mode: "login" } | { mode: "demo" }
   | { mode: "real"; user: User; db: SupabaseClient; roles: AdminRole[] };
 
-export const SUPPORT_SECTIONS = new Set(["overview", "customers", "gifts", "published", "enquiries", "entitlements"]);
+export const SUPPORT_SECTIONS = new Set(["overview", "customers", "gifts", "published", "enquiries", "entitlements", "storage"]);
 export const emailAllowed = (email: string | undefined, list: string[]) => list.length === 0 || (!!email && list.includes(email.toLowerCase()));
 
 export async function adminAccess(): Promise<AdminAccess> {

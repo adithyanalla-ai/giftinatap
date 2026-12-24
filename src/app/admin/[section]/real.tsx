@@ -29,6 +29,19 @@ async function toggleAvailability(form: FormData) {
   revalidatePath("/admin/templates"); revalidatePath("/admin/packs");
 }
 
+async function setQuota(form: FormData) {
+  "use server";
+  const a = await adminAccess();
+  if (a.mode !== "real" || !a.roles.includes("admin")) return;  // support can view totals but cannot change limits; the database function checks again
+  const owner = String(form.get("owner") ?? "");
+  const mib = Number(form.get("mib"));
+  const reason = String(form.get("reason") ?? "").trim().slice(0, 200);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(owner) || !Number.isFinite(mib) || mib < 0 || mib > 5120 || reason.length < 3) return;
+  await a.db.rpc("admin_set_account_quota", { p_owner: owner, p_bytes: Math.round(mib * 1048576), p_reason: reason }); // audited inside the function
+  revalidatePath("/admin/storage");
+}
+const mib = (b: unknown) => `${(Number(b ?? 0) / 1048576).toFixed(1)} MiB`;
+
 function Toggle({ table, id, available }: { table: "templates" | "products"; id: string; available: boolean }) {
   return (
     <form action={toggleAvailability}>
@@ -114,6 +127,31 @@ export async function RealSection({ section, access }: { section: string; access
     const r = await db.from("entitlements").select("id, owner_id, template_id, status, gift_id, consumed_at, created_at").order("created_at", { ascending: false }).limit(500);
     const rows = ((r.data ?? []) as Record<string, string | null>[]).map((x) => ({ i: short(x.id), c: short(x.owner_id), t: s(x.template_id), s: s(x.status), g: x.gift_id ? short(x.gift_id) : "—", w: d(x.created_at) }));
     return <div>{err(r.error)}{table("Entitlements (publish credits)", [{ key: "i", label: "Entitlement" }, { key: "c", label: "Customer" }, { key: "t", label: "Template" }, { key: "s", label: "Status" }, { key: "g", label: "Gift" }, { key: "w", label: "Created" }], rows, "No entitlements yet.")}<p className="mt-3 text-sm text-charcoal/80">Credits come from paid orders (when payment is enabled) or from an audited zero-amount test grant made with SQL. They cannot be created from this screen.</p></div>;
+  }
+  if (section === "storage") {
+    // Totals only. This view lists account ids and byte counts: no file names, no paths, no content, no signed links, so support
+    // and admin staff can monitor usage and set limits without being able to browse anyone's private media.
+    const r = await db.rpc("admin_storage_overview", { p_limit: 100 });
+    const rows = ((r.data ?? []) as { owner_id: string; assets: number | string; library_bytes: number | string; gift_photo_bytes: number | string; quota_bytes: number | string }[]);
+    const isAdmin = access.roles.includes("admin");
+    return (
+      <div>
+        {err(r.error)}
+        <h1 className="text-2xl font-medium text-midnight">Media storage</h1>
+        <p className="mt-2 text-sm text-charcoal/80">Usage per account, largest first. Only totals are shown; private files, names and links are not visible here. Changing a limit is recorded in the audit log.</p>
+        {rows.length === 0 ? <p className="mt-4 text-sm">No accounts yet.</p> : (
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-plum/15 bg-white">
+            <table className="w-full text-left text-sm"><thead className="text-xs uppercase tracking-wider text-charcoal/70"><tr><th className="p-3">Account</th><th className="p-3">Items</th><th className="p-3">Library</th><th className="p-3">Photos in gifts</th><th className="p-3">Limit</th>{isAdmin && <th className="p-3">Set limit</th>}</tr></thead>
+              <tbody>{rows.map((x) => (
+                <tr key={x.owner_id} className="border-t border-plum/10">
+                  <td className="p-3 font-mono text-xs">{short(x.owner_id)}</td><td className="p-3">{String(x.assets)}</td><td className="p-3">{mib(x.library_bytes)}</td><td className="p-3">{mib(x.gift_photo_bytes)}</td><td className="p-3">{mib(x.quota_bytes)}</td>
+                  {isAdmin && <td className="p-3"><form action={setQuota} className="flex flex-wrap items-center gap-2"><input type="hidden" name="owner" value={x.owner_id} /><label className="sr-only" htmlFor={`q-${x.owner_id}`}>New limit in MiB</label><input id={`q-${x.owner_id}`} name="mib" type="number" min={0} max={5120} step={50} placeholder="MiB" className="h-10 w-24 rounded-lg border border-plum/25 px-2" /><label className="sr-only" htmlFor={`r-${x.owner_id}`}>Reason</label><input id={`r-${x.owner_id}`} name="reason" placeholder="Reason" minLength={3} maxLength={200} className="h-10 w-40 rounded-lg border border-plum/25 px-2" /><button className="min-h-10 rounded-full border border-plum/25 px-4 text-plum">Save</button></form></td>}
+                </tr>))}</tbody></table>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-charcoal/75">The default limit, item cap and hourly upload cap are set in the database (media_settings). Account ids are shortened; use the Customers section to identify an account.</p>
+      </div>
+    );
   }
   if (section === "audit") {
     const r = await db.from("audit_logs").select("id, actor_id, action, entity, entity_id, created_at").order("created_at", { ascending: false }).limit(500);

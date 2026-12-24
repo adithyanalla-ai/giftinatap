@@ -72,6 +72,23 @@ export async function pushLocalDraft(d: SyncDeps, localId: string): Promise<Push
   return { ok: true, created: false, updatedAt: res.updatedAt };
 }
 
+/**
+ * Conflict option: keep THIS device's version as a brand-new cloud draft. The existing cloud gift is never read-modified, never written
+ * and never replaced; the local draft is simply re-linked to the new copy so later saves go there. Returns the new cloud gift id.
+ */
+export async function keepLocalAsNewCloudDraft(d: SyncDeps, localId: string): Promise<{ giftId: string; updatedAt: string }> {
+  const local = getDraft(localId);
+  if (!local) throw new CloudError("notfound", "This draft is no longer on this device.");
+  const rand = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random()}`).replace(/[^a-z0-9]/gi, "").slice(0, 16);
+  const { gift, created } = await createCloudGift(d.db, { templateId: local.meta.templateId, name: `${local.meta.name} (from this device)`, content: local.content, clientDraftId: `kl-${rand}` });
+  if (!created) throw new CloudError("unknown", "Couldn't create a separate copy. Nothing was changed.");
+  const photos = await pushPhotos(d, localId, gift.id, local.content, null);
+  const saved = await saveCloudGift(d.db, gift.id, { content: toCloudContent(local.content, photos) }, gift.updatedAt);
+  if (!saved.ok) throw new CloudError("unknown", "The copy was created but could not be completed. Your other cloud version is untouched.");
+  setLink(localId, { giftId: gift.id, updatedAt: saved.updatedAt, photos });
+  return { giftId: gift.id, updatedAt: saved.updatedAt };
+}
+
 /** Photo events from the studio (immediate, so the gift shows the photo on other devices without waiting for text autosave). */
 export async function pushPhotoAdded(d: SyncDeps, localId: string, slotId: string, blob: Blob): Promise<void> {
   const link = getLink(localId); if (!link) return; // not linked yet: the first push uploads it
@@ -97,7 +114,7 @@ export async function pullCloudGift(db: SupabaseClient, giftId: string, opts: { 
   const g = await getCloudGift(db, giftId);
   const paths = g.content.photos.flatMap((p) => (p.path ? [p.path] : []));
   const urls = await signedUrls(db, paths, 600);
-  const content: GiftContent = { ...g.content, photos: g.content.photos.map(({ id, caption, fit, focus, noSample }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(noSample ? { noSample } : {}) })) };
+  const content: GiftContent = { ...g.content, photos: g.content.photos.map(({ id, caption, fit, focus, noSample, assetId }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(noSample ? { noSample } : {}), ...(assetId ? { assetId } : {}) })) };
   let localId = opts.replaceLocalId ?? localIdForGift(giftId);
   if (localId && getDraft(localId)) { if (saveDraftContent(localId, content) !== "ok") throw new CloudError("unknown", "This device is out of storage space."); renameDraft(localId, g.name); }
   else { localId = createDraft(g.templateId, content, g.name); if (!localId) throw new CloudError("unknown", "Your browser blocked saving on this device."); }

@@ -15,3 +15,13 @@ See `.env.example` for the full list. Rules: `NEXT_PUBLIC_*` values are visible 
 | Demo | `DEMO_FIXTURES=true` enables `/demo/*`, `/admin/*` demo view and fixture gifts outside development. Never set it on a real production deployment. |
 
 `GET /api/capabilities` reports booleans and the names of missing variables, never values.
+
+## V5.4 additions
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_MEDIA_LIBRARY_ENABLED` | My Media and personal video/voice in gifts. Needs migration 0007 and auth, database and storage on. Default off. |
+| `BUSINESS_LEGAL_NAME`, `BUSINESS_ADDRESS` | Both required before receipts are offered. Set only confirmed values. |
+| `BUSINESS_TAX_ID`, `BUSINESS_TAX_NOTE`, `BUSINESS_SUPPORT_EMAIL` | Optional receipt lines; only if confirmed. |
+
+See `docs/v5.4-integration.md`.

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cloudDeps } from "@/lib/cloud/client";
 import { CloudError } from "@/lib/cloud/errors";
-import { pullCloudGift, pushLocalDraft, pushPhotoAdded, pushPhotoRemoved, getLink } from "@/lib/cloud/sync";
+import { pullCloudGift, keepLocalAsNewCloudDraft, pushLocalDraft, pushPhotoAdded, pushPhotoRemoved, getLink } from "@/lib/cloud/sync";
 import type { CloudGift } from "@/lib/cloud/gifts";
 import { authService } from "@/lib/auth";
 
@@ -24,6 +24,7 @@ export function useCloudSync() {
   const [state, setState] = useState<CloudState>({ kind: "off" });
   const [photoErr, setPhotoErr] = useState<Record<string, string>>({});
   const [progress, setProgress] = useState<Record<string, number>>({});
+  const [note, setNote] = useState("");
   const timer = useRef<number | null>(null);
   const running = useRef(false);
   const again = useRef<string | null>(null);
@@ -88,5 +89,13 @@ export function useCloudSync() {
     catch (e) { setState({ kind: "offline", text: e instanceof CloudError ? e.message : "Couldn't load the cloud version." }); }
   }, []);
 
-  return { state, schedule, run, photoAdded, photoRemoved, photoErr, progress, useCloudVersion, setState };
+  /** Conflict option: keep this device's version as a NEW cloud draft; the existing cloud version is left exactly as it is. */
+  const keepLocalAsNew = useCallback(async (localId: string) => {
+    const d = cloudDeps(); if (!d) return;
+    setState({ kind: "syncing" });
+    try { await keepLocalAsNewCloudDraft(d, localId); setState({ kind: "synced", at: Date.now() }); setNote("Saved as a new draft in your account. Your other version is unchanged."); }
+    catch (e) { setState({ kind: "offline", text: e instanceof CloudError ? e.message : "Couldn't save a separate copy." }); }
+  }, []);
+
+  return { state, schedule, run, photoAdded, photoRemoved, photoErr, progress, useCloudVersion, keepLocalAsNew, note, setState };
 }

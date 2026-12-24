@@ -3,6 +3,7 @@
  * GiftInATap live Supabase smoke test. RUN BY THE OWNER, against the dedicated Giftinatap project only.
  *
  *   node scripts/live-smoke.mjs                  # accounts, drafts, isolation, storage, RSVP, enquiry/outbox
+ *   (V5.4) also covers My Media (needs migration 0007: reported as SKIPPED, never as passed, when it is not applied) and transaction history
  *   node scripts/live-smoke.mjs --with-publish   # also grants a zero-amount TEST entitlement and publishes (see the note printed at the end)
  *
  * Keys are read from environment variables ONLY (never arguments, never files, never printed):
@@ -27,7 +28,7 @@ const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(URL_, SEC, opts);
 const anon = createClient(URL_, PUB, opts);
 
-let pass = 0, fail = 0; const failures = [];
+let pass = 0, fail = 0, skipped = 0; const failures = [];
 const check = (name, cond, extra = "") => { if (cond) { pass++; console.log(`  PASS  ${name}`); } else { fail++; failures.push(name); console.log(`  FAIL  ${name} ${extra}`); } };
 /** True when the call was refused, or it changed/returned no rows. */
 const denied = (r) => !!r.error || r.data == null || (Array.isArray(r.data) && r.data.length === 0);
@@ -163,6 +164,94 @@ async function main() {
   console.log("7. Server-only table");
   check("the server credential has no access to payment_events (by design)", !!(await admin.from("payment_events").select("*").limit(1)).error);
 
+
+  console.log("8. My Media library (migration 0007)");
+  const probe = await A.db.from("media_assets").select("id").limit(1);
+  if (probe.error && /does not exist|schema cache|relation/i.test(probe.error.message)) {
+    skipped++; console.log("  SKIPPED  media_assets is not in this project: apply 0007_media_library.sql first. Nothing in this section was tested.");
+  } else {
+    const bucket = await admin.storage.getBucket("media-library");
+    check("the media-library bucket exists and is private", !bucket.error && bucket.data?.public === false, bucket.error?.message);
+    check("the bucket has a size cap and a type allowlist", !!bucket.data?.file_size_limit && (bucket.data?.allowed_mime_types ?? []).length > 0, JSON.stringify({ cap: bucket.data?.file_size_limit }));
+    // A separate draft, so the checks below also work after section 4 published the first gift (published gifts are locked).
+    const gmIns = await A.db.from("gifts").insert({ owner_id: A.id, template_id: "royal-vows", name: "Media smoke", content: content(), client_draft_id: `smoke-${run}-m1`, status: "draft" }).select("id").single();
+    check("A creates a separate draft for the media checks", !gmIns.error && !!gmIns.data?.id, gmIns.error?.message);
+    const gm = gmIns.data?.id;
+    const aid = randomUUID(), apath = `${A.id}/${aid}.png`;
+    const rowA = { id: aid, owner_id: A.id, kind: "image", source: "upload", name: "smoke.png", mime: "image/png", bytes: PNG.length, storage_path: apath };
+    const i1 = await A.db.from("media_assets").insert(rowA).select("id, status").single();
+    check("A registers a media item (it starts as pending)", !i1.error && i1.data?.status === "pending", i1.error?.message);
+    check("A cannot register an item as already ready", !!(await A.db.from("media_assets").insert({ ...rowA, id: randomUUID(), storage_path: `${A.id}/x1.png`, status: "ready" })).error);
+    check("an item pointing into B's folder is refused", !!(await A.db.from("media_assets").insert({ ...rowA, id: randomUUID(), storage_path: `${B.id}/x2.png` })).error);
+    check("an item registered for B is refused", !!(await A.db.from("media_assets").insert({ ...rowA, id: randomUUID(), owner_id: B.id, storage_path: `${B.id}/x3.png` })).error);
+    check("a video labelled with an image type is refused", !!(await A.db.from("media_assets").insert({ ...rowA, id: randomUUID(), kind: "video", storage_path: `${A.id}/x4.png` })).error);
+    check("an image over 5 MiB is refused", !!(await A.db.from("media_assets").insert({ ...rowA, id: randomUUID(), bytes: 5 * 1048576 + 1, storage_path: `${A.id}/x5.png` })).error);
+    check("an unsupported type is refused", !!(await A.db.from("media_assets").insert({ ...rowA, id: randomUUID(), mime: "text/html", storage_path: `${A.id}/x6.html` })).error);
+    check("B cannot see A's media", denied(await B.db.from("media_assets").select("id").eq("id", aid)));
+    check("anonymous visitors see no media", denied(await anon.from("media_assets").select("id")));
+    const flip = await A.db.from("media_assets").update({ status: "ready" }).eq("id", aid).select("id");
+    check("A cannot mark an item ready themselves", !!flip.error || (flip.data ?? []).length === 0);
+    check("...and it is still pending", (await admin.from("media_assets").select("status").eq("id", aid).single()).data?.status === "pending");
+    check("A can rename their own item", !(await A.db.from("media_assets").update({ name: "renamed.png" }).eq("id", aid).select("id")).error);
+    check("B cannot rename A's item", denied(await B.db.from("media_assets").update({ name: "stolen" }).eq("id", aid).select("id")));
+
+    const up = await A.db.storage.from("media-library").upload(apath, PNG, { contentType: "image/png" });
+    check("A uploads the object to their own registered path", !up.error, up.error?.message);
+    check("A cannot upload to a path with no registered item", !!(await A.db.storage.from("media-library").upload(`${A.id}/${randomUUID()}.png`, PNG, { contentType: "image/png" })).error);
+    check("B cannot upload into A's folder", !!(await B.db.storage.from("media-library").upload(`${A.id}/${randomUUID()}.png`, PNG, { contentType: "image/png" })).error);
+    check("B cannot sign a link to A's object", !!(await B.db.storage.from("media-library").createSignedUrl(apath, 60)).error);
+    check("B cannot download A's object", !!(await B.db.storage.from("media-library").download(apath)).error);
+    check("anonymous visitors cannot read the object", !!(await anon.storage.from("media-library").download(apath)).error);
+    check("A can sign a link to their own object", !(await A.db.storage.from("media-library").createSignedUrl(apath, 60)).error);
+
+    const a2 = await A.db.from("gifts").update({ content: content([{ id: "p1", caption: "", assetId: aid }]) }).eq("id", gm).select("id");
+    check("a pending item cannot be attached to a gift", !!a2.error || (a2.data ?? []).length === 0, "");
+    // The HTTP verify route is not reachable from this script, so the server's final step is performed here directly: the object must
+    // exist with exactly the declared size before the row is flipped. (The route itself is covered by unit tests and manual verification.)
+    const listed = await admin.storage.from("media-library").list(A.id, { search: `${aid}.png`, limit: 5 });
+    const size = Number(listed.data?.find((o) => o.name === `${aid}.png`)?.metadata?.size);
+    check("the stored object has exactly the declared size", size === PNG.length, `stored ${size}, declared ${PNG.length}`);
+    const ready = await admin.from("media_assets").update({ status: "ready" }).eq("id", aid).select("status").single();
+    check("the server marks a verified item ready", !ready.error && ready.data?.status === "ready", ready.error?.message);
+    const a3 = await A.db.from("gifts").update({ content: content([{ id: "p1", caption: "", assetId: aid }]) }).eq("id", gm).select("id");
+    check("a ready item attaches to A's own gift", !a3.error && (a3.data ?? []).length === 1, a3.error?.message);
+    check("the attachment is recorded for A", ((await A.db.from("gift_assets").select("asset_id").eq("asset_id", aid)).data ?? []).length === 1);
+    const gB = await B.db.from("gifts").insert({ owner_id: B.id, template_id: "royal-vows", name: "B gift", content: content(), client_draft_id: `smoke-${run}-b1`, status: "draft" }).select("id").single();
+    const steal = await B.db.from("gifts").update({ content: content([{ id: "p1", caption: "", assetId: aid }]) }).eq("id", gB.data?.id).select("id");
+    check("B cannot attach A's media to B's gift", !!steal.error || (steal.data ?? []).length === 0, "");
+    const del1 = await A.db.rpc("delete_media_asset", { p_asset: aid });
+    check("an item used by a gift cannot be deleted", !!del1.error);
+    const use = await A.db.rpc("my_media_usage");
+    check("A can read their own usage summary", !use.error && use.data != null, use.error?.message);
+    check("a customer cannot read the all-accounts storage overview", !!(await A.db.rpc("admin_storage_overview", { p_limit: 5 })).error);
+    check("a customer cannot change a storage limit", !!(await A.db.rpc("admin_set_account_quota", { p_owner: A.id, p_bytes: 5368709120, p_reason: "self service" })).error);
+    await A.db.from("gifts").update({ content: content() }).eq("id", gm);
+    const del2 = await A.db.rpc("delete_media_asset", { p_asset: aid });
+    check("once detached, the item can be deleted", !del2.error, del2.error?.message);
+    check("the row is gone", denied(await A.db.from("media_assets").select("id").eq("id", aid)));
+    await A.db.storage.from("media-library").remove([apath]);
+    const after = await admin.storage.from("media-library").list(A.id, { search: `${aid}.png`, limit: 5 });
+    check("the stored object is removed after deletion", !(after.data ?? []).some((o) => o.name === `${aid}.png`));
+  }
+
+  console.log("9. Transaction history and entitlements");
+  const ordProbe = await A.db.from("orders").select("id").limit(1);
+  check("A can read their own orders table without error", !ordProbe.error, ordProbe.error?.message);
+  check("A cannot read B's orders", denied(await A.db.from("orders").select("id").eq("owner_id", B.id)));
+  check("anonymous visitors cannot read orders", denied(await anon.from("orders").select("id")));
+  check("A cannot create an order", !!(await A.db.from("orders").insert({ owner_id: A.id, amount_paise: 0, payment_status: "paid" })).error);
+  const updO = await A.db.from("orders").update({ payment_status: "paid" }).eq("owner_id", A.id).select("id");
+  check("A cannot change an order's payment status", !!updO.error || (updO.data ?? []).length === 0);
+  const updE = await A.db.from("entitlements").update({ status: "unused" }).eq("owner_id", A.id).select("id");
+  check("A cannot change an entitlement", !!updE.error || (updE.data ?? []).length === 0);
+  check("A cannot read B's entitlements or order items", denied(await A.db.from("entitlements").select("id").eq("owner_id", B.id)) && denied(await A.db.from("order_items").select("order_id").limit(1).eq("order_id", randomUUID())));
+  if (WITH_PUBLISH) {
+    const mine = await A.db.from("orders").select("id, payment_status, amount_paise");
+    check("A's own test credit appears in A's history as a waived zero-amount order", (mine.data ?? []).some((o) => o.payment_status === "waived" && o.amount_paise === 0), JSON.stringify(mine.data));
+    const theirs = await B.db.from("orders").select("id, owner_id");
+    check("B's history holds only B's orders", (theirs.data ?? []).every((o) => o.owner_id === B.id));
+  } else console.log("  (skipped: pass --with-publish to check a real order row appears only for its owner)");
+
   return { enquiry: enq.data?.id };
 }
 
@@ -175,6 +264,9 @@ async function cleanup() {
       const paths = (files.data ?? []).map((x) => `${u.id}/${f.name}/${x.name}`);
       if (paths.length) await admin.storage.from("gift-media").remove(paths);
     }
+    const libs = await admin.storage.from("media-library").list(u.id, { limit: 100 });
+    const lp = (libs.data ?? []).map((x) => `${u.id}/${x.name}`);
+    if (lp.length) await admin.storage.from("media-library").remove(lp);
     const del = await u.db.from("gifts").delete().eq("owner_id", u.id).select("id");
     const rm = await admin.auth.admin.deleteUser(u.id);
     console.log(`  ${u.email}: gifts removed ${del.data?.length ?? 0}; account ${rm.error ? "NOT removed (" + rm.error.message + ")" : "removed"}`);
@@ -184,7 +276,7 @@ async function cleanup() {
 let outcome = null;
 try { outcome = await main(); } catch (e) { fail++; failures.push("fatal: " + e.message); console.error("\nFATAL:", e.message); }
 await cleanup().catch((e) => console.error("cleanup error:", e.message));
-console.log(`\nLIVE SMOKE: PASSED ${pass}  FAILED ${fail}`);
+console.log(`\nLIVE SMOKE: PASSED ${pass}  FAILED ${fail}${skipped ? `  SKIPPED ${skipped} section(s) (not tested)` : ""}`);
 if (failures.length) console.log("Failures:\n - " + failures.join("\n - "));
 if (WITH_PUBLISH) console.log(`\nNote: a test entitlement creates a waived order, which the database keeps on purpose (orders are never deleted), so the two synthetic accounts giat-smoke-${run}-a/b@example.com may remain. They are harmless; delete them later in the Supabase dashboard (Authentication > Users) once their orders have been removed with SQL, or leave them.`);
 if (outcome?.enquiry) console.log(`\nSynthetic enquiry cleanup (SQL editor):\n  delete from public.enquiries where request_key like 'smoke${run}%';`);

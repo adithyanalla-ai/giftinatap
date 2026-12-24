@@ -5,7 +5,7 @@ const NAV = [
   { href: "/#collection", label: "Explore gifts" },
   { href: "/gifts", label: "My gifts" },
   { href: "/orders", label: "Orders" },
-  { href: "/account/settings", label: "Account" },
+  { href: "/account/overview", label: "Account" },
 ];
 
 /** Shared frame for utility screens (dashboard, account, orders, publishing). Marketing pages keep their own cinematic layout. */
