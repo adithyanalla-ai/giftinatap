@@ -23,13 +23,16 @@ export function BookSpread({ pages, title, subtitle }: { pages: React.ReactNode[
   const root = useRef<HTMLDivElement>(null);
   const touch = useRef<number | null>(null);
   const timer = useRef<number>(0);
+  const timer2 = useRef<number>(0);
+  /** While a leaf is turning, the page it is landing on keeps its old content until the leaf arrives. */
+  const [lag, setLag] = useState<number | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 900px)");
     const on = () => setWide(mq.matches);
     on();
     mq.addEventListener("change", on);
-    return () => { mq.removeEventListener("change", on); window.clearTimeout(timer.current); };
+    return () => { mq.removeEventListener("change", on); window.clearTimeout(timer.current); window.clearTimeout(timer2.current); };
   }, []);
 
   const total = wide ? Math.ceil(pages.length / 2) : pages.length;
@@ -42,8 +45,10 @@ export function BookSpread({ pages, title, subtitle }: { pages: React.ReactNode[
     if (next < 0 || next >= total) return;
     sfx("pageTurn");
     if (reduced) { setI(next); return; }
-    setFlip(d);
-    timer.current = window.setTimeout(() => { setI(next); setFlip(0); }, 900);
+    setFlip(d); setLag(at);
+    // the exposed page changes as the leaf passes upright; the landing page changes only once the leaf has landed
+    timer.current = window.setTimeout(() => setI(next), 480);
+    timer2.current = window.setTimeout(() => { setLag(null); setFlip(0); }, 900);
   }, [at, total, flip, reduced]);
 
   useEffect(() => {
@@ -78,13 +83,16 @@ export function BookSpread({ pages, title, subtitle }: { pages: React.ReactNode[
         <div className="relative mx-auto w-full max-w-[64rem]" style={{ aspectRatio: "1423 / 724", perspective: "2600px" }} onPointerDown={(e) => { touch.current = e.clientX; }} onPointerUp={(e) => { if (touch.current === null) return; const dx = e.clientX - touch.current; touch.current = null; if (Math.abs(dx) > 70) go(dx < 0 ? 1 : -1); }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={v5("scrapbook-open")} alt="" width={1423} height={724} className="absolute inset-0 h-full w-full drop-shadow-[0_22px_28px_rgba(36,29,53,0.3)]" draggable={false} />
-          <section aria-label={`Left page, spread ${at + 1} of ${total}`} className={`absolute ${pageBox}`} style={{ left: `${L.x}%`, top: `${L.y}%`, width: `${L.w}%`, height: `${L.h}%` }} tabIndex={0}>{pages[at * 2]}</section>
-          <section aria-label={`Right page, spread ${at + 1} of ${total}`} className={`absolute ${pageBox}`} style={{ left: `${R.x}%`, top: `${R.y}%`, width: `${R.w}%`, height: `${R.h}%` }} tabIndex={0}>{pages[at * 2 + 1] ?? <div className="h-full" />}</section>
+          <section aria-label={`Left page, spread ${at + 1} of ${total}`} className={`absolute ${pageBox}`} style={{ left: `${L.x}%`, top: `${L.y}%`, width: `${L.w}%`, height: `${L.h}%` }} tabIndex={0}>{pages[(flip === 1 && lag !== null ? lag : at) * 2]}</section>
+          <section aria-label={`Right page, spread ${at + 1} of ${total}`} className={`absolute ${pageBox}`} style={{ left: `${R.x}%`, top: `${R.y}%`, width: `${R.w}%`, height: `${R.h}%` }} tabIndex={0}>{pages[(flip === -1 && lag !== null ? lag : at) * 2 + 1] ?? <div className="h-full" />}</section>
           {/* Asset 94D: a subtle lifted corner on the right page */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img aria-hidden src={v5("paper-curl")} alt="" width={480} height={511} draggable={false} className="pointer-events-none absolute z-[5] opacity-90" style={{ left: `${R.x + R.w - 6.2}%`, top: `${R.y + R.h - 9.2}%`, width: "6.6%", mixBlendMode: "multiply" }} />
           {flip !== 0 && (
+            <>
+            <div aria-hidden className="pointer-events-none absolute z-[9]" style={{ left: `${flip === 1 ? L.x : R.x}%`, top: `${R.y}%`, width: `${R.w}%`, height: `${R.h}%`, animation: `book-turn-shade ${dur} ease-in-out forwards`, background: `linear-gradient(${flip === 1 ? 270 : 90}deg, rgba(36,29,53,.34), rgba(36,29,53,0) 70%)` }} />
             <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: `${flip === 1 ? R.x : L.x}%`, top: `${R.y}%`, width: `${R.w}%`, height: `${R.h}%`, transformOrigin: flip === 1 ? "0% 50%" : "100% 50%", animation: `${flip === 1 ? "book-turn-next" : "book-turn-prev"} ${dur} cubic-bezier(.45,.05,.2,1) forwards`, backgroundImage: `linear-gradient(${flip === 1 ? 90 : 270}deg, rgba(36,29,53,.28), rgba(255,250,242,0) 40%), url(/assets/paper-texture-640.webp)`, backgroundSize: "cover", borderRadius: 3, boxShadow: "0 10px 30px -8px rgba(36,29,53,.5)" }} />
+            </>
           )}
         </div>
       ) : (

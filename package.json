@@ -8,9 +8,10 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test:db": "node tests/db/rls.test.mjs",
     "test:unit": "tsx --conditions react-server --test tests/unit/*.test.ts",
-    "test:e2e": "node tests/e2e.js && node tests/e2e-v3.js && node tests/e2e-launch.js && node tests/e2e-polish.js && node tests/e2e-storefront.js && node tests/e2e-corrective.js",
-    "test": "npm run test:unit && npm run test:e2e"
+    "test:e2e": "node tests/e2e.js && node tests/e2e-v3.js && node tests/e2e-launch.js && node tests/e2e-polish.js && node tests/e2e-storefront.js && node tests/e2e-corrective.js && node tests/e2e-audio.js",
+    "test": "npm run test:unit && npm run test:db && npm run test:e2e"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
@@ -26,6 +27,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.0.0",

@@ -76,11 +76,12 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
       <div className="relative" style={{ paddingTop: "42%" }}>
         <div className="relative w-full" style={{ aspectRatio: String(BOX_RATIO), perspective: "1800px" }}>
           <div aria-hidden className="absolute left-[8%] top-[84%] h-[9%] w-[84%] rounded-[50%] bg-plum/25 blur-xl" />
-          {layered ? (
-            <>
+          {/* The open-state stack is mounted from the start (hidden, images loaded eagerly) so nothing pops in or loads late,
+              and the flap starts from its closed angle so it really rotates. It becomes visible as the closed artwork fades. */}
+          <div aria-hidden={!layered} className="absolute inset-0" style={{ perspective: "1800px", opacity: layered ? 1 : 0, transition: reduced ? "none" : "opacity 140ms linear", pointerEvents: "none" }}>
               {/* 1. interior + back of the envelope (Asset 28) */}
               <div className="absolute inset-0" style={{ zIndex: 1 }}>
-                <Image src="/assets/v2/envelope-pocket.webp" alt="" width={1278} height={833} sizes="(min-width:640px) 600px, 92vw" className="h-full w-full" />
+                <Image src="/assets/v2/envelope-pocket.webp" alt="" width={1278} height={833} sizes="(min-width:640px) 600px, 92vw" loading="eager" className="h-full w-full" />
               </div>
 
               {/* 2. the flap (Asset 21): front face = artwork, back face = clean paper */}
@@ -91,7 +92,7 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
                   zIndex: flapBehind ? 2 : 6,
                   transformStyle: "preserve-3d",
                   transformOrigin: `50% ${HINGE15}%`,
-                  transform: layered ? "rotateX(-180deg)" : "none",
+                  transform: layered ? "rotateX(-180deg)" : "rotateX(0deg)",
                   transition: reduced ? "none" : `transform 0.95s ${ease}`,
                   pointerEvents: "none",
                 }}
@@ -130,16 +131,15 @@ export const EnvelopeReveal = forwardRef<EnvelopeHandle, { children: React.React
 
               {/* 4. front pocket (Asset 28 clipped below the V) + ribbon tails */}
               <div className="absolute inset-0" style={{ zIndex: 5, clipPath: POCKET_CLIP }}>
-                <Image src="/assets/v2/envelope-pocket.webp" alt="" width={1278} height={833} sizes="(min-width:640px) 600px, 92vw" className="h-full w-full" />
+                <Image src="/assets/v2/envelope-pocket.webp" alt="" width={1278} height={833} sizes="(min-width:640px) 600px, 92vw" loading="eager" className="h-full w-full" />
               </div>
-            </>
-          ) : (
-            /* Closed, wax-sealed state: the real Asset 15 on the shared canvas */
-            <div className={`absolute ${stage === "anticipating" ? "env-anticipate" : ""}`} style={{ ...canvasStyle, zIndex: 3 }}>
+          </div>
+          {/* Closed, wax-sealed state: the real Asset 15 on the shared canvas; fades out as the flap lifts */}
+          <div className={`absolute ${stage === "anticipating" ? "env-anticipate" : ""}`} style={{ ...canvasStyle, zIndex: 7, opacity: layered ? 0 : 1, transition: reduced ? "none" : "opacity 260ms ease-out", pointerEvents: "none" }}>
               {stage === "anticipating" && <span aria-hidden className="env-seal-glint absolute left-[44%] top-[56%] h-[12%] w-[12%] rounded-full" />}
               <Art asset="envelope" alt="" priority={priority} sizes="(min-width:640px) 640px, 100vw" className="h-full w-full drop-shadow-[0_22px_22px_rgba(107,54,87,0.22)]" />
             </div>
-          )}
+          
 
 
           <button type="button" onClick={openIt} disabled={stage !== "closed"} aria-label={stage === "closed" ? ariaLabel : "Envelope opening"} className="absolute inset-x-[8%] top-[6%] z-[8] h-[84%] cursor-pointer rounded-xl disabled:pointer-events-none" />

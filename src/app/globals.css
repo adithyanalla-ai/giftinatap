@@ -443,6 +443,8 @@ section:not([aria-hidden="true"]) .emerge { animation: emerge 0.9s cubic-bezier(
   .lantern-slot[data-ls="flying"] .lantern-flight, .lantern-slot[data-ls="lighting"] .lantern-body { animation: none !important; }
 }
 /* Scrapbook page turn (Our Little Memories) */
-@keyframes book-turn-next { 0% { transform: rotateY(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: rotateY(-178deg); opacity: 0; } }
-@keyframes book-turn-prev { 0% { transform: rotateY(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: rotateY(178deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { [style*="book-turn"] { animation: none !important; } }
+@keyframes book-turn-next { 0% { transform: rotateY(0) translateZ(0); filter: brightness(1); opacity: 1; } 30% { transform: rotateY(-48deg) translateZ(22px); filter: brightness(.95); } 50% { transform: rotateY(-92deg) translateZ(26px); filter: brightness(.78); } 75% { transform: rotateY(-150deg) translateZ(12px); filter: brightness(.9); } 96% { opacity: 1; } 100% { transform: rotateY(-180deg) translateZ(0); filter: brightness(1); opacity: 0; } }
+@keyframes book-turn-prev { 0% { transform: rotateY(0) translateZ(0); filter: brightness(1); opacity: 1; } 30% { transform: rotateY(48deg) translateZ(22px); filter: brightness(.95); } 50% { transform: rotateY(92deg) translateZ(26px); filter: brightness(.78); } 75% { transform: rotateY(150deg) translateZ(12px); filter: brightness(.9); } 96% { opacity: 1; } 100% { transform: rotateY(180deg) translateZ(0); filter: brightness(1); opacity: 0; } }
+/* shadow the lifting leaf casts on the page it is about to cover: grows as the leaf passes upright, fades as it lands */
+@keyframes book-turn-shade { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { [style*="book-turn"] { animation: none !important; display: none !important; } }
