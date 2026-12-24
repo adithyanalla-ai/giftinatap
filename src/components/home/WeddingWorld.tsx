@@ -10,6 +10,7 @@ import { FilterLink } from "./FilterLink";
 import { EnquiryDialog } from "@/components/forms/EnquiryDialog";
 import { getTemplate } from "@/lib/templates/registry";
 import { formatLongDate, formatTime } from "@/lib/format";
+import { envSrc } from "@/lib/v5";
 
 /**
  * Homepage wedding showcase: ONE immersive doorway that dominates the section. Tap to enter → warm light at the seam →
@@ -25,9 +26,9 @@ export function WeddingWorld() {
   const x = (k: string) => c.extras[k] ?? "";
 
   return (
-    <section id="wedding" aria-labelledby="wedding-title" className="relative overflow-hidden px-5 py-12 sm:px-8 sm:py-16" style={{ background: "linear-gradient(180deg,#fff8f0,#f7e8d4 50%,#fff8f0)" }}>
-      <div className="relative mx-auto max-w-6xl">
-        <Reveal className="mx-auto max-w-3xl text-center">
+    <section id="wedding" aria-labelledby="wedding-title" className="relative overflow-hidden pb-10 pt-12 sm:pb-14 sm:pt-16" style={{ background: "linear-gradient(180deg,#fff8f0,#f7e8d4 50%,#fff8f0)" }}>
+      <div className="relative">
+        <Reveal className="mx-auto max-w-3xl px-5 text-center">
           <p className="text-[0.78rem] font-medium uppercase tracking-[0.24em] text-gold-deep">Wedding World</p>
           <h2 id="wedding-title" className="mt-3 text-[clamp(2.3rem,5.6vw,4.2rem)] font-medium leading-[1.03] text-midnight">
             Your forever deserves its own <em className="italic text-gold-deep">little world.</em>
@@ -38,10 +39,13 @@ export function WeddingWorld() {
         </Reveal>
 
         <Reveal delay={100} className="mt-8">
-          <div ref={stage} data-testid="wedding-stage" className="relative mx-auto h-[min(82svh,680px)] w-full max-w-4xl overflow-hidden rounded-[1.75rem] border border-[#e2bc76]/70 shadow-object sm:h-[min(78svh,700px)] lg:aspect-[5/4] lg:h-auto lg:max-h-[740px]">
+          {/* edge-to-edge: entering the hall, not opening a picture inside a card */}
+          <div ref={stage} data-testid="wedding-stage" className="relative mx-auto h-[min(88svh,820px)] w-full overflow-hidden sm:h-[min(86svh,860px)]">
             <WeddingEntrance
               contained
               scene={scene}
+              backdrop={envSrc("sacred", 1448)}
+              zoom={1.32}
               names={[x("partner1"), x("partner2")]}
               kicker="Wedding invitation · sample"
               script={x("scriptTitle")}
@@ -56,10 +60,10 @@ export function WeddingWorld() {
               }
             />
           </div>
-          <p className="mt-3 text-center text-xs text-charcoal/75">Sample invitation · fictional names, dates and venue</p>
+          <p className="mt-3 px-5 text-center text-xs text-charcoal/75">Sample invitation · fictional names, dates and venue</p>
         </Reveal>
 
-        <Reveal delay={160} className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <Reveal delay={160} className="mt-6 flex flex-wrap px-5 items-center justify-center gap-3">
           <FilterLink occasion="wedding" className="btn btn-primary">Explore Wedding Experiences</FilterLink>
           <Link href="/packs/wedding-story-pack" className="btn btn-ghost">The Wedding Story Pack</Link>
           <EnquiryDialog label="Ask about a custom invitation" type="wedding-enquiry" title="Wedding invitation enquiry" intro="Tell us about your celebration. Only what you type here is sent." className="btn btn-ghost" />

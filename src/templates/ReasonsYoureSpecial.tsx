@@ -4,10 +4,13 @@ import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
-import { Art } from "@/components/ui/Art";
+import { Env } from "@/components/scene/Env";
+import { CrystalHearts } from "@/components/scene/CrystalHearts";
+import { StationeryLetter } from "@/components/scene/Stationery";
+import { CHEST, v5 } from "@/lib/v5";
 import { Unveil } from "@/components/scroll";
 import { Confetti, accentVars, x, type TemplateProps } from "./shared";
-import { Chapter, Glow, Letter, PolaroidDeck, TapHearts, lines } from "./v3/kit";
+import { Chapter, Glow, PolaroidDeck, lines } from "./v3/kit";
 import { usePhotos } from "./media";
 
 /** Reasons You're Special: open the gift, find every heart (any count from 1 to 24), then meet a surprise. */
@@ -20,18 +23,29 @@ export function ReasonsYoureSpecial({ content: c }: TemplateProps) {
   const [burst, setBurst] = useState(0);
   const to = c.recipientName || "you";
   return (
-    <div className="min-h-[100dvh] text-ivory" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#241d35 0%,#3b2a57 40%,#6b3657 80%,#3b2a57 100%)" }}>
+    <div className="relative isolate min-h-[100dvh] text-ivory" style={{ ...accentVars(c.accent), background: "#241d35" }}>
       <Confetti burst={burst} />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+        <Env name="secret" position="50% 40%" className="!-z-0 opacity-80" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#241d35]/70 via-[#3b2a57]/55 to-[#241d35]/85" />
+      </div>
       <Chapter tall label="A gift" className="text-center">
         <Floaters kind="sparkle" count={7} seed={31} />
         <Glow className="left-1/2 top-1/4 -translate-x-1/2" color="rgba(226,188,118,.4)" />
         <div className="mx-auto flex max-w-md flex-col items-center">
           <p className="hand text-3xl text-[#e2bc76]">for {to}</p>
-          <button type="button" data-intro-gate aria-label={open ? "The gift is open" : "Tap to open the gift"} onClick={() => { sfx("giftOpen"); setOpen(true); }} disabled={open} className={`relative mt-2 w-[min(70vw,16rem)] transition-transform duration-700 ${open ? "scale-110" : "hover:scale-105"}`}>
-            <Art asset={open ? "giftBoxOpen" : "giftBoxClosed"} sizes="256px" priority />
-          </button>
+          <div className="v5-stage relative mt-6 w-[min(88vw,30rem)]" style={{ aspectRatio: `${CHEST.w} / ${CHEST.h}` }} data-chest={open ? "open" : "locked"}>
+            <div aria-hidden className="absolute inset-x-[6%] -bottom-[3%] h-[10%] rounded-[50%] bg-black/45 blur-xl" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={v5("chest-base")} alt="" aria-hidden draggable={false} className="v5-layer" width={CHEST.w} height={CHEST.h} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={v5("chest-glow")} alt="" aria-hidden draggable={false} className="v5-layer chest-glow" style={{ left: "17%", top: "-30%", width: "62%", height: "auto" }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={v5("chest-lid")} alt="" aria-hidden draggable={false} className="v5-layer chest-lid" width={CHEST.w} height={CHEST.h} />
+            <button type="button" data-intro-gate aria-label={open ? "The chest is open" : "Tap to open the chest"} onClick={() => { sfx("chest"); setOpen(true); setBurst((b) => b + 1); }} disabled={open} className="absolute inset-[8%_6%_6%_6%] z-10 rounded-3xl" />
+          </div>
           <h1 className="mt-4 font-heading text-[clamp(2.2rem,9vw,4rem)] leading-tight"><Unveil text={x(c, "title", "Reasons you're special")} /></h1>
-          {!open ? <p className="mt-2 text-ivory/75">Tap the box</p> : <p className="note-in mt-2 text-ivory/80" role="status">Scroll down. The reasons are floating around.</p>}
+          {!open ? <p className="mt-2 text-ivory/85">Tap the chest to open it</p> : <p className="note-in mt-2 text-ivory/80" role="status">Scroll down. Every crystal heart holds a reason.</p>}
         </div>
       </Chapter>
 
@@ -41,7 +55,7 @@ export function ReasonsYoureSpecial({ content: c }: TemplateProps) {
             <Chapter label="The reasons" className="text-center">
               <Floaters kind="heart" count={Math.min(8, 3 + reasons.length)} seed={33} calm />
               <h2 className="mb-7 font-heading text-[clamp(1.8rem,5vw,2.8rem)]">{x(c, "reasonsTitle", "Find every one")}</h2>
-              <TapHearts items={reasons} tone="dark" noun="reason" onAll={() => { setAll(true); setBurst((b) => b + 1); }} />
+              <CrystalHearts items={reasons} onAll={() => { setAll(true); setBurst((b) => b + 1); }} />
             </Chapter>
           )}
           {photos.length > 0 && (
@@ -68,7 +82,7 @@ export function ReasonsYoureSpecial({ content: c }: TemplateProps) {
               )}
             </div>
           </Chapter>
-          <Chapter label="A letter"><Letter tone="dark" to={to} body={c.message} from={c.senderName ? `— ${c.senderName}` : undefined} /></Chapter>
+          <Chapter label="A letter"><StationeryLetter to={to} body={c.message} from={c.senderName ? `— ${c.senderName}` : undefined} /></Chapter>
         </>
       )}
     </div>

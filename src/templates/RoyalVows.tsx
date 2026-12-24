@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Reveal } from "@/components/ui/Reveal";
 import { EnvelopeReveal } from "@/components/experience/EnvelopeReveal";
 import Image from "next/image";
+import { Env } from "@/components/scene/Env";
 import { Depth, MaskReveal, ScrollScene, Unveil } from "@/components/scroll";
 import { formatLongDate, formatTime, formatWeekday, parseCeremonies } from "@/lib/format";
 import { AddToCalendar, Countdown, RsvpForm, accentVars, x, type TemplateProps } from "./shared";
@@ -27,13 +28,15 @@ export function RoyalVows({ content: c }: TemplateProps) {
   return (
     <div className="min-h-[100dvh] font-body text-charcoal" style={{ ...accentVars(c.accent), ...IVORY }}>
       {/* 1. Premium invitation cover + wax-seal envelope */}
-      <section className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 pt-10 bar-safe text-center">
+      <section className="relative isolate flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 pt-10 bar-safe text-center">
+        <Env name="royal-vows" priority position="50% 45%" />
+        <div aria-hidden className="absolute inset-0 -z-[5] bg-gradient-to-b from-[#fbf6ec]/70 via-[#fbf6ec]/35 to-[#fbf6ec]/80" />
         <div aria-hidden className="absolute inset-4 border border-[#e2bc76]/70 sm:inset-8" />
         <div aria-hidden className="absolute inset-6 border border-[#e2bc76]/40 sm:inset-10" />
         <p className={`text-xs uppercase tracking-[0.35em] ${GOLD}`}>{opened ? "Together with their families" : "By hand, with love"}</p>
-        <div className="relative">
+        <div className="relative mt-4">
         <div aria-hidden={opened} className="absolute inset-0 flex flex-col items-center justify-center" style={{ opacity: opened ? 0 : 1, transition: "opacity 500ms ease", pointerEvents: "none" }}>
-          <p className="font-heading text-[clamp(2rem,8vw,3.4rem)] font-light italic leading-tight text-[var(--accent)]">An invitation<span className="block">awaits you</span></p>
+          <p className="whitespace-nowrap font-heading text-[clamp(2rem,8vw,3.4rem)] font-light italic leading-tight text-[var(--accent)]">An invitation<span className="block">awaits you</span></p>
         </div>
         <div style={{ opacity: opened ? 1 : 0, transform: opened ? "none" : "translateY(14px)", transition: "opacity 900ms cubic-bezier(.22,.8,.28,1), transform 900ms cubic-bezier(.22,.8,.28,1)" }} aria-hidden={!opened}>
           <h1 className="mt-5 font-heading text-[clamp(2.4rem,10vw,5rem)] font-light leading-[0.95] text-[var(--accent)]">

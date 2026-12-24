@@ -226,10 +226,15 @@ export function Photobooth({ open, onClose, onUse, title = "Photobooth", frameCa
         )}
         {phase === "review" && (
           <div className="mt-4 space-y-3" data-testid="booth-review">
-            <div data-testid="booth-polaroid" className="mx-auto mt-4 max-w-[17rem] rotate-[-2deg] bg-[#fffdf9] p-2.5 pb-4 shadow-object">
+            {/* Asset 95: the photograph sits behind the transparent frame, inside its measured aperture */}
+            <div data-testid="booth-polaroid" className="relative mx-auto mt-4 w-full max-w-[19rem] rotate-[-2deg] [container-type:inline-size]" style={{ aspectRatio: "900 / 856" }}>
+              <div className="absolute overflow-hidden bg-blush" style={{ left: "13.24%", top: "11.06%", width: "73.44%", height: "71.17%" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {url && <img data-testid="booth-photo" src={url} alt="Your photo in a Polaroid frame" className="h-full w-full object-cover" />}
+              </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {url && <img data-testid="booth-photo" src={url} alt="Your photo in a Polaroid frame" className="aspect-[5/4] w-full object-cover" />}
-              <p className="hand mt-1 truncate text-center text-2xl text-plum">{caption || frameCaption}</p>
+              <img src="/assets/v5/polaroid.webp" alt="" aria-hidden width={900} height={856} className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_14px_14px_rgba(36,29,53,0.25)]" />
+              <p className="hand absolute inset-x-[8%] flex items-center justify-center truncate text-center text-[clamp(1rem,7cqw,1.6rem)] text-plum" style={{ top: "86%", height: "11%" }}>{caption || frameCaption}</p>
             </div>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-midnight">Caption (optional)</span>

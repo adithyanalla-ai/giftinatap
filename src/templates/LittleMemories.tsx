@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Sprite } from "@/components/ui/Art";
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
-import { ScrapbookViewer } from "@/components/experience/ScrapbookViewer";
+import { BookSpread } from "@/components/experience/BookSpread";
+import { Env } from "@/components/scene/Env";
+import { StationeryLetter } from "@/components/scene/Stationery";
+import { useState } from "react";
 import { parseSchedule } from "@/lib/format";
 import { accentVars, x, type TemplateProps } from "./shared";
 import { Lightbox, useLightbox, usePhotos } from "./media";
@@ -13,10 +14,7 @@ export function LittleMemories({ content: c }: TemplateProps) {
   const timeline = parseSchedule(x(c, "timeline"));
   const photos = usePhotos(c); // only slots that hold an image: no empty frames
   const lb = useLightbox();
-  /* Desktop only: a short sticky track turns the pages as you scroll. Buttons, swipe and keys keep working; phones scroll normally. */
-  const track = useRef<HTMLDivElement>(null);
-  const [syncPage, setSyncPage] = useState<number | null>(null);
-  const pageCount = useRef(0);
+  const [run, setRun] = useState(0);
   const tilts: [number, number][] = [[-3, 2.5], [2, -2.5], [-2, 3]];
   const titles = ["the first pages", "little things", "and then some", "more of us"];
   const pair = (idx: number[], tilt: [number, number]) => (
@@ -47,50 +45,31 @@ export function LittleMemories({ content: c }: TemplateProps) {
     </div>,
   );
   pages.push(
-    <div key="l" className="flex h-full flex-col justify-center">
-      <p className="hand text-2xl text-plum">Dear {c.recipientName || "you"},</p>
-      <p className="mt-3 font-heading text-[1.02rem] leading-relaxed text-midnight">{c.message}</p>
-      <p className="hand mt-4 text-2xl text-plum">{c.senderName ? `with love, ${c.senderName}` : "with love"}</p>
-      {x(c, "closing") && <p className="mt-4 border-t border-gold/50 pt-3 text-center font-heading text-lg italic text-plum">{x(c, "closing")}</p>}
+    <div key="l" className="flex min-h-full flex-col items-center justify-center py-2 text-center">
+      <p className="hand text-2xl text-plum">the last page</p>
+      <p className="mt-3 break-words font-heading text-lg italic leading-snug text-midnight">{x(c, "closing") || "There is one more thing, written just for you."}</p>
+      <button type="button" onClick={() => { const el = document.getElementById("memories-letter"); el?.scrollIntoView({ behavior: "smooth", block: "start" }); el?.focus({ preventScroll: true }); }} className="btn btn-primary mt-5 !min-h-11 !px-5 !py-2 text-sm">Read my letter</button>
     </div>,
   );
 
-  pageCount.current = pages.length;
-  useEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    const win = el.ownerDocument.defaultView ?? window;
-    if (win.matchMedia("(prefers-reduced-motion: reduce)").matches || !win.matchMedia("(min-width: 1024px)").matches) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const span = r.height - win.innerHeight;
-      if (span <= 0) return;
-      const p = Math.min(0.999, Math.max(0, -r.top / span));
-      setSyncPage(Math.floor(p * pageCount.current));
-    };
-    const on = () => { if (!raf) raf = win.requestAnimationFrame(update); };
-    win.addEventListener("scroll", on, { passive: true });
-    return () => { win.removeEventListener("scroll", on); if (raf) win.cancelAnimationFrame(raf); };
-  }, []);
-
   return (
-    <div className="min-h-[100dvh] px-5 py-12 text-midnight lg:py-20" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#fff3ea,#f6e4ea 60%,#ece4f8)" }}>
-      <div className="mx-auto max-w-xl text-center">
+    <div className="relative isolate min-h-[100dvh] overflow-hidden px-4 pb-28 pt-12 text-midnight lg:pt-16" style={accentVars(c.accent)}>
+      <Env name="memory" priority position="50% 40%" />
+      <div className="mx-auto max-w-xl rounded-3xl bg-[#fff6ee]/80 px-5 py-4 text-center shadow-soft backdrop-blur-sm">
         <p className="hand text-3xl text-[var(--accent)]">for {c.recipientName || "you"}</p>
         <h1 className="mt-1 text-[clamp(2.4rem,10vw,4rem)] font-medium leading-none">Our little <em className="italic text-[var(--accent)]">memories</em></h1>
-        <p className="mt-3 text-sm text-charcoal/80">Open the book. Turn the pages. Flip a photo.</p>
+        <p className="mt-3 text-sm text-charcoal/85">Open the book. Turn the pages. Flip a photo.</p>
       </div>
-      <div ref={track} className="relative mt-10 lg:mt-6" style={{ ["--track" as string]: `${pages.length * 40 + 60}vh` }}>
-       <div className="lg:sticky lg:top-6 lg:flex lg:min-h-[calc(100vh-3rem)] lg:items-center">
-        <div className="relative w-full">
-        <Sprite name="el-flower-lavender" sizes="60px" className="float pointer-events-none absolute -left-1 top-4 w-10" />
-        <ScrapbookViewer pages={pages} title={`Our little memories`} subtitle={`for ${c.recipientName || "you"}`} sizeClass="max-w-[460px] lg:max-w-[560px]" syncPage={syncPage} />
+      <div className="mt-8">
+        <BookSpread key={run} pages={pages} title="Our little memories" subtitle={`for ${c.recipientName || "you"}`} />
+      </div>
+      <section id="memories-letter" tabIndex={-1} aria-label="Your letter" className="relative mx-auto mt-16 max-w-xl scroll-mt-6 outline-none">
+        <StationeryLetter to={c.recipientName || "you"} body={c.message} from={c.senderName ? `with love, ${c.senderName}` : "with love"} />
+        <div className="mt-6 text-center">
+          <button type="button" onClick={() => { setRun((r) => r + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm bg-white/70">Replay the scrapbook</button>
         </div>
-       </div>
-        <Lightbox photos={photos} index={lb.index} onClose={lb.close} onIndex={lb.set} />
-      </div>
+      </section>
+      <Lightbox photos={photos} index={lb.index} onClose={lb.close} onIndex={lb.set} />
     </div>
   );
 }

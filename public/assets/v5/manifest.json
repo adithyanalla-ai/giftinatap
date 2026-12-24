@@ -1,0 +1,365 @@
+{
+ "env-birthday": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 313,
+  "src": "78"
+ },
+ "env-royal-vows": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 277,
+  "src": "79"
+ },
+ "env-sacred": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 581,
+  "src": "80"
+ },
+ "env-secret": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 297,
+  "src": "81"
+ },
+ "env-stars": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 399,
+  "src": "82"
+ },
+ "env-memory": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 206,
+  "src": "83"
+ },
+ "env-proposal": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 462,
+  "src": "84"
+ },
+ "env-favourite": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 347,
+  "src": "85"
+ },
+ "env-partners": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 342,
+  "src": "86"
+ },
+ "env-little-birthday": {
+  "widths": [
+   720,
+   1080,
+   1448
+  ],
+  "w": 1448,
+  "h": 1086,
+  "kb_all": 250,
+  "src": "87"
+ },
+ "lantern": {
+  "file": "lantern.webp",
+  "w": 560,
+  "h": 704,
+  "kb": 55,
+  "trim": [
+   193,
+   82,
+   1060,
+   1172
+  ],
+  "src": "88",
+  "srcSize": [
+   1254,
+   1254
+  ]
+ },
+ "flowers-fg": {
+  "file": "flowers-fg.webp",
+  "w": 1448,
+  "h": 647,
+  "kb": 239,
+  "trim": [
+   0,
+   439,
+   1448,
+   1086
+  ],
+  "src": "89",
+  "srcSize": [
+   1448,
+   1086
+  ]
+ },
+ "garlands": {
+  "file": "garlands.webp",
+  "w": 900,
+  "h": 1082,
+  "kb": 302,
+  "trim": [
+   139,
+   32,
+   1121,
+   1213
+  ],
+  "src": "90",
+  "srcSize": [
+   1254,
+   1254
+  ]
+ },
+ "lamp": {
+  "file": "lamp.webp",
+  "w": 640,
+  "h": 459,
+  "kb": 84,
+  "trim": [
+   140,
+   389,
+   1143,
+   1108
+  ],
+  "src": "91a",
+  "srcSize": [
+   1254,
+   1254
+  ]
+ },
+ "flame": {
+  "file": "flame.webp",
+  "w": 287,
+  "h": 869,
+  "kb": 32,
+  "trim": [
+   477,
+   179,
+   764,
+   1048
+  ],
+  "src": "91b",
+  "srcSize": [
+   1254,
+   1254
+  ],
+  "placement": {
+   "leftPct": 33.6,
+   "topPct": -29.21,
+   "widthPct": 28.61
+  }
+ },
+ "key": {
+  "file": "key.webp",
+  "w": 560,
+  "h": 590,
+  "kb": 57,
+  "trim": [
+   62,
+   34,
+   1197,
+   1230
+  ],
+  "src": "92",
+  "srcSize": [
+   1254,
+   1254
+  ]
+ },
+ "curl": {
+  "file": "paper-curl.webp",
+  "w": 480,
+  "h": 511,
+  "kb": 20,
+  "trim": [
+   300,
+   329,
+   963,
+   1035
+  ],
+  "src": "94d",
+  "srcSize": [
+   1254,
+   1254
+  ]
+ },
+ "scrapbook-closed": {
+  "file": "scrapbook-closed.webp",
+  "w": 1100,
+  "h": 793,
+  "kb": 164,
+  "trim": [
+   68,
+   95,
+   1387,
+   1046
+  ],
+  "src": "94a",
+  "srcSize": [
+   1448,
+   1086
+  ]
+ },
+ "scrapbook-open": {
+  "file": "scrapbook-open.webp",
+  "w": 1423,
+  "h": 724,
+  "kb": 67,
+  "trim": [
+   13,
+   202,
+   1436,
+   926
+  ],
+  "src": "94b",
+  "srcSize": [
+   1448,
+   1086
+  ]
+ },
+ "chest-base": {
+  "file": "chest-base.webp",
+  "w": 1000,
+  "h": 535,
+  "kb": 143
+ },
+ "chest-lid": {
+  "file": "chest-lid.webp",
+  "w": 1000,
+  "h": 535,
+  "kb": 91
+ },
+ "chest-glow": {
+  "file": "chest-glow.webp",
+  "w": 800,
+  "h": 760,
+  "kb": 172,
+  "srcBox": [
+   114,
+   168,
+   1171,
+   1172
+  ]
+ },
+ "chest": {
+  "canvas": [
+   1128,
+   604
+  ],
+  "hingeYPct": 9.6,
+  "lockPct": {
+   "x": 46.72,
+   "y": 58.44
+  },
+  "openingPct": {
+   "x": 53.81,
+   "y": 22.02
+  },
+  "note": "lid registered to base by hinge-tab spacing; lid pivots on hingeYPct"
+ },
+ "polaroid": {
+  "file": "polaroid.webp",
+  "w": 900,
+  "h": 856,
+  "kb": 60,
+  "aperturePct": {
+   "left": 13.24,
+   "top": 11.06,
+   "width": 73.44,
+   "height": 71.17
+  }
+ },
+ "hearts": {
+  "files": [
+   "heart-a.webp",
+   "heart-b.webp",
+   "heart-c.webp",
+   "heart-d.webp",
+   "heart-e.webp",
+   "heart-f.webp"
+  ],
+  "w": 420,
+  "h": 383,
+  "colors": [
+   "rose",
+   "ivory",
+   "plum",
+   "peach",
+   "lavender",
+   "gold"
+  ]
+ },
+ "curtain-left": {
+  "file": "curtain-left.webp",
+  "w": 540,
+  "h": 1426,
+  "kb": 47
+ },
+ "curtain-right": {
+  "file": "curtain-right.webp",
+  "w": 540,
+  "h": 1426,
+  "kb": 50
+ },
+ "stationery": {
+  "widths": [
+   720,
+   1086
+  ],
+  "w": 1086,
+  "h": 1448
+ },
+ "_duplicates": {
+  "94c": "byte-identical to 94b"
+ }
+}

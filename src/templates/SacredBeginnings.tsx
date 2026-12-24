@@ -7,6 +7,8 @@ import { DiyaLighting } from "@/components/experience/DiyaLighting";
 import { WeddingEntrance } from "@/components/experience/WeddingEntrance";
 import { useScene } from "@/components/experience/useScene";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
+import { Env } from "@/components/scene/Env";
+import { envSrc, v5 } from "@/lib/v5";
 import { ceremonyKind, formatLongDate, formatTime, parseCeremonies, type CeremonyKind } from "@/lib/format";
 import { AddToCalendar, Countdown, RsvpForm, x, type TemplateProps } from "./shared";
 import { Depth, MaskReveal, ScrollScene, Unveil } from "@/components/scroll";
@@ -28,7 +30,7 @@ const ATMOS: Record<CeremonyKind | "neutral", { glow: string; edge: string }> = 
   feast: { glow: "rgba(230,130,70,0.5)", edge: "#6a2a12" },
   neutral: { glow: "rgba(226,188,118,0.3)", edge: "#4a1226" },
 };
-const MAROON = { backgroundImage: "url(/assets/v25/bg-maroon.webp)", backgroundSize: "cover", backgroundPosition: "center" } as const;
+const MAROON = { background: "linear-gradient(180deg, rgba(59,15,32,.35), rgba(37,7,15,.55))" } as const;
 const Floral = ({ className = "", flat = false }: { className?: string; flat?: boolean }) => (
   <Image src="/assets/v25/floral-corner.webp" alt="" width={1254} height={1254} sizes="(min-width:1024px) 320px, 180px" aria-hidden className={`pointer-events-none select-none ${flat ? "" : "absolute"} ${className}`} />
 );
@@ -55,7 +57,13 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
   const script = x(c, "scriptTitle");
 
   return (
-    <div className="on-dark min-h-[100dvh] bg-[#3b0f20] text-[#fdf3e3]">
+    <div className="on-dark relative isolate min-h-[100dvh] bg-[#3b0f20] text-[#fdf3e3]">
+      {opened && (
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+          <Env name="sacred" className="!-z-0" position="50% 40%" />
+          <div className="absolute inset-0 bg-[#2a0b17]/80" />
+        </div>
+      )}
       {/* 1. Cinematic entrance: doors open into the venue, then the invitation rises in */}
       <WeddingEntrance
         scene={scene}
@@ -65,6 +73,8 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
         message={c.message}
         dateText={c.eventDate ? formatLongDate(c.eventDate) : ""}
         timeText={c.eventTime ? formatTime(c.eventTime) : ""}
+        backdrop={envSrc("sacred", 1448)}
+        zoom={1.32}
         family={(x(c, "family1") || x(c, "family2")) ? <>{x(c, "family1") && <p>{x(c, "family1")}</p>}{x(c, "family2") && <p className="mt-1">{x(c, "family2")}</p>}</> : undefined}
       />
 
@@ -109,8 +119,13 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
           </ScrollScene>
 
           {/* 3. Diya + the invitation details and countdown */}
-          <section className="overflow-hidden px-5 py-14 sm:px-8 lg:py-20" style={{ background: "radial-gradient(70% 80% at 30% 40%, #6a1c37 0%, #3b0f20 75%)" }}>
-            <div className="mx-auto grid max-w-[1100px] items-center gap-10 lg:grid-cols-2">
+          <section className="relative overflow-hidden px-5 py-14 sm:px-8 lg:py-20" style={{ background: "radial-gradient(70% 80% at 30% 40%, rgba(106,28,55,.7) 0%, rgba(59,15,32,.4) 75%)" }}>
+            {/* jasmine garlands (Asset 90), purely decorative */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img aria-hidden src={v5("garlands")} alt="" width={900} height={1082} draggable={false} loading="lazy" className="pointer-events-none absolute -top-4 -left-10 hidden h-[56%] w-auto select-none opacity-90 lg:block" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img aria-hidden src={v5("garlands")} alt="" width={900} height={1082} draggable={false} loading="lazy" className="pointer-events-none absolute -top-4 -right-10 hidden h-[56%] w-auto -scale-x-100 select-none opacity-90 lg:block" />
+            <div className="relative mx-auto grid max-w-[1100px] items-center gap-10 lg:grid-cols-2">
               <div className="text-center">
                 <h2 className="font-heading text-3xl">Light the <em className="italic text-[#e2bc76]">diya</em></h2>
                 <div className="mt-6"><DiyaLighting dark message={x(c, "diyaMessage", "With this light, we begin.")} hint="Tap the diya to light it" /></div>
@@ -182,15 +197,14 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
           )}
 
           {/* 5. Venue */}
-          <section className="overflow-hidden px-5 py-14 sm:px-8 lg:py-24" style={{ background: "linear-gradient(180deg,#3b0f20,#25070f)" }}>
+          <section className="overflow-hidden px-5 py-14 sm:px-8 lg:py-24" style={{ background: "linear-gradient(180deg, rgba(59,15,32,.4), rgba(37,7,15,.7))" }}>
             <div className="mx-auto grid max-w-[1280px] items-stretch gap-8 lg:grid-cols-[1.15fr_1fr]">
               <Reveal className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#e2bc76]/40 lg:aspect-auto lg:min-h-[420px]">
                 {venuePhoto ? (
                   <SmartImg src={venuePhoto.src!} alt={venuePhoto.caption || "The venue"} slot={venuePhoto} sizes="(min-width:1024px) 700px, 100vw" />
                 ) : (
                   <>
-                    <div className="parallax-y absolute -inset-[6%] [--px:14px]"><SmartImg src="/assets/world-wedding.webp" alt="Illustrative wedding pavilion" sizes="(min-width:1024px) 700px, 100vw" /></div>
-                    <span className="absolute left-3 top-3 rounded bg-midnight/70 px-2 py-1 text-[0.6rem] uppercase tracking-[0.14em]">Illustrative scenery, not the actual venue</span>
+                    <div className="parallax-y absolute -inset-[6%] [--px:14px]"><SmartImg src={envSrc("sacred", 1080)} alt="" sizes="(min-width:1024px) 700px, 100vw" /></div>
                   </>
                 )}
               </Reveal>
@@ -249,7 +263,7 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
           })()}
 
           {/* 7. RSVP + closing blessing */}
-          <section className="relative overflow-hidden px-5 py-14 text-center sm:px-8 lg:py-24" style={{ background: "radial-gradient(70% 70% at 50% 30%, #5a1630, #25070f)" }}>
+          <section className="relative overflow-hidden px-5 py-14 text-center sm:px-8 lg:py-24" style={{ background: "radial-gradient(70% 70% at 50% 30%, rgba(90,22,48,.7), rgba(37,7,15,.85))" }}>
             <Floral className="-bottom-14 -right-14 w-48 -scale-x-100 opacity-80 lg:w-72" />
             <div className="relative mx-auto max-w-xl">
               <h2 className="font-heading text-3xl sm:text-4xl">Will you join us?</h2>

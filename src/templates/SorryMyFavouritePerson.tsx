@@ -1,10 +1,13 @@
 "use client";
 
+import { Backdrop } from "@/components/scene/Backdrop";
+import { StationeryLetter } from "@/components/scene/Stationery";
+
 import { Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
 import { Unveil } from "@/components/scroll";
 import { accentVars, x, type TemplateProps } from "./shared";
-import { Chapter, Glow, Letter, PolaroidDeck, lines } from "./v3/kit";
+import { Chapter, Glow, PolaroidDeck, lines } from "./v3/kit";
 import { usePhotos } from "./media";
 
 /**
@@ -16,7 +19,9 @@ export function SorryMyFavouritePerson({ content: c }: TemplateProps) {
   const dates = lines(x(c, "photoDates"), 12);
   const to = c.recipientName || "you";
   return (
-    <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#efe9fb 0%,#f7e9ef 45%,#fbeee6 100%)" }}>
+    <div className="relative isolate min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "#efe9fb" }}>
+      {/* calm, desaturated treatment of the same room: quiet, with no urgency */}
+      <Backdrop name="favourite" priority position="50% 50%" filter="saturate(.4) brightness(1.04)" veil="linear-gradient(180deg, rgba(239,233,251,.7), rgba(247,233,239,.78))" />
       <Chapter tall label="An apology" className="text-center">
         <Glow className="left-1/2 top-24 -translate-x-1/2" color="rgba(220,211,245,.8)" />
         <Floaters kind="sparkle" count={3} seed={21} calm />
@@ -41,7 +46,7 @@ export function SorryMyFavouritePerson({ content: c }: TemplateProps) {
       <Chapter label="Flowers" className="text-center">
         <div className="mx-auto flex max-w-md flex-col items-center">
           <Character source={pose("bouquet", [3, 4, 5], 2600)} width="min(78vw,19rem)" enter="up" motion="breathe" />
-          <p className="mt-4 font-heading text-2xl italic text-plum">{x(c, "offering", "These are just to say I'm thinking of you.")}</p>
+          <p className="mt-7 font-heading text-2xl italic text-plum">{x(c, "offering", "These are just to say I'm thinking of you.")}</p>
           <p className="mt-2 text-sm text-charcoal/75">There&apos;s nothing you have to do with them.</p>
         </div>
       </Chapter>
@@ -57,7 +62,7 @@ export function SorryMyFavouritePerson({ content: c }: TemplateProps) {
       )}
 
       <Chapter label="A letter">
-        <Letter to={to} body={c.message} from={c.senderName ? `— ${c.senderName}` : undefined} />
+        <StationeryLetter to={to} body={c.message} from={c.senderName ? `— ${c.senderName}` : undefined} />
         <p className="mx-auto mt-8 max-w-sm text-center font-heading text-lg italic text-plum">{x(c, "closing", "Take all the time you need. You don't owe me an answer.")}</p>
       </Chapter>
     </div>

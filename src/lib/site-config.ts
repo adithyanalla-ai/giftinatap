@@ -3,12 +3,21 @@
  * contact channels stay empty until the business sets them via env vars,
  * and the UI hides or labels anything that is not configured.
  */
+/** Canonical origin: explicit env first, then the Vercel production host, then the deployment host; localhost only in dev. */
+function resolveSiteUrl(): string {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (process.env.VERCEL_ENV === "production" && prod) return `https://${prod}`;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return "http://localhost:3000";
+}
+
 export const siteConfig = {
   name: "GiftInATap",
   tagline: "A little tap. A big surprise.",
   description:
     "Turn your favourite memories, heartfelt words and special moments into a magical personalised website made just for them.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: resolveSiteUrl(),
   contact: {
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
     phone: process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "",

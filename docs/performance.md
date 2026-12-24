@@ -44,3 +44,15 @@ Home route 71.8 kB, 194 kB first load; shared JS 103 kB.
 
 ## Storefront update (lab, local production build, Chromium, throttled "mobile4x" profile)
 Homepage cold: LCP 216 ms desktop, 1632 ms throttled mobile (1.9 MB transferred on desktop cold), CLS 0, 12 thumbnails lazy-loaded below the first row (first three prioritised). Warm repeat ~0.35 s. Pack pages and gifts dashboard: CLS <= 0.006. Lab numbers only; no real-device or field data. Columns as printed by `scripts/measure-perf.js`.
+
+## V5.2 lab measurements (not field data)
+
+Tool: `tests/tools/a11y-perf-audit.js` against a local production build. Desktop 1440x900 unthrottled; mobile 390x844, 4x CPU slowdown, ~1.6 Mbps / 150 ms RTT. Chromium only; no physical device; these are NOT real-user Core Web Vitals.
+
+- CLS: 0 to 0.011 on every page and profile.
+- Desktop LCP: 100 to 400 ms on 15 of 17 pages.
+- Mobile LCP: 1.0 to 2.3 s for the homepage, studio, auth, contact and most templates; 2.8 to 3.9 s for four templates with large backgrounds (secret-celebration, under-the-stars, little-memories, reasons-youre-special).
+- Slow cases: will-you-be-mine (5.3 s) and my-favourite-human (6.7 s) on throttled mobile (lab data). The LCP element is a character pose frame (`peek-1`, `hug-2`) that only becomes visible when the idle cycle reaches it, so the figure reflects animation timing after slow hydration, not a late hero. V5.2 change: `Character` now preloads every pose frame when the figure is within ~1.5 screens, and never displays a pose whose image has not loaded (48 samples, 0 blank frames under mobile throttling). First pose visible: will-you-be-mine 1526 ms mobile-throttled / 114 ms desktop; my-favourite-human 1668 ms / 132 ms. The LCP numbers themselves did not drop.
+- Mobile TBT proxy (long tasks over 50 ms): 434 ms homepage, 309 ms packs, under 200 ms elsewhere.
+- Image transfer: 0 to 1.5 MB per page on desktop; 0.04 to 1.2 MB on mobile.
+- axe-core WCAG 2.0/2.1 A and AA: 0 violations on the homepage, packs, studio, sign-in, contact and all 12 previews (desktop). Automated checks find only part of the issues; manual screen-reader and physical-device testing remain unperformed.

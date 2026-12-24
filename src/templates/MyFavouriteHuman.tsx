@@ -1,11 +1,14 @@
 "use client";
 
+import { Backdrop } from "@/components/scene/Backdrop";
+import { StationeryLetter } from "@/components/scene/Stationery";
+
 import { useState } from "react";
 import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
 import { MaskReveal, Unveil } from "@/components/scroll";
 import { accentVars, x, type TemplateProps } from "./shared";
-import { Chapter, Glow, Letter, PolaroidDeck, TapHearts, lines, useStepper } from "./v3/kit";
+import { Chapter, Glow, PolaroidDeck, TapHearts, lines, useStepper } from "./v3/kit";
 import { usePhotos } from "./media";
 
 /** My Favourite Human: a love-story told in page-turn wipes, with reasons to find, a bouquet surprise and a virtual hug. */
@@ -18,7 +21,8 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
   const [gave, setGave] = useState(false);
   const to = c.recipientName || "you";
   return (
-    <div className="min-h-[100dvh] text-ivory" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#3a1d33 0%,#5a2a49 35%,#6b3657 62%,#4a2440 100%)" }}>
+    <div className="relative isolate min-h-[100dvh] text-ivory" style={{ ...accentVars(c.accent), background: "#3a1d33" }}>
+      <Backdrop name="favourite" priority position="50% 50%" veil="linear-gradient(180deg, rgba(58,29,51,.78), rgba(74,36,64,.86))" />
       {/* 1. Entrance + greeting */}
       <Chapter tall label="Hello" className="text-center">
         <Floaters kind="heart" count={9} seed={3} />
@@ -81,7 +85,7 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
 
       {/* 6. Letter */}
       <Chapter label="A letter">
-        <MaskReveal shape="wipe" own className="mx-auto max-w-xl"><Letter to={to} body={c.message} from={c.senderName ? `Yours, ${c.senderName}` : undefined} /></MaskReveal>
+        <MaskReveal shape="wipe" own className="mx-auto max-w-xl"><StationeryLetter to={to} body={c.message} from={c.senderName ? `Yours, ${c.senderName}` : undefined} /></MaskReveal>
       </Chapter>
     </div>
   );

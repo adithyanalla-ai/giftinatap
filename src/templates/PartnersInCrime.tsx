@@ -1,11 +1,14 @@
 "use client";
 
+import { Backdrop } from "@/components/scene/Backdrop";
+import { StationeryLetter } from "@/components/scene/Stationery";
+
 import { useEffect, useState } from "react";
 import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
 import { Depth, Unveil } from "@/components/scroll";
 import { accentVars, x, type TemplateProps } from "./shared";
-import { Chapter, FlipCards, Letter, PolaroidDeck, lines, pairs, useStepper } from "./v3/kit";
+import { Chapter, FlipCards, PolaroidDeck, lines, pairs, useStepper } from "./v3/kit";
 import { usePhotos } from "./media";
 import { sfx } from "@/lib/sound";
 import { Photobooth } from "@/components/photobooth/Photobooth";
@@ -35,7 +38,8 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
   const to = c.recipientName || "you";
   const sayings = lines(x(c, "snackLines"), 6);
   return (
-    <div className="min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "linear-gradient(180deg,#ffe9dc 0%,#f6d9e3 34%,#dcd3f5 70%,#ffe9dc 100%)" }}>
+    <div className="relative isolate min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "#f6d9e3" }}>
+      <Backdrop name="partners" priority position="50% 50%" veil="linear-gradient(180deg, rgba(255,233,220,.5), rgba(246,217,227,.55))" />
       {/* 1. High-five intro */}
       <Chapter tall label="Hello" className="text-center">
         <Floaters kind="sparkle" count={8} seed={11} />
@@ -114,7 +118,7 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
       </Chapter>
 
       {/* 7. Letter */}
-      <Chapter label="A letter"><Letter to={to} body={c.message} from={c.senderName ? `Your partner in crime, ${c.senderName}` : undefined} /></Chapter>
+      <Chapter label="A letter"><StationeryLetter to={to} body={c.message} from={c.senderName ? `Your partner in crime, ${c.senderName}` : undefined} /></Chapter>
     </div>
   );
 }
