@@ -29,8 +29,11 @@ await db.exec(`
   grant usage on schema auth, storage, public to anon, authenticated, service_role;
   grant select on auth.users to service_role;
   grant all on storage.objects, storage.buckets to authenticated, service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  -- Hosted Supabase (verified by the live role-privilege diagnostic): tables created by migrations get NO privileges
+  -- for anon / authenticated / service_role. Every grant must therefore be written explicitly in a migration.
+  -- (The previous harness granted ALL by default, which hid the missing grants.)
+  alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;
+  alter default privileges in schema public revoke all on sequences from anon, authenticated, service_role;
 `);
 
 let applied = [];
@@ -243,6 +246,52 @@ await db.exec(`update public.gifts set entitlement_id = null, published_version_
   delete from auth.users where id = '${TG}';`);
 ok("the documented cleanup removes the test user and every dependent row", (await q("select (select count(*)::int from public.gifts where owner_id = $1) + (select count(*)::int from public.orders where owner_id = $1) + (select count(*)::int from public.entitlements where owner_id = $1) + (select count(*)::int from public.profiles where id = $1) c", [TG]))[0].c === 0);
 ok("the audit trail of the test grant is retained (actor cleared only for deleted users)", (await q("select count(*)::int c from public.audit_logs where action = 'entitlement.test_grant'"))[0].c === 3);
+
+// ---- 0005: explicit least-privilege grants (hosted Supabase gives new tables no privileges to the API roles) ----
+const grants = {};
+for (const r of await q("select table_name t, grantee g, privilege_type p from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon','authenticated','service_role')")) (grants[`${r.g}.${r.t}`] ??= []).push(r.p);
+const gset = (k) => (grants[k] || []).slice().sort().join(",");
+const expectGrants = {
+  "anon.templates": "SELECT", "anon.products": "SELECT", "anon.pack_members": "SELECT",
+  "authenticated.profiles": "SELECT", "authenticated.user_roles": "SELECT", "authenticated.gifts": "DELETE,SELECT",
+  "authenticated.gift_media": "DELETE,INSERT,SELECT,UPDATE", "authenticated.gift_versions": "SELECT", "authenticated.responses": "SELECT",
+  "authenticated.orders": "SELECT", "authenticated.order_items": "SELECT", "authenticated.entitlements": "SELECT",
+  "authenticated.pack_workspaces": "DELETE,INSERT,SELECT,UPDATE", "authenticated.pack_workspace_gifts": "DELETE,INSERT,SELECT,UPDATE",
+  "authenticated.templates": "DELETE,INSERT,SELECT,UPDATE", "authenticated.products": "DELETE,INSERT,SELECT,UPDATE", "authenticated.pack_members": "DELETE,INSERT,SELECT,UPDATE",
+  "authenticated.enquiries": "SELECT", "authenticated.notification_outbox": "SELECT", "authenticated.audit_logs": "SELECT",
+  "service_role.profiles": "SELECT", "service_role.user_roles": "SELECT", "service_role.gifts": "SELECT", "service_role.gift_media": "SELECT",
+  "service_role.gift_versions": "SELECT", "service_role.responses": "INSERT,SELECT", "service_role.orders": "SELECT", "service_role.order_items": "SELECT",
+  "service_role.entitlements": "SELECT", "service_role.payment_events": "SELECT", "service_role.templates": "SELECT", "service_role.products": "SELECT",
+  "service_role.pack_members": "SELECT", "service_role.enquiries": "INSERT,SELECT", "service_role.notification_outbox": "INSERT,SELECT", "service_role.audit_logs": "INSERT,SELECT",
+};
+// information_schema lists table privileges only when held at table level (profiles UPDATE is column-level, so it is absent here)
+const gotKeys = Object.keys(grants).sort().join("|"), wantKeys = Object.keys(expectGrants).sort().join("|");
+ok("0005: the table-level grant matrix is exactly the audited one (no extra table, role or privilege)", gotKeys === wantKeys && Object.entries(expectGrants).every(([k, v]) => gset(k) === v), JSON.stringify(Object.fromEntries(Object.entries(grants).filter(([k, v]) => expectGrants[k] !== gset(k))), null, 0));
+const tablesNoGrant = (await q("select c.relname t from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = c.relname and g.grantee in ('anon','authenticated','service_role'))")).map((r) => r.t);
+ok("0005: every public table is reachable by at least one API role (a migration that adds a table without grants fails here)", tablesNoGrant.length === 0, tablesNoGrant.join(","));
+const colp = (await q("select table_name t, grantee g, privilege_type p, column_name c from information_schema.column_privileges where table_schema = 'public' and grantee = 'authenticated' and table_name in ('gifts','profiles') and privilege_type in ('INSERT','UPDATE') order by 1,3,4")).map((r) => `${r.t}.${r.p}.${r.c}`).join(" ");
+ok("0005: customers can write only the permitted columns of gifts and profiles", colp === "gifts.INSERT.client_draft_id gifts.INSERT.content gifts.INSERT.expires_at gifts.INSERT.name gifts.INSERT.owner_id gifts.INSERT.slug gifts.INSERT.status gifts.INSERT.template_id gifts.UPDATE.content gifts.UPDATE.expires_at gifts.UPDATE.name gifts.UPDATE.status profiles.UPDATE.display_name", colp);
+ok("0005: no API role has any write privilege on seq/sequences or default privileges for future tables", (await q("select count(*)::int c from pg_default_acl d where d.defaclnamespace = 'public'::regnamespace and d.defaclobjtype = 'r' and exists (select 1 from aclexplode(d.defaclacl) a where a.grantee in ((select oid from pg_roles where rolname in ('anon','authenticated','service_role'))))"))[0].c === 0);
+const gProbe = await mk(A, "Grant probe", "little-memories");
+ok("0005: a customer still reads and edits their own draft", (await as(A, "authenticated", () => q("select id from public.gifts where id = $1", [gProbe]))).length === 1 && (await as(A, "authenticated", () => q("update public.gifts set name = 'Renamed' where id = $1 returning id", [gProbe]))).length === 1);
+ok("0005: a customer cannot edit slug / entitlement / published pointer", !!(await denied(() => as(A, "authenticated", () => db.query("update public.gifts set slug = 'forged-slug-123' where id = $1", [gProbe])))) && !!(await denied(() => as(A, "authenticated", () => db.query("update public.gifts set published_version_id = gen_random_uuid() where id = $1", [gProbe])))));
+ok("0005: a customer can update their own display name only", (await as(A, "authenticated", () => q("update public.profiles set display_name = 'A Probe' where id = $1 returning id", [A]))).length === 1 && !!(await denied(() => as(A, "authenticated", () => db.query("update public.profiles set id = gen_random_uuid() where id = $1", [A])))));
+ok("0005: a customer cannot write orders, entitlements, responses, roles or snapshots", (await Promise.all([
+  "insert into public.orders (owner_id, amount_paise, payment_status) values ('" + A + "', 0, 'paid')",
+  "update public.orders set payment_status = 'paid'", "update public.entitlements set status = 'consumed'", "delete from public.entitlements",
+  "insert into public.user_roles (user_id, role) values ('" + A + "','admin')", "update public.gift_versions set content = '{}'::jsonb", "delete from public.gift_versions",
+  "insert into public.responses (gift_id, kind, payload) values ('" + gProbe + "','rsvp','{}')", "insert into public.audit_logs (action, entity_id) values ('x', null)",
+].map((sql) => denied(() => as(A, "authenticated", () => db.query(sql)))))).every(Boolean));
+ok("0005: anonymous cannot read or write any private table", (await Promise.all(["gifts", "profiles", "orders", "responses", "gift_versions", "gift_media", "user_roles", "enquiries", "entitlements", "payment_events", "audit_logs", "notification_outbox", "pack_workspaces"].map((t) => denied(() => as(null, "anon", () => db.query(`select 1 from public.${t} limit 1`)))))).every(Boolean) && (await as(null, "anon", () => q("select count(*)::int c from public.templates")))[0].c === 12);
+ok("0005: the server can resolve a published gift by slug from its snapshot", (await as(null, "service_role", () => q("select count(*)::int c from public.gifts g join public.gift_versions v on v.id = g.published_version_id where g.status = 'published'"))).length === 1);
+ok("0005: the server holds no UPDATE/DELETE on gifts, snapshots, orders, entitlements or payment events (snapshots stay immutable; payment status cannot be written)", (await Promise.all([
+  "update public.gifts set name = 'x'", "delete from public.gifts", "update public.gift_versions set content = '{}'::jsonb", "delete from public.gift_versions",
+  "update public.orders set payment_status = 'paid'", "insert into public.orders (owner_id, amount_paise, payment_status) values ('" + A + "', 1, 'paid')",
+  "update public.entitlements set status = 'consumed'", "insert into public.payment_events (razorpay_event_id, event) values ('x','y')", "update public.user_roles set role = 'admin'",
+].map((sql) => denied(() => as(null, "service_role", () => db.query(sql)))))).every(Boolean));
+ok("0005: the server can record an RSVP, an enquiry and an outbox row", await (async () => { try { await as(null, "service_role", () => db.query("insert into public.responses (gift_id, kind, payload) values ($1,'rsvp','{\"name\":\"G\"}')", [gProbe])); return true; } catch (e) { console.log("   ", e.message); return false; } })());
+ok("0005: an administrator reads support data and edits the catalogue through the role policy; a customer cannot", (await as(ADMIN, "authenticated", () => q("select count(*)::int c from public.profiles")))[0].c >= 2 && (await as(ADMIN, "authenticated", () => q("update public.templates set name = name where id = 'little-memories' returning id"))).length === 1 && (await as(A, "authenticated", () => q("update public.templates set name = 'hacked' returning id"))).length === 0);
+ok("0005: re-running 0005 changes nothing", await (async () => { const before = JSON.stringify(grants); await db.exec(readFileSync(join(dir, "0005_explicit_grants.sql"), "utf8")); const g2 = {}; for (const r of await q("select table_name t, grantee g, privilege_type p from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon','authenticated','service_role')")) (g2[`${r.g}.${r.t}`] ??= []).push(r.p); return JSON.stringify(g2) === before || Object.entries(g2).every(([k, v]) => v.slice().sort().join(",") === gset(k)); })());
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

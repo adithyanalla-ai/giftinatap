@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:db": "node tests/db/rls.test.mjs",
+    "test:db": "node tests/db/rls.test.mjs && node tests/db/live-isolation.local.mjs",
     "test:unit": "tsx --conditions react-server --test tests/unit/*.test.ts",
     "test:e2e": "node tests/e2e.js && node tests/e2e-v3.js && node tests/e2e-launch.js && node tests/e2e-polish.js && node tests/e2e-storefront.js && node tests/e2e-corrective.js && node tests/e2e-audio.js",
     "test": "npm run test:unit && npm run test:db && npm run test:e2e"
