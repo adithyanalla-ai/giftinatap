@@ -47,6 +47,25 @@ export function Character({ source, step, width = "12rem", motion = "breathe", e
   const [visible, setVisible] = useState(false);
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState(false);
+  /** Frames start downloading when the figure is within ~1.5 screens, so the cycle never reaches an unloaded pose. */
+  const [near, setNear] = useState(priority);
+  const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set());
+  const shown = useRef(0);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === "undefined") { setNear(true); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "1200px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Images that finished loading before React hydrated never fire onLoad for us: pick them up from the DOM.
+  useEffect(() => {
+    const done = new Set<number>();
+    box.current?.querySelectorAll<HTMLImageElement>("img.char-frame").forEach((im, i) => { if (im.complete && im.naturalWidth > 0) done.add(i); });
+    if (done.size) setLoaded((l) => (done.size === 0 || [...done].every((i) => l.has(i)) ? l : new Set([...l, ...done])));
+  }, [near]);
 
   useEffect(() => {
     const el = box.current;
@@ -73,7 +92,10 @@ export function Character({ source, step, width = "12rem", motion = "breathe", e
   else { w = source.w; h = source.h; label = alt ?? source.alt; }
   if (failed) return null;
 
-  const idx = step !== undefined ? Math.min(step, poses.length - 1) : reduced ? 0 : tick % poses.length;
+  const wanted = step !== undefined ? Math.min(step, poses.length - 1) : reduced ? 0 : tick % poses.length;
+  // Never show a pose whose image has not arrived: keep the last shown one (the first pose is always allowed so the figure appears).
+  const idx = loaded.has(wanted) || wanted === 0 ? wanted : shown.current;
+  shown.current = idx;
   const cls = `char char-${motion} ${visible ? "" : "char-paused"}`;
   const entr = `${seen && !reduced && enter !== "none" ? `char-in-${enter}` : ""} ${enter !== "none" && !seen ? "opacity-0" : ""}`;
   const a11y = decorative ? { "aria-hidden": true as const } : { role: "img" as const, "aria-label": label };
@@ -83,7 +105,8 @@ export function Character({ source, step, width = "12rem", motion = "breathe", e
       <div className={`absolute inset-0 ${cls}`}>
         {source.kind === "pose" && poses.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={`${i}-${p}`} src={frameSrc(source.sheet, p)} alt="" draggable={false} decoding="async" loading={priority || i === idx ? "eager" : "lazy"} onError={() => setFailed(true)}
+          <img key={`${i}-${p}`} src={frameSrc(source.sheet, p)} alt="" draggable={false} decoding="async" loading={priority || near || i === idx ? "eager" : "lazy"} fetchPriority={priority && i === 0 ? "high" : undefined}
+            onLoad={() => setLoaded((l) => (l.has(i) ? l : new Set(l).add(i)))} onError={() => setFailed(true)}
             className="char-frame absolute inset-0 h-full w-full select-none object-contain" style={{ opacity: i === idx ? 1 : 0, ...(step !== undefined ? { transition: "none" } : null) }} />
         ))}
         {source.kind === "image" && (

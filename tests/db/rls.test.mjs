@@ -44,7 +44,7 @@ const as = async (uid, role, fn) => {
   try { return await fn(); } finally { await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false);"); }
 };
 const q = async (sql, params) => (await db.query(sql, params)).rows;
-const denied = async (fn) => { try { await fn(); return false; } catch (e) { return /permission denied|row-level security|violates|append-only|not available|belongs|different experience|is for|not a pack|keeps its link|not found|not paid|not published/i.test(e.message) ? e.message : (console.log("   (unexpected error)", e.message), false); } };
+const denied = async (fn) => { try { await fn(); return false; } catch (e) { return /permission denied|row-level security|violates|append-only|not available|belongs|different experience|is for|not a pack|keeps its link|not found|not paid|not published|reason of at least|limit \(3\) reached/i.test(e.message) ? e.message : (console.log("   (unexpected error)", e.message), false); } };
 
 const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-222222222222", ADMIN = "33333333-3333-3333-3333-333333333333";
 for (const [id, n] of [[A, "a"], [B, "b"], [ADMIN, "admin"]]) await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [id, `${n}@example.invalid`, JSON.stringify({ display_name: `User ${n}` })]);
@@ -61,7 +61,7 @@ ok("another customer cannot read a draft by id", (await as(B, "authenticated", (
 ok("another customer cannot update a draft (0 rows)", (await as(B, "authenticated", async () => { await db.query("update public.gifts set name = 'hacked' where id = $1", [gA]); return q("select name from public.gifts where id = $1", [gA]).catch(() => []); })).length === 0 && (await q("select name from public.gifts where id = $1", [gA]))[0].name === "A draft");
 await as(B, "authenticated", () => db.query("delete from public.gifts where id = $1", [gA]));
 ok("another customer cannot delete a draft", (await q("select 1 from public.gifts where id = $1", [gA])).length === 1);
-ok("anonymous visitors cannot read any gift", (await as(null, "anon", () => q("select id from public.gifts"))).length === 0);
+ok("anonymous visitors have no privilege on gifts at all (permission denied, not merely zero rows)", !!(await denied(() => as(null, "anon", () => q("select id from public.gifts")))));
 ok("cannot insert a gift owned by someone else", !!(await denied(() => as(A, "authenticated", () => db.query("insert into public.gifts (owner_id, template_id, name, content) values ($1,'little-memories','x','{}')", [B])))));
 ok("cannot insert an already-published gift", !!(await denied(() => as(A, "authenticated", () => db.query("insert into public.gifts (owner_id, template_id, name, content, status, slug) values ($1,'little-memories','x','{}','published','abcdefgh12')", [A])))));
 ok("owner cannot write slug", !!(await denied(() => as(A, "authenticated", () => db.query("update public.gifts set slug = 'selfpublish1' where id = $1", [gA])))));
@@ -176,6 +176,73 @@ await as(null, "service_role", () => db.query("select public.finish_notification
 ok("after the final attempt a notification is abandoned, not retried forever", (await q("select status from public.notification_outbox where id = $1", [c1[0].id]))[0].status === "abandoned");
 ok("customers cannot call the worker functions", !!(await denied(() => as(A, "authenticated", () => db.query("select * from public.claim_due_notifications(5,'x')")))));
 ok("only admins can read the outbox", (await as(ADMIN, "authenticated", () => q("select 1 from public.notification_outbox"))).length === 2 && (await as(A, "authenticated", () => q("select 1 from public.notification_outbox"))).length === 0);
+
+// ---- 0004 hardening ----
+ok("anonymous visitors can still read the public catalogue", (await as(null, "anon", () => q("select id from public.templates"))).length === 12 && (await as(null, "anon", () => q("select id from public.products"))).length === 18);
+for (const t of ["orders", "entitlements", "enquiries", "notification_outbox", "profiles", "user_roles", "gift_media", "responses", "audit_logs", "pack_workspaces"])
+  ok(`anon has no privilege on ${t}`, !!(await denied(() => as(null, "anon", () => q(`select 1 from public.${t}`)))));
+ok("a customer cannot insert an order", !!(await denied(() => as(A, "authenticated", () => db.query("insert into public.orders (owner_id, amount_paise, idempotency_key) values ($1, 0, 'forged-1')", [A])))));
+ok("a customer cannot insert an entitlement", !!(await denied(() => as(A, "authenticated", () => db.query("insert into public.entitlements (owner_id, order_id, order_item_id, template_id, slot) values ($1, gen_random_uuid(), gen_random_uuid(), 'little-memories', 1)", [A])))));
+ok("a customer cannot grant themselves a role", !!(await denied(() => as(A, "authenticated", () => db.query("insert into public.user_roles (user_id, role) values ($1, 'admin')", [A])))));
+ok("a customer cannot edit approved catalogue prices", (await as(A, "authenticated", async () => { try { await db.query("update public.products set price_paise = 14900 where id = 'wedding-story-pack'"); } catch { /* denied is also fine */ } return q("select price_paise from public.products where id = 'wedding-story-pack'"); }))[0].price_paise === 59900);
+ok("a customer cannot insert a draft with published_at or entitlement_id preset", !!(await denied(() => as(A, "authenticated", () => db.query("insert into public.gifts (owner_id, template_id, name, content, published_at) values ($1,'little-memories','x','{}', now())", [A])))));
+const gArch = await mk(A, "to archive");
+await as(A, "authenticated", () => db.query("update public.gifts set status = 'archived' where id = $1", [gArch]));
+await as(A, "authenticated", () => db.query("update public.gifts set status = 'draft' where id = $1", [gArch]));
+ok("an owner can archive and restore a draft", (await q("select status from public.gifts where id = $1", [gArch]))[0].status === "draft");
+ok("has_role is not callable by anon", !!(await denied(() => as(null, "anon", () => db.query("select public.has_role('admin')")))));
+ok("trigger functions are not callable as RPC", !!(await denied(() => as(A, "authenticated", () => db.query("select public.handle_new_user()")))));
+ok("every public function pins its search_path", (await q("select count(*)::int c from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')"))[0].c === 0);
+ok("no policy calls auth.uid() un-wrapped", (await q("select count(*)::int c from pg_policies where schemaname in ('public','storage') and ((qual like '%auth.uid()%' and qual !~* 'select auth\\.uid\\(\\)') or (with_check like '%auth.uid()%' and with_check !~* 'select auth\\.uid\\(\\)'))"))[0].c === 0);
+const policiesBefore = (await q("select policyname, qual from pg_policies where schemaname='public' order by 1,2")).map((r) => r.policyname + r.qual).join("|");
+try { await db.exec(readFileSync(join(dir, "0004_hardening.sql"), "utf8")); ok("0004 can be re-run without error", true); } catch (e) { ok("0004 can be re-run without error", false, e.message); }
+ok("re-running 0004 does not change any policy (no double wrapping)", (await q("select policyname, qual from pg_policies where schemaname='public' order by 1,2")).map((r) => r.policyname + r.qual).join("|") === policiesBefore);
+
+// ---- account deletion must survive the append-only audit log ----
+const DEL = "44444444-4444-4444-4444-444444444444";
+await db.query("insert into auth.users (id, email) values ($1, 'del@example.invalid')", [DEL]);
+await db.query("insert into public.audit_logs (actor_id, action, entity, entity_id) values ($1, 'test.action', 'gift', 'x')", [DEL]);
+let delOk = true, delMsg = ""; try { await db.query("delete from auth.users where id = $1", [DEL]); } catch (e) { delOk = false; delMsg = e.message; }
+ok("deleting an account that has audit entries succeeds", delOk, delMsg);
+ok("the audit entry survives with the actor cleared", (await q("select count(*)::int c from public.audit_logs where action = 'test.action' and actor_id is null"))[0].c === 1);
+ok("audit entries still cannot be edited", !!(await denied(() => db.query("update public.audit_logs set action = 'tampered' where action = 'test.action'"))));
+ok("audit entries still cannot be deleted", !!(await denied(() => db.query("delete from public.audit_logs where action = 'test.action'"))));
+
+// ---- media path ownership ----
+ok("a media row for the owner's own folder is accepted", (await as(A, "authenticated", () => db.query("insert into public.gift_media (gift_id, owner_id, slot_id, storage_path, bytes, mime) values ($1,$2,'s1',$3,1000,'image/webp') returning id", [gA, A, `${A}/${gA}/s1.webp`]))).rows.length === 1);
+ok("a media row cannot point at another customer's object path", !!(await denied(() => as(A, "authenticated", () => db.query("insert into public.gift_media (gift_id, owner_id, slot_id, storage_path, bytes, mime) values ($1,$2,'s2',$3,1000,'image/webp')", [gA, A, `${B}/${gB}/s1.webp`])))));
+ok("a media row cannot be edited to point at another customer's path", !!(await denied(() => as(A, "authenticated", () => db.query("update public.gift_media set storage_path = $1 where owner_id = $2", [`${B}/${gB}/s1.webp`, A])))));
+ok("path traversal is rejected", !!(await denied(() => as(A, "authenticated", () => db.query("insert into public.gift_media (gift_id, owner_id, slot_id, storage_path, bytes, mime) values ($1,$2,'s3',$3,1000,'image/webp')", [gA, A, `${A}/${gA}/../${B}/x.webp`])))));
+
+// ---- restricted test entitlements ----
+const TG = "55555555-5555-5555-5555-555555555555";
+await db.query("insert into auth.users (id, email) values ($1, 'tg@example.invalid')", [TG]);
+ok("customers cannot call grant_test_entitlement", !!(await denied(() => as(TG, "authenticated", () => db.query("select public.grant_test_entitlement($1,'little-memories',$1,'trying to self grant')", [TG])))));
+ok("anon cannot call grant_test_entitlement", !!(await denied(() => as(null, "anon", () => db.query("select public.grant_test_entitlement($1,'little-memories',$1,'trying to self grant')", [TG])))));
+ok("a grant needs a real reason", !!(await denied(() => as(null, "service_role", () => db.query("select public.grant_test_entitlement($1,'little-memories',$2,'x')", [TG, ADMIN])))));
+const tgEnt = (await as(null, "service_role", () => q("select public.grant_test_entitlement($1,'little-memories',$2,'owner-authorised publishing test') id", [TG, ADMIN])))[0].id;
+ok("the service role can grant a test entitlement", !!tgEnt);
+const tgOrder = (await q("select o.payment_status::text s, o.amount_paise a from public.entitlements e join public.orders o on o.id = e.order_id where e.id = $1", [tgEnt]))[0];
+ok("the grant is a WAIVED zero-amount order, never 'paid'", tgOrder.s === "waived" && tgOrder.a === 0);
+ok("the grant is audited with actor and reason", (await q("select count(*)::int c from public.audit_logs where action = 'entitlement.test_grant' and entity_id = $1 and actor_id = $2 and meta ->> 'reason' like 'owner-authorised%'", [tgEnt, ADMIN]))[0].c === 1);
+await as(null, "service_role", () => q("select public.grant_test_entitlement($1,'royal-vows',$2,'second authorised test grant')", [TG, ADMIN]));
+await as(null, "service_role", () => q("select public.grant_test_entitlement($1,'sacred-beginnings',$2,'third authorised test grant')", [TG, ADMIN]));
+ok("test grants are capped at 3 per account", !!(await denied(() => as(null, "service_role", () => db.query("select public.grant_test_entitlement($1,'secret-celebration',$2,'fourth grant should fail')", [TG, ADMIN])))));
+ok("the customer can see their waived entitlement but cannot alter it", (await as(TG, "authenticated", () => q("select 1 from public.entitlements"))).length === 3 && !!(await denied(() => as(TG, "authenticated", () => db.query("update public.entitlements set status = 'consumed'")))));
+const gTG = await mk(TG, "Test gift", "little-memories");
+await as(null, "service_role", () => q("select public.publish_gift_with_entitlement($1,$2,'tgslug000001')", [gTG, tgEnt]));
+ok("a waived test entitlement can publish a matching gift", (await q("select status::text s from public.gifts where id = $1", [gTG]))[0].s === "published");
+// cleanup sequence documented for the owner (docs/manual-supabase-setup.md): must leave nothing behind but the audit trail
+await as(null, "service_role", () => q("select public.unpublish_gift($1,$2)", [gTG, ADMIN]));
+await db.exec(`update public.gifts set entitlement_id = null, published_version_id = null where owner_id = '${TG}';
+  delete from public.gift_versions where gift_id in (select id from public.gifts where owner_id = '${TG}');
+  delete from public.entitlements where owner_id = '${TG}';
+  delete from public.order_items where order_id in (select id from public.orders where owner_id = '${TG}');
+  delete from public.orders where owner_id = '${TG}';
+  delete from public.gifts where owner_id = '${TG}';
+  delete from auth.users where id = '${TG}';`);
+ok("the documented cleanup removes the test user and every dependent row", (await q("select (select count(*)::int from public.gifts where owner_id = $1) + (select count(*)::int from public.orders where owner_id = $1) + (select count(*)::int from public.entitlements where owner_id = $1) + (select count(*)::int from public.profiles where id = $1) c", [TG]))[0].c === 0);
+ok("the audit trail of the test grant is retained (actor cleared only for deleted users)", (await q("select count(*)::int c from public.audit_logs where action = 'entitlement.test_grant'"))[0].c === 3);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
