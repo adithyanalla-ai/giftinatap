@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCloudSync } from "./useCloudSync";
+import { CloudBar } from "./CloudBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { getPackDraft, linkPackSlot } from "@/lib/storage/packs";
@@ -137,15 +139,17 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     return id;
   }, [meta.id, name, packRef, packSlot, packQs]);
 
+  const cloud = useCloudSync();
+  const { schedule: scheduleCloud } = cloud;
   const persist = useCallback(() => {
     const c = contentRef.current;
     const id = ensureDraft(c);
     if (!id) { setSave({ kind: "error", text: "Your browser blocked saving. Check that site storage is enabled." }); return false; }
     const r = saveDraftContent(id, c);
-    if (r === "ok") { setSave({ kind: "saved", at: Date.now() }); setDirty(false); return true; }
+    if (r === "ok") { setSave({ kind: "saved", at: Date.now() }); setDirty(false); scheduleCloud(id); return true; }
     setSave({ kind: "error", text: r === "quota" ? "This device is out of storage space, so the draft could not be saved. Remove a photo or free some space." : "Your browser blocked saving." });
     return false;
-  }, [ensureDraft]);
+  }, [ensureDraft, scheduleCloud]);
 
   /* Autosave shortly after the last change. */
   useEffect(() => {
@@ -222,6 +226,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
       setPhotoErr((p) => ({ ...p, [slot.id]: "" }));
       setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, src: url, noSample: false, ...(caption ? { caption } : {}) } : p)) }; contentRef.current = n; return n; });
       setDirty(true);
+      void cloud.photoAdded(id, slot.id, blob);
       return true;
     } catch (e) {
       const quota = e instanceof DOMException && e.name === "QuotaExceededError";
@@ -240,7 +245,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   };
   const removePhoto = async (idx: number) => {
     const slot = content.photos[idx]; if (!slot) return;
-    if (draftId) await deletePhoto(draftId, slot.id);
+    if (draftId) { await deletePhoto(draftId, slot.id); void cloud.photoRemoved(draftId, slot.id); }
     update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: undefined, noSample: true } : p)) });
   };
   const showSampleArt = (idx: number) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: p.sampleSrc, noSample: false } : p)) });
@@ -318,6 +323,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
           </div>
         </div>
         <p role="status" aria-live="polite" className={`mx-auto max-w-[1500px] px-4 pb-2 text-xs sm:px-6 ${save.kind === "error" ? "text-red-700" : "text-charcoal/75"}`}>{saveText}</p>
+        <CloudBar cloud={cloud} localId={draftId} />
         <div className="flex border-t border-plum/10 lg:hidden" role="tablist" aria-label="Editor view">
           {(["edit", "preview"] as const).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-12 flex-1 text-sm font-medium capitalize ${tab === t ? "border-b-2 border-plum text-plum" : "text-charcoal/75"}`}>{t === "edit" ? "Edit" : "Live preview"}</button>

@@ -49,5 +49,9 @@ export function cronAuthorised(header: string | null, secret: string | undefined
   return diff === 0;
 }
 
-/** The Supabase-backed store plugs in here in the integration phase. Until then there is nothing to process. */
-export function getOutboxStore(): OutboxStore | null { return null; }
+/** Supabase-backed store when the database is on; otherwise there is nothing to process. */
+export function getOutboxStore(): OutboxStore | null {
+  if (process.env.NEXT_PUBLIC_DATABASE_ENABLED !== "true") return null;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return (require("./supabase-store") as typeof import("./supabase-store")).supabaseOutboxStore();
+}

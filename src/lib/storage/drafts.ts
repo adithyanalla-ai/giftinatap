@@ -123,6 +123,11 @@ export function saveDraftContent(id: string, content: GiftContent): SaveResult {
   }
 }
 
+/** Replaces a local draft's text content in place (used when the user chooses the cloud version). */
+export function createDraftFromCloud(templateId: TemplateId, content: GiftContent, name: string): string | null {
+  return createDraft(templateId, content, name);
+}
+
 export function renameDraft(id: string, name: string): boolean {
   const n = name.trim().slice(0, 80); if (!n) return false;
   return writeIndex(readIndex().map((m) => (m.id === id ? { ...m, name: n, updatedAt: Date.now() } : m)));
@@ -249,6 +254,11 @@ export async function putPhoto(key0: string, slotId: string, file: File): Promis
   const blob = await processImage(file);
   await tx("readwrite", (s) => s.put(blob, key(key0, slotId)));
   return blob;
+}
+
+/** Stores an already-processed image blob (used when restoring a cloud gift onto this device). */
+export async function putPhotoBlob(key0: string, slotId: string, blob: Blob): Promise<void> {
+  await tx("readwrite", (s) => s.put(blob, key(key0, slotId)));
 }
 
 /**

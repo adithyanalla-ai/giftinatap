@@ -6,6 +6,8 @@ import { missingEnv, serverCapabilities } from "@/lib/server/env";
 import { TEMPLATES } from "@/lib/templates/registry";
 import { displayPricePaise } from "@/lib/pricing";
 import { SECTIONS } from "@/lib/admin-sections";
+import { adminAccess } from "@/lib/server/admin";
+import { RealSection } from "./real";
 
 const DEMO = "Fixture rows for demonstration only. No customer records exist.";
 const fixtures: Record<string, { cols: { key: string; label: string }[]; rows: Record<string, string>[] }> = {
@@ -20,6 +22,9 @@ const fixtures: Record<string, { cols: { key: string; label: string }[]; rows: R
 export default async function Section({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   if (!SECTIONS.some(([id]) => id === section)) notFound();
+  const access = await adminAccess();
+  if (access.mode === "real") return <RealSection section={section} access={access} />;
+  if (access.mode !== "demo") notFound(); // the layout already refused; this keeps the page safe on its own
   const sc = serverCapabilities();
   const pc = publicCapabilities();
   if (section === "overview") return (
@@ -42,7 +47,8 @@ export default async function Section({ params }: { params: Promise<{ section: s
     <div><h1 className="text-3xl font-medium text-midnight">Platform settings</h1>
       <dl className="mt-4 space-y-2 text-sm"><div>Database (server): <strong>{sc.database ? "configured" : "not configured"}</strong></div><div>Payments (server): <strong>{sc.payments ? `configured (${sc.mode})` : "not configured"}</strong></div><div>Missing variables: <strong>{missingEnv().join(", ") || "none"}</strong></div></dl></div>
   );
-  const f = fixtures[section]!;
+  const f = fixtures[section];
+  if (!f) return <div><div className="mb-4"><Notice tone="demo" title="Demonstration data">{DEMO}</Notice></div><p className="text-sm text-charcoal/80">No demonstration rows for this section.</p></div>;
   return (
     <div><div className="mb-4"><Notice tone="demo" title="Demonstration data">{DEMO}</Notice></div>
       <AdminTable title={SECTIONS.find(([id]) => id === section)![1]} cols={f.cols} rows={f.rows} empty="Nothing matches that search." /></div>

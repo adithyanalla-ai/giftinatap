@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Art } from "@/components/ui/Art";
 import { RecipientView } from "@/components/gifts/RecipientView";
-import { serverRepository } from "@/lib/gifts/repository";
+import { recipientRepository } from "@/lib/server/repository";
 import type { RecipientUnavailable } from "@/lib/gifts/types";
 
 /** Never indexed, and metadata never contains private names, messages or photos. */
@@ -27,8 +27,10 @@ const COPY: Record<RecipientUnavailable, { title: string; body: string }> = {
 
 export default async function RecipientPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const res = await serverRepository().getRecipientGift(slug);
-  if (res.ok) return <RecipientView templateId={res.gift.templateId} content={res.gift.content} />;
+  const repo = recipientRepository();
+  const res = await repo.getRecipientGift(slug);
+  // Only a real published gift can collect RSVPs; fixture/demo links never write to the database.
+  if (res.ok) return <RecipientView templateId={res.gift.templateId} content={res.gift.content} rsvpSlug={repo.kind === "supabase" ? slug : undefined} />;
   const c = COPY[res.reason];
   return (
     <main id="main" className="flex min-h-screen flex-col items-center justify-center px-6 py-12 text-center" style={{ background: "linear-gradient(180deg,#fff8f0 0%,#f6e4ea 60%,#ece4f8 100%)" }} data-gift-state={res.reason}>

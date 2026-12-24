@@ -1,0 +1,92 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cloudDeps } from "@/lib/cloud/client";
+import { CloudError } from "@/lib/cloud/errors";
+import { pullCloudGift, pushLocalDraft, pushPhotoAdded, pushPhotoRemoved, getLink } from "@/lib/cloud/sync";
+import type { CloudGift } from "@/lib/cloud/gifts";
+import { authService } from "@/lib/auth";
+
+export type CloudState =
+  | { kind: "off" }
+  | { kind: "signed-out" }
+  | { kind: "idle" }
+  | { kind: "syncing" }
+  | { kind: "synced"; at: number }
+  | { kind: "offline"; text: string }
+  | { kind: "locked" }
+  | { kind: "conflict"; cloud: CloudGift };
+
+/**
+ * Optional cloud layer for the studio. The local draft is always saved first and is never blocked by the cloud: a failure here shows
+ * a status and retries on the next change, it never loses or blocks local work.
+ */
+export function useCloudSync() {
+  const [state, setState] = useState<CloudState>({ kind: "off" });
+  const [photoErr, setPhotoErr] = useState<Record<string, string>>({});
+  const [progress, setProgress] = useState<Record<string, number>>({});
+  const timer = useRef<number | null>(null);
+  const running = useRef(false);
+  const again = useRef<string | null>(null);
+  const signedIn = useRef(false);
+
+  useEffect(() => {
+    if (!cloudDeps({ storage: false })) return;
+    authService.session().then((s) => { signedIn.current = !!s; setState(s ? { kind: "idle" } : { kind: "signed-out" }); });
+  }, []);
+
+  const run = useCallback(async (localId: string) => {
+    const d = cloudDeps({ storage: false });
+    if (!d || !signedIn.current) return;
+    if (running.current) { again.current = localId; return; }
+    running.current = true; setState({ kind: "syncing" });
+    try {
+      const r = await pushLocalDraft(d, localId);
+      if (r.ok) setState({ kind: "synced", at: Date.now() });
+      else if (r.reason === "conflict") setState({ kind: "conflict", cloud: r.cloud });
+      else if (r.reason === "locked") setState({ kind: "locked" });
+      else setState({ kind: "offline", text: "This gift is no longer in your account." });
+    } catch (e) {
+      setState({ kind: "offline", text: e instanceof CloudError ? e.message : "Couldn't reach your account. Your draft is safe on this device and will sync when you're back online." });
+    } finally {
+      running.current = false;
+      if (again.current) { const n = again.current; again.current = null; void run(n); }
+    }
+  }, []);
+
+  const schedule = useCallback((localId: string, delay = 2500) => {
+    if (timer.current) window.clearTimeout(timer.current);
+    if (!signedIn.current) return;
+    timer.current = window.setTimeout(() => void run(localId), delay);
+  }, [run]);
+  useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
+  useEffect(() => {
+    const online = () => setState((s) => (s.kind === "offline" ? { kind: "idle" } : s));
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, []);
+
+  const photoAdded = useCallback(async (localId: string, slotId: string, blob: Blob) => {
+    const d = cloudDeps(); if (!d || !signedIn.current || !getLink(localId)) return;
+    setProgress((p) => ({ ...p, [slotId]: 0.01 }));
+    try {
+      await pushPhotoAdded({ ...d, upload: (path, blob2, on) => d.upload(path, blob2, (f) => { setProgress((p) => ({ ...p, [slotId]: f })); on?.(f); }) }, localId, slotId, blob);
+      setPhotoErr((p) => ({ ...p, [slotId]: "" }));
+    } catch (e) {
+      setPhotoErr((p) => ({ ...p, [slotId]: (e instanceof CloudError ? e.message : "Upload failed.") + " The photo is saved on this device; we'll retry with your next change." }));
+    } finally { setProgress((p) => { const n = { ...p }; delete n[slotId]; return n; }); }
+  }, []);
+  const photoRemoved = useCallback(async (localId: string, slotId: string) => {
+    const d = cloudDeps(); if (!d || !signedIn.current) return;
+    try { await pushPhotoRemoved(d, localId, slotId); } catch { /* removed locally; the next sync reconciles */ }
+  }, []);
+
+  /** Conflict resolution. */
+  const useCloudVersion = useCallback(async (localId: string, giftId: string) => {
+    const d = cloudDeps({ storage: false }); if (!d) return;
+    setState({ kind: "syncing" });
+    try { await pullCloudGift(d.db, giftId, { replaceLocalId: localId }); window.location.reload(); }
+    catch (e) { setState({ kind: "offline", text: e instanceof CloudError ? e.message : "Couldn't load the cloud version." }); }
+  }, []);
+
+  return { state, schedule, run, photoAdded, photoRemoved, photoErr, progress, useCloudVersion, setState };
+}

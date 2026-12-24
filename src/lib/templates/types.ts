@@ -38,6 +38,8 @@ export interface PhotoSlot {
   focus?: { x: number; y: number };
   /** The customer removed the sample art from this slot, so it stays empty (and hidden) until they add a photo. */
   noSample?: boolean;
+  /** Cloud only: object path inside the private `gift-media` bucket (`<owner>/<gift>/<slot>-<token>.<ext>`). Never a URL. */
+  path?: string;
 }
 
 /**

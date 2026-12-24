@@ -1,5 +1,5 @@
 export const SECTIONS = [
-  ["overview", "Overview"], ["customers", "Customers"], ["gifts", "Gifts"], ["templates", "Templates"], ["orders", "Orders"], ["payments", "Payments"],
-  ["responses", "Responses"], ["pricing", "Pricing"], ["discounts", "Discounts"], ["settings", "Settings"],
+  ["overview", "Overview"], ["customers", "Customers"], ["gifts", "Gifts"], ["published", "Published"], ["enquiries", "Enquiries"],
+  ["notifications", "Notifications"], ["templates", "Templates"], ["packs", "Packs"], ["pricing", "Pricing"], ["orders", "Orders"],
+  ["entitlements", "Entitlements"], ["audit", "Audit log"], ["settings", "Settings"],
 ] as const;
-

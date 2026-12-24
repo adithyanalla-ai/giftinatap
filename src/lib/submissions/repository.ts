@@ -26,7 +26,14 @@ export const formspreeOnlyRepository: SubmissionRepository = {
   async recordDelivery() { /* nothing is persisted in this mode */ },
 };
 
+/** Durable mode only when the owner switched the database on AND the server holds the credential; otherwise the honest formspree-only path. */
+export function databaseSubmissionsEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_DATABASE_ENABLED === "true" && !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+}
 export function getSubmissionRepository(): SubmissionRepository {
-  // A Supabase-backed implementation plugs in here once credentials and migrations exist (see docs/supabase-setup.md).
+  if (databaseSubmissionsEnabled()) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require("./supabase-store") as typeof import("./supabase-store")).supabaseSubmissionRepository;
+  }
   return formspreeOnlyRepository;
 }

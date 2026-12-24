@@ -7,7 +7,7 @@ import Image from "next/image";
 import { Env } from "@/components/scene/Env";
 import { Depth, MaskReveal, ScrollScene, Unveil } from "@/components/scroll";
 import { formatLongDate, formatTime, formatWeekday, parseCeremonies } from "@/lib/format";
-import { AddToCalendar, Countdown, RsvpForm, accentVars, x, type TemplateProps } from "./shared";
+import { AddToCalendar, Countdown, RsvpForm, RsvpSampleNote, accentVars, x, type TemplateProps } from "./shared";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from "./media";
 
 const IVORY = { backgroundColor: "#fbf6ec", backgroundImage: "url(/assets/v25/bg-ivory.webp)", backgroundSize: "cover", backgroundPosition: "center" } as const;
@@ -176,7 +176,7 @@ export function RoyalVows({ content: c }: TemplateProps) {
           {/* 7. RSVP + closing invitation */}
           <section className="px-6 pb-12 pt-20 text-center">
             <h2 className="font-heading text-4xl">Kindly <em className="italic text-[var(--accent)]">reply</em></h2>
-            <p className="mt-2 text-xs text-charcoal/75">Sample RSVP: nothing is sent or saved.</p>
+            <RsvpSampleNote className="mt-2 text-xs text-charcoal/75" />
             <div className="mt-8"><RsvpForm accent="var(--accent)" /></div>
           </section>
           <section className="px-6 pb-24 text-center">

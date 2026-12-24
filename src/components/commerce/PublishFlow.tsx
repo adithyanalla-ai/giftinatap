@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useReducer, useState } from "react";
+import { CloudPublish } from "./CloudPublish";
 import { CheckoutSummary, type CheckoutState } from "./Checkout";
 import { Notice } from "@/components/shell/AppShell";
 import { CAPABILITY_LABELS, publicCapabilities } from "@/lib/config";
@@ -57,17 +58,17 @@ export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: st
       </ol>
 
       <div className="mt-6 space-y-5">
-        <Notice title="Publishing is not switched on yet">
+        {!caps.publishing && <Notice title="Publishing is not switched on yet">
           {(["auth", "database", "storage", "payments"] as const).map((k) => <span key={k} className="mr-3 inline-block">{caps[k] ? "✓" : "○"} {CAPABILITY_LABELS[k]}</span>)}
           <span className="mt-1 block">You can complete every review step. Nothing is uploaded, charged or published, and no share link is created until all of these are on.</span>
-        </Notice>
+        </Notice>}
 
         <section aria-labelledby="rv-h" className="rounded-3xl border border-plum/15 bg-white p-5 sm:p-6">
           <h2 id="rv-h" className="text-2xl font-medium text-midnight">Review your gift</h2>
           <ul className="mt-3 space-y-2 text-sm">
             <li>Recipient: <strong>{content.recipientName || "not set"}</strong> · From: <strong>{content.senderName || "not set"}</strong></li>
             <li>Your own photographs: <strong>{own}</strong> of {meta.photoSlots}. Sample art is never published.</li>
-            <li>Where it is stored: <strong>this device only</strong> (a local draft, not uploaded).</li>
+            <li>Where it is stored: <strong>{caps.publishing ? "this device, and your account once you publish" : "this device only"}</strong>{caps.publishing ? "" : " (a local draft, not uploaded)"}.</li>
           </ul>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link href={`/preview/${meta.slug}?draft=${id ?? "1"}`} className="btn btn-ghost !min-h-11 text-sm">Full-screen preview</Link>
@@ -87,7 +88,8 @@ export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: st
           </dl>
         </section>
 
-        <CheckoutSummary template={meta} quote={quote} state={co} error={st.s === "failed" ? st.error : undefined} onPay={() => dispatch({ t: "PAY" })} onRetry={() => dispatch({ t: "RETRY" })} />
+        {caps.publishing && <CloudPublish templateId={meta.id} localId={id} ready={st.s === "review"} />}
+        {!caps.publishing && <CheckoutSummary template={meta} quote={quote} state={co} error={st.s === "failed" ? st.error : undefined} onPay={() => dispatch({ t: "PAY" })} onRetry={() => dispatch({ t: "RETRY" })} />}
 
         <section aria-labelledby="int-h" className="rounded-3xl border border-plum/15 bg-white p-5 sm:p-6">
           <h2 id="int-h" className="text-xl font-medium text-midnight">Want to hear when publishing opens?</h2>
@@ -98,11 +100,11 @@ export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: st
           </div>
         </section>
 
-        <div className="rounded-3xl border border-gold/50 bg-gold/10 p-5">
+        {!caps.publishing && <div className="rounded-3xl border border-gold/50 bg-gold/10 p-5">
           <button type="button" onClick={confirm} disabled={st.s !== "review"} className="btn btn-gold w-full disabled:cursor-not-allowed disabled:opacity-50">Confirm and publish</button>
           <p className="mt-2 text-xs text-charcoal/80">{st.s === "review" ? "Press to continue. Because online services are not switched on, this will explain what is missing instead of publishing." : "Run “Check my gift” first."}</p>
           {st.s === "unavailable" && <p role="alert" className="mt-3 rounded-xl bg-white px-4 py-3 text-sm">Not published. {CAPABILITY_LABELS.publishing} are not available yet, so no link was created and nothing was charged. Your draft is unchanged on this device.</p>}
-        </div>
+        </div>}
       </div>
     </div>
   );

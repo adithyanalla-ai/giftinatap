@@ -88,6 +88,9 @@ Apply **in this order, once each**. Each file is a single transaction: if it err
 | 3 | [`0003_snapshots_audit_workspaces.sql`](https://github.com/adithyanalla-ai/giftinatap/blob/feature/giftinatap-v5-cinematic-public-launch/supabase/migrations/0003_snapshots_audit_workspaces.sql) | Signup trigger, column-level grants, published snapshots, audit log, pack workspaces, outbox worker functions | `1970868AEE84A2675565F047CAA897501F0A06B36FF61857E633FB6C38F5FC97` |
 | 4 | [`0004_hardening.sql`](https://github.com/adithyanalla-ai/giftinatap/blob/feature/giftinatap-v5-cinematic-public-launch/supabase/migrations/0004_hardening.sql) | Corrections found by the pre-execution audit (section 2.2), plus the audited test-entitlement function | `6A4732446DF6DE94C4CFC56BB86CC26081A2627A43C0C035F082384713585414` |
 | 5 | [`0005_explicit_grants.sql`](https://github.com/adithyanalla-ai/giftinatap/blob/feature/giftinatap-v5-cinematic-public-launch/supabase/migrations/0005_explicit_grants.sql) | **Explicit least-privilege table grants** for `anon`, `authenticated` and `service_role` (hosted Supabase grants new tables nothing, so without this file every customer and server query fails with `permission denied`) | `59506D5C54CB24300A9C4A5B7120BC7DECCD3C95A8EC854CE0F30E3F639903F7` |
+| 6 | [`0006_integration_hardening.sql`](https://github.com/adithyanalla-ai/giftinatap/blob/feature/giftinatap-v5-cinematic-public-launch/supabase/migrations/0006_integration_hardening.sql) | **Two findings from the hosted verification** (see section 2.2c): slug is no longer an insertable column, and the server credential no longer has any privilege on `payment_events`. Adds the RSVP duplicate-protection column and index | `5BC9902DA0C3A3C08EDC60851144BD2ED26CC5A194D517DA20F51A7E38353C36` |
+
+> **Already applied 0001-0005 on the hosted project (your case)?** Run **only `0006`** (it is safe to re-run), then re-run V8, V9 and V13 and compare with the corrected expected results below, then run the live isolation test again (still 81 checks). Do not re-run 0001-0005.
 
 > **Already applied 0001-0004 on the hosted project?** Then run **only `0005`** (paste it in the SQL Editor, or `npx supabase db push`), followed by the verification files V8, V9 and V13, and then the isolation test. 0005 is safe to re-run. On a project where the earlier four ran, the diagnostic showed every table privilege as `false`; V13 must show the matrix below afterwards.
 
@@ -136,6 +139,16 @@ RLS policies only filter rows that a role is *already allowed to touch*; table g
 Not every `false` became `true`: in the final matrix (V13) has far more `-` than letters, and `payment_events`, `pack_workspaces` and `pack_workspace_gifts` are unreachable by the server on purpose.
 
 **Why published snapshots stay immutable:** nobody except the table owner (`postgres`, SQL Editor) holds UPDATE or DELETE on `gift_versions`, and no write policy exists. **Why orders cannot be falsified:** no API role can INSERT or UPDATE `orders`. **Local test:** `npm run test:db` now starts with hosted-style empty privileges, asserts the exact grant matrix, asserts every public table is reachable by some API role (so a future migration that adds a table without grants fails CI), and re-runs the isolation checks.
+
+### 2.2c What 0006 does and why (two findings from the hosted verification)
+
+| Finding | Decision | Change |
+|---|---|---|
+| (a) `gifts` INSERT column privileges included `slug` | A forged slug was already blocked by the insert policy (`status = 'draft' and slug is null`), but a privilege that should not exist is removed rather than relied on. The slug is created only by `publish_gift_with_entitlement` | `revoke insert on gifts`, then grant INSERT on `owner_id, template_id, name, content, expires_at, client_draft_id, status` only. Update already excluded slug |
+| (b) `service_role` could SELECT `payment_events` | **Not needed.** Nothing reads it before Razorpay exists; it is a webhook idempotency log written and read only by the (deferred) payment code. Least privilege says remove it | `revoke all on payment_events from service_role`. The Razorpay migration will grant exactly what it needs |
+| RSVP duplicate protection | One reply per guest per invitation, enforced by the database and not only by the API | `responses.dedupe_key` plus a unique index on `(gift_id, kind, dedupe_key)` where the key is not null |
+
+Regression tests: `tests/db/rls.test.mjs` (131 checks, including forged-slug insert and update, duplicate `client_draft_id`, RSVP dedupe, `service_role` denied on `payment_events`) and the 81-check isolation test, both unchanged in intent.
 
 ### 2.3 Compatibility with a newly created project
 
@@ -344,7 +357,7 @@ user_roles | 1 | user_roles_pkey
 
 ### V8. Table privileges of the three API roles
 
-File: `supabase/manual/verify/08_role_privileges.sql`. 36 rows (anon 3, authenticated 17, service_role 16). Hosted Supabase grants new tables nothing; migration 0005 creates exactly this set. `anon` holds SELECT on the three catalogue tables only; `authenticated` can write only gift_media, pack workspaces, delete own gifts, and (through admin-only policies) the catalogue; `service_role` has SELECT everywhere it needs it plus INSERT on responses, enquiries, notification_outbox and audit_logs, and **no** write on orders, order_items, entitlements, payment_events, gifts, gift_versions or user_roles.
+File: `supabase/manual/verify/08_role_privileges.sql`. **After 0006: 35 rows** (anon 3, authenticated 17, service_role 15; 0005 alone gave 36, with a `service_role | payment_events | SELECT` row that 0006 removes). Hosted Supabase grants new tables nothing; migrations 0005 and 0006 create exactly this set. `anon` holds SELECT on the three catalogue tables only; `authenticated` can write only gift_media, pack workspaces, delete own gifts, and (through admin-only policies) the catalogue; `service_role` has SELECT everywhere it needs it plus INSERT on responses, enquiries, notification_outbox and audit_logs, and **no** write on orders, order_items, entitlements, payment_events, gifts, gift_versions or user_roles.
 
 ```text
 anon | pack_members | SELECT
@@ -377,7 +390,6 @@ service_role | notification_outbox | INSERT, SELECT
 service_role | order_items | SELECT
 service_role | orders | SELECT
 service_role | pack_members | SELECT
-service_role | payment_events | SELECT
 service_role | products | SELECT
 service_role | profiles | SELECT
 service_role | responses | INSERT, SELECT
@@ -390,7 +402,7 @@ service_role | user_roles | SELECT
 File: `supabase/manual/verify/09_column_privileges_gifts.sql`. 3 rows. `slug`, `entitlement_id`, `published_at` and `published_version_id` are not writable by customers; on `profiles` only `display_name` is.
 
 ```text
-gifts | INSERT | client_draft_id, content, expires_at, name, owner_id, slug, status, template_id
+gifts | INSERT | client_draft_id, content, expires_at, name, owner_id, status, template_id
 gifts | UPDATE | content, expires_at, name, status
 profiles | UPDATE | display_name
 ```
@@ -430,7 +442,7 @@ pack | wedding-story-pack | 59900 | true
 
 ### V13. Privilege diagnostic (same check as the hosted diagnostic)
 
-File: `supabase/manual/verify/13_privilege_diagnostic.sql`. 18 rows; columns table, anon, authenticated, service_role. Letters are table-level privileges: S=select I=insert U=update D=delete, `-` = none. Before 0005 every cell is `-`. After 0005:
+File: `supabase/manual/verify/13_privilege_diagnostic.sql`. 18 rows; columns table, anon, authenticated, service_role. Letters are table-level privileges: S=select I=insert U=update D=delete, `-` = none. Before 0005 every cell is `-`. After 0005 **and 0006**:
 
 ```text
 audit_logs | - | S | SI
@@ -445,7 +457,7 @@ orders | - | S | S
 pack_members | S | SIUD | S
 pack_workspace_gifts | - | SIUD | -
 pack_workspaces | - | SIUD | -
-payment_events | - | - | S
+payment_events | - | - | -
 products | S | SIUD | S
 profiles | - | S | S
 responses | - | S | SI
@@ -642,7 +654,7 @@ select u.email, r.role from public.user_roles r join auth.users u on u.id = r.us
 3. Add the same email to `ADMIN_EMAILS` in Vercel (Production).
 
 Roles above `customer` can only be granted this way (SQL by the project owner). No screen and no customer request can grant them (the live test proves it).
-**Status:** the admin pages deny everyone in production until the real session check ships (section 0); the role you create now is what that check will use.
+**Status (V5.3):** the real admin check is built. `/admin` requires a signed-in account that holds the `admin` (or `support`) role and, if `ADMIN_EMAILS` is set, whose email is on that list. Everyone else sees a plain 404. It works only while `NEXT_PUBLIC_AUTH_ENABLED=true`. See `docs/v5.3-integration.md`.
 
 ### 7.2 Restricted test entitlement (no payment is simulated)
 
@@ -728,7 +740,7 @@ today is this audited, capped, service-role-only function, and nothing in this g
 
 **Recommendation:** use **Supabase Cron** (pg_cron + pg_net) to call the endpoint every minute. Do this *after* the adapter is deployed; before that it only produces harmless 503s.
 
-### 8.2 Scheduling steps (when the adapter is live)
+### 8.2 Scheduling steps (the database adapter now exists; schedule it only after the Preview test in `docs/v5.3-integration.md` section 9)
 
 1. Dashboard -> Integrations (or Database -> Extensions): enable **pg_cron**, **pg_net** and **Vault**.
 2. Dashboard -> Vault: add two secrets using the **Vault screen**, not SQL (a SQL statement would leave the secret in your query history): `giat_site_url` = `https://giftinatap.vercel.app` and `giat_cron_secret` = the same value as the Vercel `CRON_SECRET`.
@@ -752,10 +764,10 @@ Manual check from PowerShell (the secret is read from a prompt, never typed in t
 $s = Read-Host "CRON_SECRET" -AsSecureString
 $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
 try { Invoke-WebRequest -UseBasicParsing -Uri "https://giftinatap.vercel.app/api/cron/outbox" -Headers @{Authorization="Bearer $plain"} } catch { $_.Exception.Response.StatusCode.value__ }
-# Expected today: 503 (not_configured). Without the header: 401. Never 200 until the adapter ships.
+# Expected with NEXT_PUBLIC_DATABASE_ENABLED=true: 200 and {"ok":true,"claimed":0,"sent":0,"failed":0}. Database flag off: 503 (not_configured). Without the header: 401.
 ```
 
-(The route is on the latest preview now; production serves it only after the pull request is merged, which needs your approval.)
+(Production serves the route only after the pull request is merged, which needs your approval. Until then run the check against the Preview address, or leave the schedule off.)
 
 ### 8.3 Formspree delivery test (one labelled synthetic message)
 
@@ -779,6 +791,6 @@ Report **two separate facts**: (1) the HTTP status (`200` means Formspree *accep
 3. Section 4 and 6 (auth settings, Vercel variables) when ready; **keep every `*_ENABLED` flag unset.**
 4. Section 7 (administrator, test entitlement, publish/unpublish at database level, cleanup).
 5. Section 8.3 (Formspree test) and report the two results separately.
-6. Then tell me: I will build the application adapters (sign-in, drafts, storage, dashboard, packs, publishing, recipient route, RSVP, admin, outbox store) against this live database and verify them end to end. Razorpay remains the only integration left.
+6. The application adapters (sign-in, drafts, storage, dashboard, packs, publishing, recipient route, RSVP, admin, outbox store) are now built. Continue with `docs/v5.3-integration.md`. Razorpay remains the only integration left.
 
 **Never send me:** database passwords, the secret/`service_role` key, `CRON_SECRET`, or a customer's password. The project reference and the publishable key are safe to share.

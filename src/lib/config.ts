@@ -8,7 +8,7 @@ export interface Capabilities {
   database: boolean;
   storage: boolean;
   payments: boolean;
-  /** Publishing needs auth + database + storage + payments (server side verified). */
+  /** Publishing needs auth + database + storage. The paid-entitlement requirement is enforced server side in the database, so it does not depend on the payments flag. */
   publishing: boolean;
 }
 
@@ -21,7 +21,7 @@ export function publicCapabilities(): Capabilities {
   const database = supabase && process.env.NEXT_PUBLIC_DATABASE_ENABLED === "true";
   const storage = supabase && process.env.NEXT_PUBLIC_STORAGE_ENABLED === "true";
   const payments = on(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) && process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true";
-  const publishing = auth && database && storage && payments && process.env.NEXT_PUBLIC_PUBLISHING_ENABLED === "true";
+  const publishing = auth && database && storage && process.env.NEXT_PUBLIC_PUBLISHING_ENABLED === "true";
   return { auth, database, storage, payments, publishing };
 }
 

@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CAPABILITY_LABELS, publicCapabilities } from "@/lib/config";
 import { deleteDraft, duplicateDraft, listDrafts, renameDraft, setDraftStatus, type DraftMeta } from "@/lib/storage/drafts";
 import { getTemplate } from "@/lib/templates/registry";
+import { CloudGifts } from "@/components/gifts/CloudGifts";
 import { PackCover } from "@/components/catalog/PackCover";
 import { getPack } from "@/lib/catalog/packs";
 import { STATUS_LABEL, deletePackDraft, listPackDrafts, packProgress, setPackStatus, slotStatus, type PackDraft } from "@/lib/storage/packs";
@@ -40,9 +41,9 @@ export function MyGifts() {
   return (
     <div>
       <h1 className="text-4xl font-medium text-midnight">My gifts</h1>
-      <p className="mt-2 text-charcoal/75">Individual gift drafts and gift pack drafts. Right now they are saved in this browser only, and none of them is a purchase.</p>
+      <p className="mt-2 text-charcoal/75">Individual gift drafts and gift pack drafts. Drafts start on this device; when you are signed in they are also saved to your account. None of them is a purchase.</p>
       <div className="mt-5 space-y-3">
-        <Notice title="Saved on this device">Your drafts and their photos live in this browser. They are not synced to other devices and are not uploaded anywhere. Clearing site data removes them. {!caps.database && "Cloud saving will appear here once accounts are switched on."}</Notice>
+        <Notice title="Drafts on this device">{caps.database ? "These drafts and their photos live in this browser. Gifts saved to your account are listed below them and sync across devices. Clearing site data removes only the copies on this device." : "Your drafts and their photos live in this browser. They are not synced to other devices and are not uploaded anywhere. Clearing site data removes them. Cloud saving will appear here once accounts are switched on."}</Notice>
       </div>
 
       <div role="tablist" aria-label="Gift status" className="mt-6 flex gap-1 overflow-x-auto border-b border-plum/10">
@@ -131,6 +132,7 @@ export function MyGifts() {
           </>
         )}
       </div>
+      <CloudGifts tab={tab} />
       <ConfirmDialog open={!!delPack} title="Delete this pack draft?" body={`“${delPack?.name ?? ""}” and the three gift drafts inside it, with their photos, will be removed from this device. This cannot be undone.`} confirmLabel="Delete pack draft" danger onCancel={() => setDelPack(null)} onConfirm={async () => { if (delPack) { await deletePackDraft(delPack.id); setDelPack(null); refresh(); setMsg("Pack draft deleted."); } }} />
       <ConfirmDialog open={!!del} title="Delete this draft?" body={`“${del?.name ?? ""}” and its photos will be removed from this device. This cannot be undone.`} confirmLabel="Delete draft" danger onCancel={() => setDel(null)} onConfirm={async () => { if (del) { await deleteDraft(del.id); setDel(null); refresh(); setMsg("Draft deleted."); } }} />
     </div>

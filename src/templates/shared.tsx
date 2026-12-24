@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { Sprite } from "@/components/ui/Art";
 import { NotConfiguredError, publishing } from "@/lib/publishing";
 import { ACCENTS } from "@/lib/templates/registry";
@@ -107,13 +107,27 @@ export function Confetti({ burst }: { burst: number }) {
   );
 }
 
-/** RSVP UI that is ready for a backend. It never pretends a response was saved. */
+/**
+ * Where RSVPs go. Only the public recipient page provides a slug; previews, the studio and demo pages do not, so they can never write a
+ * response. (Context, not a prop, so no template needs to know about it.)
+ */
+const RsvpContext = createContext<{ slug: string } | null>(null);
+export const RsvpProvider = RsvpContext.Provider;
+/** The "sample" caption shown under preview RSVP forms; absent on a live invitation. */
+export function RsvpSampleNote({ className = "" }: { className?: string }) {
+  return useContext(RsvpContext) ? null : <p className={className}>Sample RSVP: nothing is sent or saved.</p>;
+}
+
+/** RSVP form. On a published invitation it saves the response for the hosts; everywhere else it saves nothing and says so. */
 export function RsvpForm({ tone = "light", accent }: { tone?: "light" | "dark"; accent?: string }) {
   const [name, setName] = useState("");
   const [attending, setAttending] = useState<"yes" | "no" | "maybe">("yes");
   const [guests, setGuests] = useState(1);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const target = useContext(RsvpContext);
   const dark = tone === "dark";
   const field = `w-full rounded-xl border px-4 py-3 text-base focus:outline-none ${dark ? "border-white/25 bg-white/10 text-ivory placeholder:text-ivory/50" : "border-black/15 bg-white/80 text-charcoal"}`;
 
@@ -125,6 +139,17 @@ export function RsvpForm({ tone = "light", accent }: { tone?: "light" | "dark"; 
       return;
     }
     setError("");
+    if (target) {
+      setBusy(true);
+      try {
+        const r = await fetch("/api/rsvp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: target.slug, name: name.trim(), attending, guests }) });
+        const j = (await r.json().catch(() => ({}))) as { ok?: boolean; message?: string; code?: string };
+        if (r.ok && j.ok) { setDone(true); setNotice(""); }
+        else setNotice(j.message ?? "We couldn't send your reply. Please try again.");
+      } catch { setNotice("We couldn't reach the server. Check your connection and try again."); }
+      finally { setBusy(false); }
+      return;
+    }
     try {
       await publishing.submitRsvp("preview", { name: name.trim(), attending, guests });
     } catch (err) {
@@ -132,6 +157,7 @@ export function RsvpForm({ tone = "light", accent }: { tone?: "light" | "dark"; 
     }
   };
 
+  if (done) return <p role="status" className={`mx-auto max-w-md rounded-xl px-4 py-4 text-center text-base ${dark ? "bg-white/10" : "bg-black/5"}`}>Thank you{name.trim() ? `, ${name.trim().split(" ")[0]}` : ""}. Your reply has been sent to the hosts.</p>;
   return (
     <form onSubmit={submit} noValidate className="mx-auto max-w-md space-y-4 text-left" style={accent ? { ["--accent" as string]: accent } : undefined}>
       <div>
@@ -154,7 +180,7 @@ export function RsvpForm({ tone = "light", accent }: { tone?: "light" | "dark"; 
         <label htmlFor="rsvp-guests" className="mb-1 block text-sm font-medium">Number of guests</label>
         <input id="rsvp-guests" type="number" min={1} max={10} value={guests} onChange={(e) => setGuests(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className={field} />
       </div>
-      <button type="submit" className="btn w-full bg-midnight text-white ring-2 ring-[var(--accent)]">Send RSVP</button>
+      <button type="submit" disabled={busy} className="btn w-full bg-midnight text-white ring-2 ring-[var(--accent)] disabled:opacity-60">{busy ? "Sending…" : "Send RSVP"}</button>
       {notice && <p role="status" className={`rounded-xl px-4 py-3 text-sm ${dark ? "bg-white/10" : "bg-black/5"}`}>{notice}</p>}
     </form>
   );

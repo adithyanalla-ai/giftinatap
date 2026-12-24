@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Notice } from "@/components/shell/AppShell";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { AuthUnavailableError, authService, validateEmail, validatePassword } from "@/lib/auth";
-import { unavailableCopy } from "@/lib/config";
+import { AuthFailure, AuthUnavailableError, authService, validateEmail, validatePassword, type Session } from "@/lib/auth";
+import { publicCapabilities, unavailableCopy } from "@/lib/config";
+import { browserSupabase } from "@/lib/supabase/browser";
+import { safeNext } from "@/lib/supabase/redirect";
 import { listDrafts, deleteDraft } from "@/lib/storage/drafts";
+import { CloudImport } from "@/components/account/CloudImport";
 
 export type AuthMode = "sign-in" | "sign-up" | "verify-email" | "forgot-password" | "reset-password";
 const COPY: Record<AuthMode, { title: string; lead: string; cta: string }> = {
@@ -17,9 +21,17 @@ const COPY: Record<AuthMode, { title: string; lead: string; cta: string }> = {
   "reset-password": { title: "Choose a new password", lead: "Use at least 10 characters.", cta: "Update password" },
 };
 
+const LINK_ERRORS: Record<string, string> = { link: "That link isn't valid. Please request a new one.", expired: "That link has expired or was already used. Please request a new one.", unavailable: "Accounts are not available right now. Please try again later." };
+const SUCCESS: Partial<Record<AuthMode, string>> = {
+  "sign-up": "Almost there. If this address can be registered, we have sent a confirmation link to it. Open the email and tap the link to finish. Check your spam folder if it doesn't arrive in a few minutes.",
+  "verify-email": "If that address is waiting for confirmation, a new link is on its way. Check your spam folder too.",
+  "forgot-password": "If an account exists for that address, a reset link is on its way. The link works once and expires soon.",
+  "reset-password": "Your password has been updated.",
+};
+
 /**
- * Real validation, honest outcome. While accounts are not configured, submitting validates and then says so:
- * it never pretends to sign anyone in, and no password is ever kept anywhere (state lives only inside this form).
+ * Real validation, real outcome. While accounts are not configured, submitting validates and then says so: it never pretends to
+ * sign anyone in. No password is ever kept anywhere (state lives only inside this form and is cleared after every attempt).
  */
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const c = COPY[mode];
@@ -29,6 +41,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [err, setErr] = useState<Record<string, string>>({});
   const [result, setResult] = useState<null | { ok: boolean; text: string }>(null);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const [recoverySession, setRecoverySession] = useState<boolean | null>(null);
+  useEffect(() => {
+    const e = new URLSearchParams(window.location.search).get("error");
+    if (e && LINK_ERRORS[e]) setResult({ ok: false, text: LINK_ERRORS[e]! });
+    if (mode === "reset-password" && authService.available()) authService.session().then((x) => setRecoverySession(!!x));
+  }, [mode]);
   const needsEmail = mode !== "reset-password";
   const needsPw = mode === "sign-in" || mode === "sign-up" || mode === "reset-password";
   const available = authService.available();
@@ -48,9 +67,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       else if (mode === "verify-email") await authService.resendVerification(email);
       else if (mode === "forgot-password") await authService.requestPasswordReset(email);
       else await authService.updatePassword(pw);
-      setResult({ ok: true, text: "Done." });
+      if (mode === "sign-in") { router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), "/gifts")); router.refresh(); return; }
+      setResult({ ok: true, text: SUCCESS[mode] ?? "Done." });
     } catch (x) {
-      setResult({ ok: false, text: x instanceof AuthUnavailableError ? unavailableCopy("auth") : "Something went wrong. Please try again." });
+      setResult({ ok: false, text: x instanceof AuthUnavailableError ? unavailableCopy("auth") : x instanceof AuthFailure ? x.message : "Something went wrong. Please try again." });
     } finally { setPw(""); setPw2(""); setBusy(false); }
   };
 
@@ -60,6 +80,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       <h1 className="text-4xl font-medium text-midnight">{c.title}</h1>
       <p className="mt-2 text-charcoal/75">{c.lead}</p>
       {!available && <div className="mt-5"><Notice title="Accounts are not switched on yet">{unavailableCopy("auth")}</Notice></div>}
+      {mode === "reset-password" && available && recoverySession === false && <div className="mt-5"><Notice title="This reset link isn't active">Open the newest reset email on this device, or <Link href="/account/forgot-password" className="text-plum underline">request a new link</Link>.</Notice></div>}
       <form onSubmit={submit} noValidate className="mt-6 space-y-4">
         {needsEmail && (
           <div>
@@ -82,13 +103,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             {err.pw2 && <p id="pw2-e" role="alert" className="mt-1 text-sm text-red-600">{err.pw2}</p>}
           </div>
         )}
-        <button type="submit" disabled={busy} className="btn btn-primary w-full">{busy ? "Please wait…" : c.cta}</button>
+        <button type="submit" disabled={busy || (mode === "reset-password" && available && recoverySession === false)} className="btn btn-primary w-full">{busy ? "Please wait…" : c.cta}</button>
         {result && <p role={result.ok ? "status" : "alert"} className={`rounded-xl px-4 py-3 text-sm ${result.ok ? "bg-lavender/40" : "bg-red-50 text-red-700"}`}>{result.text}</p>}
       </form>
       <p className="mt-6 text-sm text-charcoal/80">
         {mode === "sign-in" && <><Link href="/account/forgot-password" className="text-plum underline">Forgot your password?</Link> · <Link href="/account/sign-up" className="text-plum underline">Create an account</Link></>}
         {mode === "sign-up" && <>Already have an account? <Link href="/account/sign-in" className="text-plum underline">Sign in</Link></>}
         {(mode === "forgot-password" || mode === "verify-email" || mode === "reset-password") && <Link href="/account/sign-in" className="text-plum underline">Back to sign in</Link>}
+        {mode === "sign-in" && <> · <Link href="/account/verify-email" className="text-plum underline">Resend confirmation email</Link></>}
       </p>
       <p className="mt-4 text-xs text-charcoal/75">Your drafts stay on this device whether or not you have an account.</p>
     </div>
@@ -98,29 +120,71 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 export function AccountSettings() {
   const [dlg, setDlg] = useState<null | "delete" | "clear">(null);
   const [msg, setMsg] = useState("");
+  const [me, setMe] = useState<Session | null | undefined>(undefined);
+  const [display, setDisplay] = useState("");
+  const [profileMsg, setProfileMsg] = useState<null | { ok: boolean; text: string }>(null);
+  const router = useRouter();
+  const caps = publicCapabilities();
   const available = authService.available();
+
+  useEffect(() => {
+    if (!available) { setMe(null); return; }
+    let live = true;
+    (async () => {
+      const s = await authService.session();
+      if (!live) return;
+      setMe(s);
+      if (s) {
+        const { data } = await browserSupabase()!.from("profiles").select("display_name").eq("id", s.userId).maybeSingle();
+        if (live) setDisplay((data as { display_name?: string } | null)?.display_name ?? "");
+      }
+    })();
+    if (new URLSearchParams(window.location.search).get("confirmed") === "1") setMsg("Your email is confirmed. You are signed in.");
+    return () => { live = false; };
+  }, [available]);
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = display.trim();
+    if ([...name].length > 80) return setProfileMsg({ ok: false, text: "Keep your name under 80 characters." });
+    const { error } = await browserSupabase()!.from("profiles").update({ display_name: name || null }).eq("id", me!.userId);
+    setProfileMsg(error ? { ok: false, text: "We couldn't save that. Please try again." } : { ok: true, text: "Profile saved." });
+  };
+  const signOut = async () => { try { await authService.signOut(); router.replace("/account/sign-in"); router.refresh(); } catch (x) { setMsg(x instanceof AuthFailure ? x.message : "We couldn't sign you out. Please try again."); } };
+
   return (
     <div>
       <h1 className="text-4xl font-medium text-midnight">Account settings</h1>
       {!available && <div className="mt-5"><Notice title="You are not signed in">{unavailableCopy("auth")}</Notice></div>}
-      <section className="mt-8 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="acc-h">
-        <h2 id="acc-h" className="text-xl font-medium">Account</h2>
-        <p className="mt-1 text-sm text-charcoal/80">Email, password and sign out are managed here once accounts are on.</p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" disabled className="btn btn-ghost !min-h-11 text-sm opacity-50">Change password</button>
-          <button type="button" disabled className="btn btn-ghost !min-h-11 text-sm opacity-50">Sign out</button>
-          <button type="button" disabled={!available} onClick={() => setDlg("delete")} className="btn btn-ghost !min-h-11 text-sm !text-[#9b2c3f] disabled:opacity-50">Delete account</button>
-        </div>
-      </section>
+      {available && me === null && <div className="mt-5"><Notice title="You are not signed in"><Link href="/account/sign-in?next=/account/settings" className="text-plum underline">Sign in</Link> to manage your account.</Notice></div>}
+      <p role="status" className="mt-4 text-sm text-plum">{msg}</p>
+      {me && (
+        <>
+          <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="acc-h">
+            <h2 id="acc-h" className="text-xl font-medium">Account</h2>
+            <p className="mt-1 text-sm text-charcoal/80">Signed in as <strong>{me.email}</strong>{me.emailVerified ? " (email confirmed)" : " (email not confirmed yet)"}.</p>
+            <form onSubmit={saveProfile} className="mt-4 flex max-w-md flex-wrap items-end gap-3">
+              <div className="min-w-0 flex-1"><label htmlFor="dn" className="mb-1 block text-sm font-medium">Display name</label><input id="dn" value={display} onChange={(e) => { setDisplay(e.target.value); setProfileMsg(null); }} maxLength={80} autoComplete="name" className="w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base focus:border-plum focus:outline-none" /></div>
+              <button className="btn btn-primary !min-h-11 text-sm">Save</button>
+            </form>
+            {profileMsg && <p role={profileMsg.ok ? "status" : "alert"} className={`mt-2 text-sm ${profileMsg.ok ? "text-plum" : "text-red-700"}`}>{profileMsg.text}</p>}
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link href="/account/reset-password" className="btn btn-ghost !min-h-11 text-sm">Change password</Link>
+              <button type="button" onClick={signOut} className="btn btn-ghost !min-h-11 text-sm">Sign out</button>
+              <button type="button" onClick={() => setDlg("delete")} className="btn btn-ghost !min-h-11 text-sm !text-[#9b2c3f]">Delete account</button>
+            </div>
+          </section>
+          {caps.database && <CloudImport />}
+        </>
+      )}
       <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="dev-h">
         <h2 id="dev-h" className="text-xl font-medium">Data on this device</h2>
-        <p className="mt-1 text-sm text-charcoal/80">Drafts and photographs saved by this browser. You can remove them at any time.</p>
+        <p className="mt-1 text-sm text-charcoal/80">Drafts and photographs saved by this browser. You can remove them at any time. Removing them here does not delete anything saved in your account.</p>
         <button type="button" onClick={() => setDlg("clear")} className="btn btn-ghost mt-4 !min-h-11 text-sm">Remove all drafts from this device</button>
-        {msg && <p role="status" className="mt-3 text-sm text-plum">{msg}</p>}
       </section>
       <p className="mt-6 text-sm text-charcoal/80">See <Link href="/data-deletion" className="text-plum underline">account and data deletion</Link> for how deletion works.</p>
-      <ConfirmDialog open={dlg === "delete"} title="Delete your account?" body="This will permanently remove your account and its gifts. This cannot be undone." confirmLabel="Delete account" danger onCancel={() => setDlg(null)} onConfirm={() => { setDlg(null); setMsg(unavailableCopy("auth")); }} />
-      <ConfirmDialog open={dlg === "clear"} title="Remove all drafts from this device?" body="Every draft and its photographs saved in this browser will be removed. This cannot be undone." confirmLabel="Remove everything" danger onCancel={() => setDlg(null)} onConfirm={async () => { const all = listDrafts(); await Promise.all(all.map((d) => deleteDraft(d.id))); setDlg(null); setMsg(`Removed ${all.length} draft${all.length === 1 ? "" : "s"} from this device.`); }} />
+      <ConfirmDialog open={dlg === "delete"} title="Delete your account?" body="This will permanently remove your account, its gifts and its photographs. This cannot be undone." confirmLabel="Delete account" danger onCancel={() => setDlg(null)} onConfirm={async () => { setDlg(null); try { await authService.deleteAccount(); router.replace("/"); router.refresh(); } catch (x) { setMsg(x instanceof AuthFailure ? x.message : "We couldn't delete the account."); } }} />
+      <ConfirmDialog open={dlg === "clear"} title="Remove all drafts from this device?" body="Every draft and its photographs saved in this browser will be removed. Gifts saved in your account are not affected. This cannot be undone." confirmLabel="Remove everything" danger onCancel={() => setDlg(null)} onConfirm={async () => { const all = listDrafts(); await Promise.all(all.map((d) => deleteDraft(d.id))); setDlg(null); setMsg(`Removed ${all.length} draft${all.length === 1 ? "" : "s"} from this device.`); }} />
     </div>
   );
 }

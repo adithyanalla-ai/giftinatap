@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { TemplateRenderer } from "@/templates/TemplateRenderer";
 import { ActionBar, ActionBarSpacer } from "@/components/preview/ActionBar";
 import { sceneFor } from "@/lib/sound";
-import { accentVars } from "@/templates/shared";
+import { RsvpProvider, accentVars } from "@/templates/shared";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
 /**
@@ -12,7 +12,7 @@ import type { GiftContent, TemplateId } from "@/lib/templates/types";
  * no "sample" labels (the content carries no sample art) and no sender-only information.
  * Music is offered, never started automatically.
  */
-export function RecipientView({ templateId, content }: { templateId: TemplateId; content: GiftContent }) {
+export function RecipientView({ templateId, content, rsvpSlug }: { templateId: TemplateId; content: GiftContent; rsvpSlug?: string }) {
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
   const [on, setOn] = useState(false);
   useEffect(() => () => { audio?.pause(); }, [audio]);
@@ -23,7 +23,7 @@ export function RecipientView({ templateId, content }: { templateId: TemplateId;
           <audio ref={setAudio} src={content.musicUrl} loop preload="none" />
         </>
       )}
-      <TemplateRenderer templateId={templateId} content={content} />
+      <RsvpProvider value={rsvpSlug ? { slug: rsvpSlug } : null}><TemplateRenderer templateId={templateId} content={content} /></RsvpProvider>
       <ActionBarSpacer />
       {/* Recipients get sound and their creator's music only. No creator controls, no purchase actions. */}
       <ActionBar scene={sceneFor(templateId)} label="Sound controls">
