@@ -84,7 +84,7 @@ export function Character({ source, step, width = "12rem", motion = "breathe", e
         {source.kind === "pose" && poses.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={`${i}-${p}`} src={frameSrc(source.sheet, p)} alt="" draggable={false} decoding="async" loading={priority || i === idx ? "eager" : "lazy"} onError={() => setFailed(true)}
-            className="char-frame absolute inset-0 h-full w-full select-none object-contain" style={{ opacity: i === idx ? 1 : 0 }} />
+            className="char-frame absolute inset-0 h-full w-full select-none object-contain" style={{ opacity: i === idx ? 1 : 0, ...(step !== undefined ? { transition: "none" } : null) }} />
         ))}
         {source.kind === "image" && (
           // eslint-disable-next-line @next/next/no-img-element
