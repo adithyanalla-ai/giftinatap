@@ -1,4 +1,5 @@
 "use client";
+import { ViewerReady } from "@/components/account/AccountProvider";
 
 import Link from "next/link";
 import { useEffect, useMemo, useReducer, useState } from "react";
@@ -16,7 +17,7 @@ import type { GiftContent, TemplateMeta } from "@/lib/templates/types";
 
 const STEPS = ["Personalise", "Preview", "Validate", "Review", "Options", "Payment", "Confirm"];
 
-export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: string | null }) {
+function PublishFlowInner({ meta, draftId }: { meta: TemplateMeta; draftId: string | null }) {
   const [st, dispatch] = useReducer(publishReducer, initialPublish);
   const [content, setContent] = useState<GiftContent | null>(null);
   const [id, setId] = useState<string | null>(null);
@@ -109,3 +110,6 @@ export function PublishFlow({ meta, draftId }: { meta: TemplateMeta; draftId: st
     </div>
   );
 }
+
+/** Waits until it is known whose browser drafts may be opened, so another account's drafts are never flashed or loaded. */
+export function PublishFlow(props: Parameters<typeof PublishFlowInner>[0]) { return <ViewerReady><PublishFlowInner {...props} /></ViewerReady>; }

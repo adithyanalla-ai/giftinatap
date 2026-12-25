@@ -13,6 +13,7 @@ export type CloudState =
   | { kind: "syncing" }
   | { kind: "synced"; at: number }
   | { kind: "offline"; text: string }
+  | { kind: "failed"; text: string }
   | { kind: "locked" }
   | { kind: "conflict"; cloud: CloudGift };
 
@@ -29,6 +30,8 @@ export function useCloudSync() {
   const running = useRef(false);
   const again = useRef<string | null>(null);
   const signedIn = useRef(false);
+  /** While a guest draft is waiting for the customer's explicit "save to my account" decision, nothing is sent to the account. */
+  const held = useRef(false);
 
   useEffect(() => {
     if (!cloudDeps({ storage: false })) return;
@@ -37,7 +40,7 @@ export function useCloudSync() {
 
   const run = useCallback(async (localId: string) => {
     const d = cloudDeps({ storage: false });
-    if (!d || !signedIn.current) return;
+    if (!d || !signedIn.current || held.current) return;
     if (running.current) { again.current = localId; return; }
     running.current = true; setState({ kind: "syncing" });
     try {
@@ -47,7 +50,8 @@ export function useCloudSync() {
       else if (r.reason === "locked") setState({ kind: "locked" });
       else setState({ kind: "offline", text: "This gift is no longer in your account." });
     } catch (e) {
-      setState({ kind: "offline", text: e instanceof CloudError ? e.message : "Couldn't reach your account. Your draft is safe on this device and will sync when you're back online." });
+      if (typeof navigator !== "undefined" && navigator.onLine === false) setState({ kind: "offline", text: "You're offline. Your draft is saved on this device and will sync when you're back online." });
+      else setState({ kind: "failed", text: e instanceof CloudError ? e.message : "We couldn't reach your account. Your draft is safe on this device; we'll try again with your next change." });
     } finally {
       running.current = false;
       if (again.current) { const n = again.current; again.current = null; void run(n); }
@@ -56,12 +60,12 @@ export function useCloudSync() {
 
   const schedule = useCallback((localId: string, delay = 2500) => {
     if (timer.current) window.clearTimeout(timer.current);
-    if (!signedIn.current) return;
+    if (!signedIn.current || held.current) return;
     timer.current = window.setTimeout(() => void run(localId), delay);
   }, [run]);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
   useEffect(() => {
-    const online = () => setState((s) => (s.kind === "offline" ? { kind: "idle" } : s));
+    const online = () => setState((s) => (s.kind === "offline" || s.kind === "failed" ? { kind: "idle" } : s));
     window.addEventListener("online", online);
     return () => window.removeEventListener("online", online);
   }, []);
@@ -97,5 +101,6 @@ export function useCloudSync() {
     catch (e) { setState({ kind: "offline", text: e instanceof CloudError ? e.message : "Couldn't save a separate copy." }); }
   }, []);
 
-  return { state, schedule, run, photoAdded, photoRemoved, photoErr, progress, useCloudVersion, keepLocalAsNew, note, setState };
+  const hold = useCallback((v: boolean) => { held.current = v; if (v && timer.current) window.clearTimeout(timer.current); }, []);
+  return { state, hold, schedule, run, photoAdded, photoRemoved, photoErr, progress, useCloudVersion, keepLocalAsNew, note, setState };
 }

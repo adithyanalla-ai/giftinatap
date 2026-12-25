@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Editor } from "@/components/editor/Editor";
 import { TEMPLATES, getTemplate } from "@/lib/templates/registry";
 
+export const dynamicParams = false; // unknown template ids are a real 404 at routing level
+
 export function generateStaticParams() {
   return TEMPLATES.map((t) => ({ id: t.id }));
 }

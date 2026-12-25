@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { siteConfig } from "@/lib/site-config";
+import { AccountProvider } from "@/components/account/AccountProvider";
 import "./globals.css";
 
 const fraunces = localFont({
@@ -93,7 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        {children}
+        <AccountProvider>{children}</AccountProvider>
       </body>
     </html>
   );

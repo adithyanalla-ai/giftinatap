@@ -448,3 +448,5 @@ section:not([aria-hidden="true"]) .emerge { animation: emerge 0.9s cubic-bezier(
 /* shadow the lifting leaf casts on the page it is about to cover: grows as the leaf passes upright, fades as it lands */
 @keyframes book-turn-shade { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { [style*="book-turn"] { animation: none !important; display: none !important; } }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }

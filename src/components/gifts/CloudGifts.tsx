@@ -12,13 +12,16 @@ import { deleteCloudPack, listCloudPacks, pullCloudPack, type CloudPack } from "
 import { pullCloudGift, unlink, localIdForGift } from "@/lib/cloud/sync";
 import { getPack } from "@/lib/catalog/packs";
 import { getTemplate } from "@/lib/templates/registry";
+import { Thumb } from "@/components/catalog/Thumb";
+import { publicCapabilities } from "@/lib/config";
 
+export interface Library { q: string; sort: "recent" | "oldest" | "name" }
 type Tab = "all" | "individual" | "packs" | "drafts" | "published" | "archived";
 const LABEL: Record<CloudGift["status"], string> = { draft: "Draft", published: "Published", unpublished: "Unpublished", archived: "Archived" };
 const msgOf = (e: unknown) => (e instanceof CloudError ? e.message : "Something went wrong. Please try again.");
 
 /** Gifts and pack workspaces saved in the customer's account, read through their own session (row-level security applies). */
-export function CloudGifts({ tab, packLinkedIds }: { tab: Tab; packLinkedIds?: Set<string> }) {
+export function CloudGifts({ tab, packLinkedIds, lib = { q: "", sort: "recent" }, onLoaded }: { tab: Tab; packLinkedIds?: Set<string>; lib?: Library; onLoaded?: (gifts: CloudGift[], packs: CloudPack[]) => void }) {
   const [state, setState] = useState<"off" | "out" | "loading" | "ready" | "error">("off");
   const [gifts, setGifts] = useState<CloudGift[]>([]);
   const [packs, setPacks] = useState<CloudPack[]>([]);
@@ -34,9 +37,9 @@ export function CloudGifts({ tab, packLinkedIds }: { tab: Tab; packLinkedIds?: S
     if (!d) return setState("off");
     if (!(await authService.session())) return setState("out");
     setState("loading");
-    try { const [g, p] = await Promise.all([listCloudGifts(d.db), listCloudPacks(d.db)]); setGifts(g); setPacks(p); setState("ready"); }
+    try { const [g, p] = await Promise.all([listCloudGifts(d.db), listCloudPacks(d.db)]); setGifts(g); setPacks(p); setState("ready"); onLoaded?.(g, p); }
     catch (e) { setMsg(msgOf(e)); setState("error"); }
-  }, []);
+  }, [onLoaded]);
   useEffect(() => { void load(); }, [load]);
 
   const act = async (id: string, label: string, fn: () => Promise<void>) => {
@@ -58,13 +61,16 @@ export function CloudGifts({ tab, packLinkedIds }: { tab: Tab; packLinkedIds?: S
     : g.status !== "archived" || tab === "all";
   const linked = packLinkedIds ?? new Set<string>();
   const packGiftIds = new Set(packs.flatMap((p) => p.slots.map((s) => s.giftId)));
-  const shown = gifts.filter((g) => !packGiftIds.has(g.id) && inTab(g));
+  const qn = lib.q.trim().toLowerCase();
+  const ts = (g: CloudGift) => Date.parse(g.updatedAt);
+  const shown = gifts.filter((g) => !packGiftIds.has(g.id) && inTab(g) && (!qn || g.name.toLowerCase().includes(qn) || (getTemplate(g.templateId)?.name ?? "").toLowerCase().includes(qn)))
+    .sort((a, b) => lib.sort === "name" ? a.name.localeCompare(b.name) : lib.sort === "oldest" ? ts(a) - ts(b) : ts(b) - ts(a));
   const showPacks = tab === "all" || tab === "packs" || tab === "drafts";
   void linked;
 
   return (
     <section className="mt-6" aria-label="Saved in your account">
-      <h2 className="text-2xl font-medium text-midnight">Saved in your account</h2>
+      <h2 className="text-2xl font-medium text-midnight">Saved to your account</h2>
       <p role="status" className="mt-1 text-sm text-plum">{msg}</p>
       {shown.length === 0 && (!showPacks || packs.length === 0) && <p className="mt-3 rounded-2xl border border-dashed border-plum/25 bg-white/60 p-5 text-sm text-charcoal/80">{tab === "published" ? "Nothing is published yet. A gift is published from the studio once it has a valid entitlement." : "Nothing here yet. Gifts you save while signed in appear here on every device."}</p>}
       {showPacks && packs.length > 0 && (
@@ -81,13 +87,15 @@ export function CloudGifts({ tab, packLinkedIds }: { tab: Tab; packLinkedIds?: S
           ))}
         </ul>
       )}
-      <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+      <ul className="mt-3 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((g) => {
           const t = getTemplate(g.templateId);
           const local = typeof window !== "undefined" ? localIdForGift(g.id) : null;
           const editable = g.status !== "published";
           return (
-            <li key={g.id} data-testid="cloud-gift-card" className="flex flex-col rounded-3xl border border-plum/15 bg-white p-5 shadow-soft">
+            <li key={g.id} data-testid="cloud-gift-card" className="flex flex-col overflow-hidden rounded-3xl border border-plum/15 bg-white shadow-soft">
+              {t && <div className="relative"><Thumb template={t} sizes="(min-width:640px) 45vw, 92vw" /><span className="absolute left-3 top-3 rounded-full bg-ivory/95 px-3 py-1 text-xs font-medium text-plum shadow-sm">{LABEL[g.status]}</span></div>}
+              <div className="flex flex-1 flex-col p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {renaming === g.id ? (
@@ -99,11 +107,11 @@ export function CloudGifts({ tab, packLinkedIds }: { tab: Tab; packLinkedIds?: S
                   ) : <h3 className="truncate text-xl font-medium text-midnight">{g.name}</h3>}
                   <p className="mt-1 text-sm text-charcoal/75">{t?.name ?? g.templateId} · edited {new Date(g.updatedAt).toLocaleDateString()}{local ? " · on this device" : ""}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-lavender/50 px-3 py-1 text-xs text-plum">{LABEL[g.status]}</span>
               </div>
               {g.status === "published" && g.slug && <p className="mt-2 break-all text-sm">Link: <Link className="text-plum underline" href={`/g/${g.slug}`}>/g/{g.slug}</Link></p>}
               <div className="mt-4 flex flex-wrap gap-1 text-sm">
-                {editable && <button type="button" disabled={busy === g.id} className="btn btn-primary !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => act(g.id, "Opened on this device.", async () => { const l = await pullCloudGift(db(), g.id); window.location.assign(`/create/${g.templateId}?d=${l}`); })}>Open on this device</button>}
+                {editable && <button type="button" disabled={busy === g.id} className="btn btn-primary !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => act(g.id, "Opened on this device.", async () => { const l = await pullCloudGift(db(), g.id); window.location.assign(`/create/${g.templateId}?d=${l}`); })}>Continue Editing</button>}
+                {g.status === "draft" && local && publicCapabilities().publishing && <Link href={`/gifts/${local}`} data-testid="cloud-publish" className="btn btn-ghost !min-h-11 !px-4 !py-1.5 text-sm">Publish</Link>}
                 {g.status === "published" && <button type="button" disabled={busy === g.id} className="btn btn-ghost !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => act(g.id, "Unpublished. The link no longer shows the gift.", async () => { const r = await fetch(`/api/gifts/${g.id}/unpublish`, { method: "POST" }); if (!r.ok) throw new CloudError("unavailable"); })}>Unpublish</button>}
               </div>
               <div className="mt-2 flex flex-wrap gap-x-4 text-sm text-plum">
@@ -111,6 +119,7 @@ export function CloudGifts({ tab, packLinkedIds }: { tab: Tab; packLinkedIds?: S
                 {editable && <button type="button" className="min-h-11 underline-offset-4 hover:underline" onClick={() => act(g.id, "Duplicated.", async () => { await createCloudGift(db(), { templateId: g.templateId, name: `${g.name} (copy)`.slice(0, 80), content: g.content, clientDraftId: `dup-${crypto.randomUUID()}` }); })}>Duplicate</button>}
                 {editable && g.status !== "unpublished" && <button type="button" className="min-h-11 underline-offset-4 hover:underline" onClick={() => act(g.id, g.status === "archived" ? "Restored." : "Archived.", () => setCloudStatus(db(), g.id, g.status === "archived" ? "draft" : "archived"))}>{g.status === "archived" ? "Restore" : "Archive"}</button>}
                 {editable && <button type="button" className="min-h-11 text-[#9b2c3f] underline-offset-4 hover:underline" onClick={() => setDel(g)}>Delete</button>}
+              </div>
               </div>
             </li>
           );

@@ -10,6 +10,7 @@ import { TemplateRenderer } from "@/templates/TemplateRenderer";
 import { accentVars } from "@/templates/shared";
 import { getTemplate, cloneSample, withSamplePhotos } from "@/lib/templates/registry";
 import { getDraft, hydratePhotos, latestDraftFor } from "@/lib/storage/drafts";
+import { useAccount } from "@/components/account/AccountProvider";
 import { useResolvedMedia } from "@/components/media/useResolvedMedia";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
@@ -22,6 +23,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   const params = useSearchParams();
   const meta = getTemplate(templateId)!;
   const draftParam = params.get("draft");
+  const { status: accountStatus } = useAccount();
   const mode = draftParam ? "draft" : "sample";
   const embed = params.get("embed") === "1";
   const [content, setContent] = useState<GiftContent>(() => (mode === "sample" ? withSamplePhotos(cloneSample(meta)) : cloneSample(meta)));
@@ -34,6 +36,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
 
   useEffect(() => {
     if (mode !== "draft") return;
+    if (accountStatus === "loading") return;   // wait until we know whose browser drafts may be opened
     let live = true;
     const id = draftParam === "1" ? latestDraftFor(templateId)?.id : draftParam;
     const d = id ? getDraft(id) : null;
@@ -51,7 +54,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
       live = false;
       revoke.current();
     };
-  }, [mode, templateId, draftParam]);
+  }, [mode, templateId, draftParam, accountStatus]);
 
   useEffect(() => {
     if (!embed) return;

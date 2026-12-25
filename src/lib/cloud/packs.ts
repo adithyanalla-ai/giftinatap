@@ -22,7 +22,8 @@ const localFor = (wsId: string): string | null => Object.entries(links()).find((
 export interface CloudPack { id: string; packId: string; name: string; updatedAt: string; slots: { slot: number; giftId: string; name: string; status: string; hasContent: boolean }[] }
 
 export async function listCloudPacks(db: SupabaseClient): Promise<CloudPack[]> {
-  const { data, error } = await db.from("pack_workspaces").select("id, pack_id, name, updated_at, pack_workspace_gifts(slot, gift_id, gifts(name, status, content))").order("updated_at", { ascending: false });
+  const owner = await currentUserId(db);
+  const { data, error } = await db.from("pack_workspaces").select("id, pack_id, name, updated_at, pack_workspace_gifts(slot, gift_id, gifts(name, status, content))").eq("owner_id", owner).order("updated_at", { ascending: false });
   if (error) throw mapError(error);
   type Row = { id: string; pack_id: string; name: string; updated_at: string; pack_workspace_gifts: { slot: number; gift_id: string; gifts: { name: string; status: string; content: { recipientName?: string } } | null }[] };
   return (data as unknown as Row[]).map((w) => ({ id: w.id, packId: w.pack_id, name: w.name, updatedAt: w.updated_at, slots: w.pack_workspace_gifts.sort((a, b) => a.slot - b.slot).map((s) => ({ slot: s.slot, giftId: s.gift_id, name: s.gifts?.name ?? "Gift", status: s.gifts?.status ?? "draft", hasContent: !!s.gifts?.content?.recipientName })) }));

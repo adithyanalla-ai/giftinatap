@@ -35,12 +35,15 @@ export async function currentUserId(db: SupabaseClient): Promise<string> {
 const fail = (e: unknown): never => { throw mapError(e); };
 
 export async function listCloudGifts(db: SupabaseClient): Promise<CloudGift[]> {
-  const { data, error } = await db.from("gifts").select(COLS).order("updated_at", { ascending: false }).limit(200);
+  // Explicit owner filter: administrators can read every gift through their admin policy, but THEIR gift library only ever shows their own.
+  const owner = await currentUserId(db);
+  const { data, error } = await db.from("gifts").select(COLS).eq("owner_id", owner).order("updated_at", { ascending: false }).limit(200);
   if (error) fail(error);
   return (data as Row[]).map(fromRow);
 }
 export async function getCloudGift(db: SupabaseClient, id: string): Promise<CloudGift> {
-  const { data, error } = await db.from("gifts").select(COLS).eq("id", id).maybeSingle();
+  const owner = await currentUserId(db);
+  const { data, error } = await db.from("gifts").select(COLS).eq("id", id).eq("owner_id", owner).maybeSingle();
   if (error) fail(error);
   if (!data) throw new CloudError("notfound");
   return fromRow(data as Row);

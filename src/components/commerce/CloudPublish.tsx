@@ -24,7 +24,7 @@ export function CloudPublish({ templateId, localId, ready }: { templateId: Templ
     const d = cloudDeps(); if (!d) return;
     authService.session().then(async (s) => {
       setMe(!!s); if (!s) return;
-      const r = await d.db.from("entitlements").select("id", { count: "exact", head: true }).eq("template_id", templateId).in("status", ["unused", "attached"]).is("gift_id", null);
+      const r = await d.db.from("entitlements").select("id", { count: "exact", head: true }).eq("owner_id", s.userId).eq("template_id", templateId).in("status", ["unused", "attached"]).is("gift_id", null);
       setCredits(r.error ? null : r.count ?? 0);
     });
   }, [templateId]);

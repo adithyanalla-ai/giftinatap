@@ -1,5 +1,6 @@
 "use client";
 
+import { getViewer, isClaimable, isMine } from "./owner";
 import type { GiftContent, PhotoSlot, TemplateId } from "@/lib/templates/types";
 
 /**
@@ -33,8 +34,10 @@ export interface DraftMeta {
   status: "draft" | "archived";
   createdAt: number;
   updatedAt: number;
+  /** Account id that owns this draft on this browser; absent for a guest draft. See owner.ts. */
+  owner?: string;
 }
-export interface StoredDraft { content: GiftContent; updatedAt: number; meta: DraftMeta }
+export interface StoredDraft { content: GiftContent; updatedAt: number; meta: DraftMeta; /** A guest draft opened by a signed-in customer, who has not yet chosen to keep it in their account. */ claimable?: boolean }
 
 /** Photos are stored by reference only (their bytes live in IndexedDB); sample art is never persisted. */
 export const stripSrc = (content: GiftContent): GiftContent => ({
@@ -84,9 +87,22 @@ function migrateLegacy() {
   } catch { /* ignore */ }
 }
 
+/** Only the current viewer's own drafts (see owner.ts). */
 export function listDrafts(): DraftMeta[] {
   migrateLegacy();
-  return readIndex().sort((a, b) => b.updatedAt - a.updatedAt);
+  return readIndex().filter((m) => isMine(m.owner)).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+/** Guest drafts on this browser, offered to a signed-in customer ONLY for an explicit, confirmed import. */
+export function listGuestDrafts(): DraftMeta[] {
+  migrateLegacy();
+  return typeof getViewer() === "string" ? readIndex().filter((m) => isClaimable(m.owner)).sort((a, b) => b.updatedAt - a.updatedAt) : [];
+}
+/** Moves one guest draft into the signed-in customer's ownership. Only called from an explicit confirmation. */
+export function claimDraft(id: string): boolean {
+  const v = getViewer(); if (typeof v !== "string") return false;
+  let hit = false;
+  const list = readIndex().map((m) => { if (m.id === id && isClaimable(m.owner)) { hit = true; return { ...m, owner: v }; } return m; });
+  return hit && writeIndex(list);
 }
 export const latestDraftFor = (templateId: TemplateId): DraftMeta | null => listDrafts().find((m) => m.templateId === templateId && m.status === "draft") ?? null;
 
@@ -95,9 +111,11 @@ export function getDraft(id: string): StoredDraft | null {
   const meta = readIndex().find((m) => m.id === id);
   const l = ls();
   if (!meta || !l) return null;
+  const mine = isMine(meta.owner), claimable = isClaimable(meta.owner);
+  if (!mine && !claimable) return null;   // someone else's draft (or the viewer is not known yet): treated as not found
   try {
     const content = JSON.parse(l.getItem(BODY_PREFIX + id) ?? "") as GiftContent;
-    return content ? { content, updatedAt: meta.updatedAt, meta } : null;
+    return content ? { content, updatedAt: meta.updatedAt, meta, ...(claimable ? { claimable: true } : {}) } : null;
   } catch { return null; }
 }
 
@@ -105,7 +123,8 @@ export function getDraft(id: string): StoredDraft | null {
 export function createDraft(templateId: TemplateId, content: GiftContent, name?: string): string | null {
   const id = newId();
   const now = Date.now();
-  const meta: DraftMeta = { id, templateId, name: (name || `${content.recipientName || "Untitled"} gift`).slice(0, 80), status: "draft", createdAt: now, updatedAt: now };
+  const v = getViewer();
+  const meta: DraftMeta = { id, templateId, name: (name || `${content.recipientName || "Untitled"} gift`).slice(0, 80), status: "draft", createdAt: now, updatedAt: now, ...(typeof v === "string" ? { owner: v } : {}) };
   try {
     ls()?.setItem(BODY_PREFIX + id, JSON.stringify(stripSrc(content)));
   } catch { return null; }
@@ -113,8 +132,13 @@ export function createDraft(templateId: TemplateId, content: GiftContent, name?:
 }
 
 export type SaveResult = "ok" | "quota" | "blocked";
+/** May the current viewer change this draft? Their own, or a guest draft they have opened (it stays a guest draft until explicitly claimed). */
+const writable = (id: string) => { const m = readIndex().find((x) => x.id === id); return !!m && (isMine(m.owner) || isClaimable(m.owner)); };
+const ownedByViewer = (id: string) => { const m = readIndex().find((x) => x.id === id); return !!m && isMine(m.owner); };
+
 export function saveDraftContent(id: string, content: GiftContent): SaveResult {
   const l = ls(); if (!l) return "blocked";
+  if (!writable(id)) return "blocked";   // never write into someone else's draft
   try {
     l.setItem(BODY_PREFIX + id, JSON.stringify(stripSrc(content)));
     const list = readIndex().map((m) => (m.id === id ? { ...m, updatedAt: Date.now() } : m));
@@ -130,10 +154,11 @@ export function createDraftFromCloud(templateId: TemplateId, content: GiftConten
 }
 
 export function renameDraft(id: string, name: string): boolean {
-  const n = name.trim().slice(0, 80); if (!n) return false;
+  const n = name.trim().slice(0, 80); if (!n || !writable(id)) return false;
   return writeIndex(readIndex().map((m) => (m.id === id ? { ...m, name: n, updatedAt: Date.now() } : m)));
 }
 export function setDraftStatus(id: string, status: DraftMeta["status"]): boolean {
+  if (!ownedByViewer(id)) return false;
   return writeIndex(readIndex().map((m) => (m.id === id ? { ...m, status, updatedAt: Date.now() } : m)));
 }
 
@@ -149,6 +174,7 @@ export async function duplicateDraft(id: string): Promise<string | null> {
 }
 
 export async function deleteDraft(id: string): Promise<void> {
+  if (!writable(id)) return;   // never delete someone else's draft
   try { ls()?.removeItem(BODY_PREFIX + id); } catch { /* ignore */ }
   writeIndex(readIndex().filter((m) => m.id !== id));
   await deleteAllPhotos(id);

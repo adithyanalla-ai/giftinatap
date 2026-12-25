@@ -1,6 +1,6 @@
 "use client";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createDraft, getDraft, getPhotoBlob, putPhotoBlob, saveDraftContent, listDrafts, renameDraft } from "@/lib/storage/drafts";
+import { createDraft, getDraft, getPhotoBlob, putPhotoBlob, saveDraftContent, listDrafts, listGuestDrafts, claimDraft, renameDraft } from "@/lib/storage/drafts";
 import type { GiftContent } from "@/lib/templates/types";
 import { CloudError } from "./errors";
 import { createCloudGift, getCloudGift, saveCloudGift, toCloudContent, type CloudGift } from "./gifts";
@@ -134,8 +134,14 @@ export async function pullCloudGift(db: SupabaseClient, giftId: string, opts: { 
 
 export interface ImportSummary { imported: number; alreadyInCloud: number; conflicts: number; failed: number }
 /** Deliberate, user-triggered migration of every local draft. Idempotent: running it twice imports nothing twice. */
-export async function importAllLocalDrafts(d: SyncDeps, onProgress?: (done: number, total: number) => void): Promise<ImportSummary> {
-  const all = listDrafts().filter((m) => m.status === "draft");
+/**
+ * Explicit import of guest drafts the customer has CHOSEN (ids come from a confirmation step). Each one is first claimed for the signed-in
+ * account and then uploaded; nothing is ever imported without that confirmation and nothing on this device is deleted.
+ */
+export async function importAllLocalDrafts(d: SyncDeps, ids: string[], onProgress?: (done: number, total: number) => void): Promise<ImportSummary> {
+  const guest = new Set(listGuestDrafts().filter((m) => m.status === "draft").map((m) => m.id));
+  const all = ids.filter((id) => guest.has(id) || listDrafts().some((m) => m.id === id)).map((id) => ({ id }));
+  for (const m of all) if (guest.has(m.id)) claimDraft(m.id);
   const out: ImportSummary = { imported: 0, alreadyInCloud: 0, conflicts: 0, failed: 0 };
   let n = 0;
   for (const m of all) {

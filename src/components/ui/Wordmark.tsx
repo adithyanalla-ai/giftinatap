@@ -32,7 +32,7 @@ export function Wordmark({
   const inner = (
     <>
       {withMark && <GiftMark />}
-      <span className={`font-heading text-[1.55rem] font-semibold leading-none tracking-[-0.02em] ${main}`}>
+      <span className={`font-heading text-[1.3rem] font-semibold sm:text-[1.55rem] leading-none tracking-[-0.02em] ${main}`}>
         GiftInA<span className={accent}>Tap</span>
       </span>
     </>

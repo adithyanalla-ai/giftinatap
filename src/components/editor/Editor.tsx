@@ -1,10 +1,13 @@
 "use client";
+import { ViewerReady } from "@/components/account/AccountProvider";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCloudSync } from "./useCloudSync";
 import { CloudBar } from "./CloudBar";
+import { AccountMenu } from "@/components/account/AccountMenu";
+import { useAccount } from "@/components/account/AccountProvider";
 import { MediaAttachPanel } from "./MediaAttachPanel";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import { useResolvedMedia } from "@/components/media/useResolvedMedia";
@@ -23,6 +26,7 @@ import {
   deletePhoto,
   duplicateDraft,
   getDraft,
+  claimDraft,
   hydratePhotos,
   latestDraftFor,
   putPhoto,
@@ -46,7 +50,7 @@ const groupOf = (f: FieldDef): Group => {
 };
 const STEP_LABEL: Record<StepId, string> = { details: "Details", messages: "Messages", photos: "Photographs", experience: "This experience", style: "Style and music", review: "Preview and publish" };
 
-export function Editor({ meta }: { meta: TemplateMeta }) {
+function EditorInner({ meta }: { meta: TemplateMeta }) {
   const router = useRouter();
   const params = useSearchParams();
   const packRef = params.get("pack");
@@ -90,6 +94,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   }, []);
   const idRef = useRef<string | null>(null);
   const contentRef = useRef(content);
+  const persistRef = useRef<(() => boolean) | null>(null);
   contentRef.current = content;
 
   const steps = useMemo(() => {
@@ -113,6 +118,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     const d = want ? getDraft(want) : fresh ? null : (() => { const m = latestDraftFor(meta.id); return m ? getDraft(m.id) : null; })();
     if (!d || d.meta.templateId !== meta.id) { setLoaded(true); return; }
     idRef.current = d.meta.id; setDraftId(d.meta.id); setName(d.meta.name);
+    if (d.claimable) { setClaimId(d.meta.id); holdCloud(true); }
     if (!want) window.history.replaceState(null, "", `?d=${d.meta.id}${packQs}`);
     hydratePhotos(d.meta.id, d.content).then((r) => {
       if (!live) return r.revoke();
@@ -133,6 +139,13 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     return () => window.removeEventListener("beforeunload", h);
   }, [dirty]);
 
+  /* Switching workspace (customer/administrator) must never cost anyone their work: save right away when the switch starts. */
+  useEffect(() => {
+    const h = () => { if (contentRef.current) persistRef.current?.(); };
+    window.addEventListener("giat:before-workspace-switch", h);
+    return () => window.removeEventListener("giat:before-workspace-switch", h);
+  }, []);
+
   /** Creates the draft on first need and keeps the address bar pointing at it. */
   const ensureDraft = useCallback((c: GiftContent): string | null => {
     if (idRef.current) return idRef.current;
@@ -146,7 +159,10 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   }, [meta.id, name, packRef, packSlot, packQs]);
 
   const cloud = useCloudSync();
-  const { schedule: scheduleCloud } = cloud;
+  const { schedule: scheduleCloud, hold: holdCloud } = cloud;
+  const { status: acctStatus } = useAccount();
+  /** Set when a signed-in customer opens a draft that was made as a guest on this device: nothing goes to the account until they say so. */
+  const [claimId, setClaimId] = useState<string | null>(null);
   const persist = useCallback(() => {
     const c = contentRef.current;
     const id = ensureDraft(c);
@@ -156,6 +172,8 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     setSave({ kind: "error", text: r === "quota" ? "This device is out of storage space, so the draft could not be saved. Remove a photo or free some space." : "Your browser blocked saving." });
     return false;
   }, [ensureDraft, scheduleCloud]);
+
+  persistRef.current = persist;
 
   /* Autosave shortly after the last change. */
   useEffect(() => {
@@ -342,12 +360,25 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
             <label className="sr-only" htmlFor="draft-name">Draft name</label>
             <input id="draft-name" value={name} placeholder="Name this draft" onChange={(e) => doRename(e.target.value)} onBlur={commitName} maxLength={80} className="hidden h-11 w-48 rounded-full border border-plum/20 bg-white px-4 text-sm sm:block" />
             {backPack && <Link href={backPack} className="px-3 text-sm font-medium text-plum underline-offset-4 hover:underline">← Back to pack</Link>}
-            <Link href="/gifts" className="hidden px-3 text-sm text-plum underline-offset-4 hover:underline sm:inline">My gifts</Link>
+            <Link href="/gifts" data-testid="studio-my-gifts" className="hidden px-3 text-sm text-plum underline-offset-4 hover:underline sm:inline">My Gifts</Link>
             <button type="button" onClick={persist} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm">Save draft</button>
+            <AccountMenu />
           </div>
         </div>
         <p role="status" aria-live="polite" className={`mx-auto max-w-[1500px] px-4 pb-2 text-xs sm:px-6 ${save.kind === "error" ? "text-red-700" : "text-charcoal/75"}`}>{saveText}</p>
-        <CloudBar cloud={cloud} localId={draftId} />
+        <CloudBar cloud={cloud} localId={draftId} next={`/create/${meta.id}${draftId ? `?d=${draftId}` : ""}${packQs && draftId ? packQs : ""}`} />
+        {claimId && acctStatus === "signed-in" && (
+          <div role="region" aria-label="Save this draft to your account?" data-testid="claim-prompt" className="mx-auto mb-2 max-w-[1500px] px-4 sm:px-6">
+            <div className="rounded-xl border border-plum/20 bg-lavender/30 p-3 text-sm text-midnight">
+              <p className="font-medium">Save this draft to your account?</p>
+              <p className="mt-1 text-charcoal/85">It was started on this device before you signed in. It stays private to this browser unless you choose to add it to your account.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" data-testid="claim-yes" className="btn btn-primary !min-h-10 text-sm" onClick={() => { if (claimDraft(claimId)) { holdCloud(false); scheduleCloud(claimId, 0); } setClaimId(null); }}>Save to my account</button>
+                <button type="button" data-testid="claim-no" className="btn btn-ghost !min-h-10 text-sm" onClick={() => setClaimId(null)}>Keep on this device only</button>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="flex border-t border-plum/10 lg:hidden" role="tablist" aria-label="Editor view">
           {(["edit", "preview"] as const).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-12 flex-1 text-sm font-medium capitalize ${tab === t ? "border-b-2 border-plum text-plum" : "text-charcoal/75"}`}>{t === "edit" ? "Edit" : "Live preview"}</button>
@@ -543,3 +574,6 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     </div>
   );
 }
+
+/** Waits until it is known whose browser drafts may be opened, so another account's drafts are never flashed or loaded. */
+export function Editor(props: Parameters<typeof EditorInner>[0]) { return <ViewerReady><EditorInner {...props} /></ViewerReady>; }

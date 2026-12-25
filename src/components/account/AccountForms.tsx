@@ -12,6 +12,8 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { safeNext } from "@/lib/supabase/redirect";
 import { listDrafts, deleteDraft } from "@/lib/storage/drafts";
 import { CloudImport } from "@/components/account/CloudImport";
+import { useAccount, initialsOf, markNewLogin } from "@/components/account/AccountProvider";
+import { Avatar } from "@/components/account/AccountMenu";
 
 export type AuthMode = "sign-in" | "sign-up" | "verify-email" | "forgot-password" | "reset-password";
 const COPY: Record<AuthMode, { title: string; lead: string; cta: string }> = {
@@ -52,6 +54,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const needsEmail = mode !== "reset-password";
   const needsPw = mode === "sign-in" || mode === "sign-up" || mode === "reset-password";
   const available = authService.available();
+  const [nextQuery, setNextQuery] = useState("");
+  useEffect(() => { const n = new URLSearchParams(window.location.search).get("next"); setNextQuery(n ? `?next=${encodeURIComponent(safeNext(n, "/account/overview"))}` : ""); }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,7 +72,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       else if (mode === "verify-email") await authService.resendVerification(email);
       else if (mode === "forgot-password") await authService.requestPasswordReset(email);
       else await authService.updatePassword(pw);
-      if (mode === "sign-in") { router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), "/gifts")); router.refresh(); return; }
+      if (mode === "sign-in") { markNewLogin(); router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), "/account/overview")); router.refresh(); return; }
       setResult({ ok: true, text: SUCCESS[mode] ?? "Done." });
     } catch (x) {
       setResult({ ok: false, text: x instanceof AuthUnavailableError ? unavailableCopy("auth") : x instanceof AuthFailure ? x.message : "Something went wrong. Please try again." });
@@ -107,9 +111,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <button type="submit" disabled={busy || (mode === "reset-password" && available && recoverySession === false)} className="btn btn-primary w-full">{busy ? "Please wait…" : c.cta}</button>
         {result && <p role={result.ok ? "status" : "alert"} className={`rounded-xl px-4 py-3 text-sm ${result.ok ? "bg-lavender/40" : "bg-red-50 text-red-700"}`}>{result.text}</p>}
       </form>
+      {mode === "sign-in" && (
+        <div className="mt-6 rounded-2xl border border-plum/15 bg-lavender/25 p-4 text-center">
+          <p className="text-sm text-charcoal/85">New to GiftInATap?</p>
+          <Link href={`/account/sign-up${nextQuery}`} data-testid="create-account-cta" className="btn btn-ghost mt-2 w-full">Create an account</Link>
+        </div>
+      )}
       <p className="mt-6 text-sm text-charcoal/80">
         {mode === "sign-in" && <><Link href="/account/forgot-password" className="text-plum underline">Forgot your password?</Link> · <Link href="/account/sign-up" className="text-plum underline">Create an account</Link></>}
-        {mode === "sign-up" && <>Already have an account? <Link href="/account/sign-in" className="text-plum underline">Sign in</Link></>}
+        {mode === "sign-up" && <>Already have an account? <Link href={`/account/sign-in${nextQuery}`} className="text-plum underline">Sign in</Link></>}
         {(mode === "forgot-password" || mode === "verify-email" || mode === "reset-password") && <Link href="/account/sign-in" className="text-plum underline">Back to sign in</Link>}
         {mode === "sign-in" && <> · <Link href="/account/verify-email" className="text-plum underline">Resend confirmation email</Link></>}
       </p>
@@ -125,6 +135,7 @@ export function AccountSettings({ section = "all" }: { section?: "all" | "profil
   const [display, setDisplay] = useState("");
   const [profileMsg, setProfileMsg] = useState<null | { ok: boolean; text: string }>(null);
   const router = useRouter();
+  const account = useAccount();
   const caps = publicCapabilities();
   const available = authService.available();
 
@@ -150,8 +161,9 @@ export function AccountSettings({ section = "all" }: { section?: "all" | "profil
     if ([...name].length > 80) return setProfileMsg({ ok: false, text: "Keep your name under 80 characters." });
     const { error } = await browserSupabase()!.from("profiles").update({ display_name: name || null }).eq("id", me!.userId);
     setProfileMsg(error ? { ok: false, text: "We couldn't save that. Please try again." } : { ok: true, text: "Profile saved." });
+    if (!error) void account.refresh();
   };
-  const signOut = async () => { try { await authService.signOut(); router.replace("/account/sign-in"); router.refresh(); } catch (x) { setMsg(x instanceof AuthFailure ? x.message : "We couldn't sign you out. Please try again."); } };
+  const signOut = async () => { try { await account.signOut(); } catch (x) { setMsg(x instanceof AuthFailure ? x.message : "We couldn't sign you out. Please try again."); } };
 
   return (
     <div>
@@ -162,22 +174,21 @@ export function AccountSettings({ section = "all" }: { section?: "all" | "profil
       {me && (
         <>
           {section !== "privacy" && <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="acc-h">
-            <h2 id="acc-h" className="text-xl font-medium">Account</h2>
-            <p className="mt-1 text-sm text-charcoal/80">Signed in as <strong>{me.email}</strong>{me.emailVerified ? " (email confirmed)" : " (email not confirmed yet)"}.</p>
+            <div className="flex items-center gap-4"><Avatar initials={initialsOf(display) ?? account.initials} className="h-14 w-14 text-xl" /><div className="min-w-0"><h2 id="acc-h" className="text-xl font-medium">Account</h2><p className="mt-0.5 break-words text-sm text-charcoal/80" data-testid="profile-email">{me.email}{me.emailVerified ? " · email confirmed" : " · email not confirmed yet"}</p></div></div>
             <form onSubmit={saveProfile} className="mt-4 flex max-w-md flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1"><label htmlFor="dn" className="mb-1 block text-sm font-medium">Display name</label><input id="dn" value={display} onChange={(e) => { setDisplay(e.target.value); setProfileMsg(null); }} maxLength={80} autoComplete="name" className="w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base focus:border-plum focus:outline-none" /></div>
               <button className="btn btn-primary !min-h-11 text-sm">Save</button>
             </form>
             {profileMsg && <p role={profileMsg.ok ? "status" : "alert"} className={`mt-2 text-sm ${profileMsg.ok ? "text-plum" : "text-red-700"}`}>{profileMsg.text}</p>}
-            {section === "profile" && <p className="mt-4 text-xs text-charcoal/75">To change your email or password, or to sign out or delete your account, open <Link className="text-plum underline" href="/account/privacy">Privacy and Security</Link>.</p>}
-            {section === "all" && <div className="mt-5 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/account/reset-password" className="btn btn-ghost !min-h-11 text-sm">Change password</Link>
               <button type="button" onClick={signOut} className="btn btn-ghost !min-h-11 text-sm">Sign out</button>
-            </div>}
+              {section === "profile" && <Link href="/account/privacy" className="inline-flex min-h-11 items-center text-sm text-plum underline-offset-4 hover:underline">Privacy and Security</Link>}
+            </div>
           </section>}
           {section !== "profile" && <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="sec-h">
             <h2 id="sec-h" className="text-xl font-medium">Sign-in and security</h2>
-            <p className="mt-1 text-sm text-charcoal/80">Signed in as <strong>{me.email}</strong>. Your session stays signed in on this device until you sign out.</p>
+            <p className="mt-1 text-sm text-charcoal/80">You stay signed in on this device until you sign out.</p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link href="/account/reset-password" className="btn btn-ghost !min-h-11 text-sm">Change password</Link>
               <button type="button" onClick={signOut} className="btn btn-ghost !min-h-11 text-sm">Sign out</button>

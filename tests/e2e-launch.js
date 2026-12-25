@@ -73,7 +73,7 @@ async function page(b, o = {}) {
   await p.getByRole("button", { name: "Duplicate" }).first().click(); await p.waitForTimeout(800);
   const count = async () => p.getByRole("button", { name: "Duplicate" }).count();
   ok("dashboard: duplicate creates a second draft", await count() === 2);
-  await p.getByRole("button", { name: "Rename" }).first().click(); await p.locator("input").first().fill("My renamed gift"); await p.getByRole("button", { name: "Save", exact: true }).click(); await p.waitForTimeout(500);
+  await p.getByRole("button", { name: "Rename" }).first().click(); await p.locator('input[id^="rn-"]').first().fill("My renamed gift"); await p.getByRole("button", { name: "Save", exact: true }).click(); await p.waitForTimeout(500);
   ok("dashboard: rename", await p.getByText("My renamed gift").count() >= 1);
   await p.getByRole("button", { name: "Delete" }).first().click(); await p.waitForTimeout(300);
   ok("dashboard: delete asks for confirmation", await p.getByRole("dialog").count() === 1);

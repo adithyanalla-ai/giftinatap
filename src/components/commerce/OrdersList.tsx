@@ -19,7 +19,7 @@ export function OrdersList() {
     if (!d) return;
     authService.session().then(async (s) => {
       if (!s) return setState("out");
-      const r = await d.db.from("orders").select("id, amount_paise, payment_status, created_at, gifts(template_id, name)").order("created_at", { ascending: false }).limit(100);
+      const r = await d.db.from("orders").select("id, amount_paise, payment_status, created_at, gifts(template_id, name)").eq("owner_id", s.userId).order("created_at", { ascending: false }).limit(100);
       if (r.error) return setState("error");
       setRows(r.data as unknown as Order[]); setState("ready");
     });

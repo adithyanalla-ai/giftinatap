@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/gifts/MyGifts";
 import { ALL_ACCEPT, KIND_LIMITS, formatBytes, type MediaKind } from "@/lib/media/limits";
 import type { MediaAsset } from "@/lib/cloud/library";
+import { Icon } from "@/components/ui/Icon";
 import { MediaCard } from "./MediaCard";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { useMediaLibrary } from "./useMediaLibrary";
@@ -20,6 +21,7 @@ export function MediaLibrary() {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("new");
   const [q, setQ] = useState("");
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [del, setDel] = useState<MediaAsset | null>(null);
   const [drag, setDrag] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -85,6 +87,9 @@ export function MediaLibrary() {
             <label className="sr-only" htmlFor="media-search">Search your media</label>
             <input id="media-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" className="h-11 rounded-xl border border-plum/25 px-3 text-base" />
             <label className="sr-only" htmlFor="media-sort">Sort</label>
+            <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-xl border border-plum/25 bg-white">
+              {(["grid", "list"] as const).map((v) => <button key={v} type="button" data-testid={`view-${v}`} aria-pressed={view === v} aria-label={v === "grid" ? "Grid view" : "List view"} onClick={() => setView(v)} className={`inline-flex h-11 w-11 items-center justify-center ${view === v ? "bg-lavender/60 text-plum" : "text-charcoal/70"}`}><Icon name={v} className="h-5 w-5" /></button>)}
+            </div>
             <select id="media-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-11 rounded-xl border border-plum/25 bg-white px-3 text-base">
               <option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A to Z</option><option value="big">Largest first</option>
             </select>
@@ -94,8 +99,8 @@ export function MediaLibrary() {
         {L.assets.length === 0 ? (
           <div className="mt-2"><EmptyState title="Your library is empty" body="Upload a photo, a short video or a voice message once, then reuse it in any of your gifts." /></div>
         ) : shown.length === 0 ? <p className="mt-3 rounded-2xl border border-dashed border-plum/25 bg-white/60 p-5 text-sm text-charcoal/80">Nothing matches that filter.</p> : (
-          <ul className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Media items">
-            {shown.map((a) => <MediaCard key={a.id} a={a} url={L.urls[a.path]} usedIn={L.inUse[a.id]?.gifts} published={L.inUse[a.id]?.published}
+          <ul className={view === "grid" ? "mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "mt-2 space-y-3"} aria-label="Media items">
+            {shown.map((a) => <MediaCard key={a.id} view={view} canDownload a={a} url={L.urls[a.path]} usedIn={L.inUse[a.id]?.gifts} published={L.inUse[a.id]?.published}
               onRename={(n) => void L.rename(a.id, n)} onDelete={() => setDel(a)} onReplace={(f) => void L.replace(a, f)} />)}
           </ul>
         )}

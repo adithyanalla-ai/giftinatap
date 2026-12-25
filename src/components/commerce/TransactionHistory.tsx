@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@/components/gifts/MyGifts";
 import { authService } from "@/lib/auth";
 import { cloudDeps } from "@/lib/cloud/client";
-import { unavailableCopy } from "@/lib/config";
 import { getTemplate } from "@/lib/templates/registry";
 import { RECEIPT_REASON, entitlementText, filterTransactions, isPack, itemNames, money, quantity, receiptState, reference, refundText, statusLabel, type Transaction } from "@/lib/commerce/transactions";
 
@@ -26,7 +25,7 @@ export function TransactionHistory({ mode = "history" }: { mode?: "history" | "r
     fetch("/api/capabilities", { cache: "no-store" }).then((r) => r.json()).then((c: { receipts?: boolean }) => setBiz(!!c.receipts)).catch(() => {});
     authService.session().then(async (s) => {
       if (!s) return setState("out");
-      const r = await d.db.from("orders").select(SELECT).order("created_at", { ascending: false }).limit(200);
+      const r = await d.db.from("orders").select(SELECT).eq("owner_id", s.userId).order("created_at", { ascending: false }).limit(200);
       if (r.error) return setState("error");
       setRows(r.data as unknown as Transaction[]); setState("ready");
     });
@@ -34,10 +33,10 @@ export function TransactionHistory({ mode = "history" }: { mode?: "history" | "r
   const shown = useMemo(() => filterTransactions(rows ?? [], f).filter((t) => mode === "history" || t.payment_status !== "pending" && t.payment_status !== "failed"), [rows, f, mode]);
   const here = mode === "receipts" ? "/account/receipts" : "/orders";
 
-  if (state === "off") return <EmptyState title="No transactions" body={`You have no transactions. Your history, payment status and receipts will appear here once you are signed in. ${unavailableCopy("payments")}`} action={{ href: "/gifts", label: "Go to My gifts" }} />;
+  if (state === "off") return <EmptyState title="Transactions aren't available right now" body="We can't reach your account at the moment. Please try again later." action={{ href: "/gifts", label: "Go to My Gifts" }} />;
   if (state === "out") return <EmptyState title="Sign in to see your transactions" body="Your history is tied to your account." action={{ href: `/account/sign-in?next=${here}`, label: "Sign in" }} />;
   if (state === "error") return <p role="alert" className="text-sm text-red-700">We couldn&apos;t load your transactions. Please try again shortly.</p>;
-  if (!rows || rows.length === 0) return <EmptyState title={mode === "receipts" ? "No receipts" : "No transactions"} body="You haven't made any purchases. Online payment isn't switched on yet, so there is nothing to pay for and nothing is shown here until a real payment completes." action={{ href: "/gifts", label: "Go to My gifts" }} />;
+  if (!rows || rows.length === 0) return <EmptyState title={mode === "receipts" ? "No receipts yet" : "No transactions yet"} body={mode === "receipts" ? "Receipts for completed payments will appear here." : "Your orders will appear here."} action={{ href: "/#collection", label: "Explore gifts" }} />;
 
   return (
     <div>
