@@ -1,4 +1,5 @@
 "use client";
+import { ViewerReady } from "@/components/account/AccountProvider";
 
 import Link from "next/link";
 import { Suspense } from "react";
@@ -34,4 +35,7 @@ function Inner({ packId }: { packId: string }) {
     </AppShell>
   );
 }
-export function PackCheckout({ packId }: { packId: string }) { return <Suspense fallback={<AppShell><div className="h-40 animate-pulse rounded-2xl bg-lavender/30" aria-busy /></AppShell>}><Inner packId={packId} /></Suspense>; }
+function PackCheckoutInner({ packId }: { packId: string }) { return <Suspense fallback={<AppShell><div className="h-40 animate-pulse rounded-2xl bg-lavender/30" aria-busy /></AppShell>}><Inner packId={packId} /></Suspense>; }
+
+/** Waits until it is known whose browser drafts may be opened, so another account's drafts are never flashed or loaded. */
+export function PackCheckout(props: Parameters<typeof PackCheckoutInner>[0]) { return <ViewerReady><PackCheckoutInner {...props} /></ViewerReady>; }

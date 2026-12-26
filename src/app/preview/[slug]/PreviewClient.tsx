@@ -10,6 +10,8 @@ import { TemplateRenderer } from "@/templates/TemplateRenderer";
 import { accentVars } from "@/templates/shared";
 import { getTemplate, cloneSample, withSamplePhotos } from "@/lib/templates/registry";
 import { getDraft, hydratePhotos, latestDraftFor } from "@/lib/storage/drafts";
+import { useAccount } from "@/components/account/AccountProvider";
+import { useResolvedMedia } from "@/components/media/useResolvedMedia";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
 export interface PreviewMessage {
@@ -21,16 +23,20 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   const params = useSearchParams();
   const meta = getTemplate(templateId)!;
   const draftParam = params.get("draft");
+  const { status: accountStatus } = useAccount();
   const mode = draftParam ? "draft" : "sample";
   const embed = params.get("embed") === "1";
   const [content, setContent] = useState<GiftContent>(() => (mode === "sample" ? withSamplePhotos(cloneSample(meta)) : cloneSample(meta)));
   const [ready, setReady] = useState(mode === "sample");
   const revoke = useRef<() => void>(() => {});
+  // A saved draft can point at My Media items; the owner's signed-in session resolves them for display only (the studio frame already sends resolved content).
+  const { display } = useResolvedMedia(content, mode === "draft" && !embed);
   const [audioOn, setAudioOn] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     if (mode !== "draft") return;
+    if (accountStatus === "loading") return;   // wait until we know whose browser drafts may be opened
     let live = true;
     const id = draftParam === "1" ? latestDraftFor(templateId)?.id : draftParam;
     const d = id ? getDraft(id) : null;
@@ -48,7 +54,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
       live = false;
       revoke.current();
     };
-  }, [mode, templateId, draftParam]);
+  }, [mode, templateId, draftParam, accountStatus]);
 
   useEffect(() => {
     if (!embed) return;
@@ -143,7 +149,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
       )}
       {content.musicUrl && <audio ref={audio} src={content.musicUrl} loop preload="none" />}
       <div aria-busy={!ready}>
-        {ready ? <PhotoboothProvider value={booth}><TemplateRenderer templateId={templateId} content={content} /></PhotoboothProvider> : null}
+        {ready ? <PhotoboothProvider value={booth}><TemplateRenderer templateId={templateId} content={embed ? content : display} /></PhotoboothProvider> : null}
       </div>
       {nudge && (
         <div role="status" data-testid="gate-nudge" className={`fixed inset-x-3 ${embed ? "bottom-3" : "bottom-24"} z-[85] mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl border border-plum/20 bg-[#fff8f0] px-4 py-3 text-sm text-plum shadow-object`}>

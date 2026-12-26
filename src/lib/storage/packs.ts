@@ -1,5 +1,6 @@
 "use client";
 
+import { getViewer, isMine } from "./owner";
 import { getPack } from "@/lib/catalog/packs";
 import { validateContent } from "@/lib/gifts/validate";
 import { cloneSample, getTemplate } from "@/lib/templates/registry";
@@ -12,19 +13,21 @@ import { createDraft, deleteDraft, getDraft, saveDraftContent } from "./drafts";
  * A pack draft is NOT a purchase and carries no entitlement. Entitlements will be created by the server after verified payment.
  */
 export interface PackSlot { slot: 0 | 1 | 2; templateId: TemplateId; draftId: string | null }
-export interface PackDraft { id: string; packId: string; name: string; status: "draft" | "archived"; createdAt: number; updatedAt: number; slots: [PackSlot, PackSlot, PackSlot] }
+export interface PackDraft { owner?: string; id: string; packId: string; name: string; status: "draft" | "archived"; createdAt: number; updatedAt: number; slots: [PackSlot, PackSlot, PackSlot] }
 export type SlotStatus = "not-started" | "in-progress" | "ready";
 
 const KEY = "giat:packs:v1";
 const ls = () => { try { return window.localStorage; } catch { return null; } };
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 12) : Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
 
-function read(): PackDraft[] {
+function readAll(): PackDraft[] {
   try {
     const v = JSON.parse(ls()?.getItem(KEY) ?? "[]") as PackDraft[];
     return Array.isArray(v) ? v.filter((p) => p && typeof p.id === "string" && getPack(p.packId) && Array.isArray(p.slots) && p.slots.length === 3) : [];
   } catch { return []; }
 }
+/** Only the current viewer's own pack workspaces (see owner.ts). Writes always go through the full list so nobody's data is lost. */
+const read = (): PackDraft[] => readAll().filter((p) => isMine(p.owner));
 function write(list: PackDraft[]): boolean { try { ls()?.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } }
 
 export const listPackDrafts = (): PackDraft[] => read().sort((a, b) => b.updatedAt - a.updatedAt);
@@ -36,11 +39,12 @@ export function createPackDraft(packId: string, forceNew = false): PackDraft | n
   const pack = getPack(packId); if (!pack) return null;
   if (!forceNew) { const ex = activePackDraftFor(pack.id); if (ex) return ex; }
   const now = Date.now();
-  const d: PackDraft = { id: newId(), packId: pack.id, name: pack.name, status: "draft", createdAt: now, updatedAt: now, slots: pack.templateIds.map((templateId, i) => ({ slot: i as 0 | 1 | 2, templateId, draftId: null })) as PackDraft["slots"] };
-  return write([...read(), d]) ? d : null;
+  const v = getViewer();
+  const d: PackDraft = { ...(typeof v === "string" ? { owner: v } : {}), id: newId(), packId: pack.id, name: pack.name, status: "draft", createdAt: now, updatedAt: now, slots: pack.templateIds.map((templateId, i) => ({ slot: i as 0 | 1 | 2, templateId, draftId: null })) as PackDraft["slots"] };
+  return write([...readAll(), d]) ? d : null;
 }
 
-const patch = (id: string, fn: (p: PackDraft) => PackDraft) => write(read().map((p) => (p.id === id ? { ...fn(p), updatedAt: Date.now() } : p)));
+const patch = (id: string, fn: (p: PackDraft) => PackDraft) => write(readAll().map((p) => (p.id === id && isMine(p.owner) ? { ...fn(p), updatedAt: Date.now() } : p)));
 export const renamePackDraft = (id: string, name: string) => !!name.trim() && patch(id, (p) => ({ ...p, name: name.trim().slice(0, 80) }));
 export const setPackStatus = (id: string, status: PackDraft["status"]) => patch(id, (p) => ({ ...p, status }));
 export const linkPackSlot = (packDraftId: string, slot: number, draftId: string) =>
@@ -50,7 +54,7 @@ export const linkPackSlot = (packDraftId: string, slot: number, draftId: string)
 export async function deletePackDraft(id: string): Promise<void> {
   const p = getPackDraft(id); if (!p) return;
   for (const s of p.slots) if (s.draftId) await deleteDraft(s.draftId);
-  write(read().filter((x) => x.id !== id));
+  write(readAll().filter((x) => x.id !== id));
 }
 
 /** Customer-changed content: ready needs valid required fields AND both names changed from the demo sample. */

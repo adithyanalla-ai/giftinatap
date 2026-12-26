@@ -63,7 +63,7 @@ export const fixtureRepository: GiftRepository = {
 /** Fixture lookups are allowed only outside production, or when the owner explicitly sets DEMO_FIXTURES=true. */
 export const fixturesAllowed = () => process.env.NODE_ENV !== "production" || process.env.DEMO_FIXTURES === "true";
 
+/** Used by tests and server code that only wants the fixture/unconfigured choice. Real data is selected in `src/lib/server/repository.ts`. */
 export function serverRepository(): GiftRepository {
-  // A Supabase-backed repository replaces this once credentials and migrations exist.
   return fixturesAllowed() ? fixtureRepository : unconfiguredRepository;
 }

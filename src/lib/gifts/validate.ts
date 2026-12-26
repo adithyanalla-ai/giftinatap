@@ -20,4 +20,4 @@ export function validateContent(meta: TemplateMeta, c: GiftContent): Problems {
 }
 
 /** Customer photos only: sample art must never count or be published. */
-export const ownPhotos = (c: GiftContent) => c.photos.filter((p) => p.src && p.src !== p.sampleSrc);
+export const ownPhotos = (c: GiftContent) => c.photos.filter((p) => p.assetId || (p.src && p.src !== p.sampleSrc));

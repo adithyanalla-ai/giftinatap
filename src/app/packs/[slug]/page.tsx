@@ -10,6 +10,7 @@ import { PACKS, availablePacks, getPack, packSavingsPaise, packSavingsPercent, p
 import { displayPricePaise, formatInr, taxNote } from "@/lib/pricing";
 import { siteConfig } from "@/lib/site-config";
 import { getTemplate } from "@/lib/templates/registry";
+import { brand } from "@/lib/brand";
 
 export function generateStaticParams() { return PACKS.map((p) => ({ slug: p.slug })); }
 
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const description = `${p.description} ${formatInr(p.pricePaise)} for all three, against ${formatInr(packValuePaise(p))} individually.`;
   return {
     title, description, alternates: { canonical: `/packs/${p.slug}` },
-    openGraph: { title: `${p.name} · GiftInATap`, description, url: `/packs/${p.slug}`, images: [{ url: `${first.thumbnail.src.replace("-800", "-1200")}`, width: 1200, height: 900, alt: first.thumbnail.alt }] },
+    openGraph: { title: `${p.name} · ${brand.brandName}`, description, url: `/packs/${p.slug}`, images: [{ url: `${first.thumbnail.src.replace("-800", "-1200")}`, width: 1200, height: 900, alt: first.thumbnail.alt }] },
   };
 }
 

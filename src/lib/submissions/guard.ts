@@ -18,6 +18,13 @@ export function rateLimited(ip: string, now = Date.now()): boolean {
   if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < RATE.windowMs)) hits.delete(k);
   return false;
 }
+/** Same sliding window with a caller-chosen ceiling and key namespace (RSVPs allow more than enquiries: guests on one network are normal). */
+export function rateLimitedAt(key: string, max: number, now = Date.now()): boolean {
+  const arr = (hits.get(key) ?? []).filter((t) => now - t < RATE.windowMs);
+  if (arr.length >= max) { hits.set(key, arr); return true; }
+  arr.push(now); hits.set(key, arr);
+  return false;
+}
 export function previousResult(key: string, now = Date.now()): unknown | undefined {
   const s = seen.get(key); if (!s) return undefined;
   if (now - s.at > DEDUPE_MS) { seen.delete(key); return undefined; }

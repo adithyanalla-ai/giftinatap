@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { StoryRibbon } from "@/components/scroll";
+import { PersonalMedia } from "@/components/media/PersonalMedia";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
 const load = {
@@ -29,6 +30,7 @@ export function TemplateRenderer({ templateId, content }: { templateId: Template
     <>
       <StoryRibbon />
       <Comp content={content} />
+      <PersonalMedia templateId={templateId} content={content} />
     </>
   );
 }

@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Env } from "@/components/scene/Env";
 import { envSrc, v5 } from "@/lib/v5";
 import { ceremonyKind, formatLongDate, formatTime, parseCeremonies, type CeremonyKind } from "@/lib/format";
-import { AddToCalendar, Countdown, RsvpForm, x, type TemplateProps } from "./shared";
+import { AddToCalendar, Countdown, RsvpForm, RsvpSampleNote, x, type TemplateProps } from "./shared";
 import { Depth, MaskReveal, ScrollScene, Unveil } from "@/components/scroll";
 import { Lightbox, SampleTag, SmartImg, isSample, photoById, useLightbox, usePhotos } from "./media";
 
@@ -267,7 +267,7 @@ export function SacredBeginnings({ content: c }: TemplateProps) {
             <Floral className="-bottom-14 -right-14 w-48 -scale-x-100 opacity-80 lg:w-72" />
             <div className="relative mx-auto max-w-xl">
               <h2 className="font-heading text-3xl sm:text-4xl">Will you join us?</h2>
-              <p className="mt-2 text-xs text-[#fdf3e3]/60">Sample RSVP: nothing is sent or saved.</p>
+              <RsvpSampleNote className="mt-2 text-xs text-[#fdf3e3]/60" />
               <div className="mt-6"><RsvpForm tone="dark" accent="#b98f3e" /></div>
               <Border />
               <p className="font-heading text-2xl italic">{x(c, "blessing", "Your presence and blessings are our greatest gift.")}</p>

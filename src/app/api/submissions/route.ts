@@ -4,6 +4,7 @@ import { validateSubmission, resolveProduct } from "@/lib/submissions/model";
 import { buildPayload, deliverToFormspree } from "@/lib/submissions/formspree";
 import { previousResult, rateLimited, remember } from "@/lib/submissions/guard";
 import { getSubmissionRepository } from "@/lib/submissions/repository";
+import { getOutboxStore, processOutbox } from "@/lib/submissions/outbox";
 
 export const runtime = "nodejs";
 
@@ -30,6 +31,15 @@ export async function POST(req: Request) {
   const repo = getSubmissionRepository();
   const created = await repo.create({ id, input, product, receivedAt });
   const h = hook();
+  if (repo.mode === "supabase+formspree") {
+    // The enquiry is stored and queued. Delivery is attempted straight away, and the scheduled worker retries anything that fails,
+    // so a provider outage never loses the enquiry. "received" means stored, not "the mailbox has it".
+    const store = getOutboxStore();
+    if (store) { try { await processOutbox(store, (p) => deliverToFormspree(p, { fetchImpl: h.fetchImpl, timeoutMs: h.timeoutMs }), `inline-${created.id.slice(0, 8)}`, 5); } catch { /* the worker will retry */ } }
+    const ok = { ok: true, id: created.id, received: true };
+    remember(input.requestKey, ok);
+    return json(ok);
+  }
   const result = await deliverToFormspree(buildPayload(created.id, input, product, receivedAt), { fetchImpl: h.fetchImpl, timeoutMs: h.timeoutMs });
   await repo.recordDelivery(created.id, result);
 

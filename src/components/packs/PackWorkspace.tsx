@@ -1,4 +1,5 @@
 "use client";
+import { ViewerReady } from "@/components/account/AccountProvider";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ import {
 
 const CHIP: Record<SlotStatus, string> = { "not-started": "bg-charcoal/10 text-charcoal/85", "in-progress": "bg-peach/50 text-[#7a3b1f]", ready: "bg-[#d9f0e3] text-[#1d5a37]" };
 
-export function PackWorkspace({ packId }: { packId: string }) {
+function PackWorkspaceInner({ packId }: { packId: string }) {
   return <Suspense fallback={<AppShell wide><div className="h-40 animate-pulse rounded-2xl bg-lavender/30" aria-busy /></AppShell>}><Inner packId={packId} /></Suspense>;
 }
 
@@ -140,3 +141,6 @@ function Inner({ packId }: { packId: string }) {
     </AppShell>
   );
 }
+
+/** Waits until it is known whose browser drafts may be opened, so another account's drafts are never flashed or loaded. */
+export function PackWorkspace(props: Parameters<typeof PackWorkspaceInner>[0]) { return <ViewerReady><PackWorkspaceInner {...props} /></ViewerReady>; }

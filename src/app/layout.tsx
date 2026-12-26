@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { siteConfig } from "@/lib/site-config";
+import { AccountProvider } from "@/components/account/AccountProvider";
 import "./globals.css";
+import { brand } from "@/lib/brand";
 
 const fraunces = localFont({
   src: [
@@ -63,7 +65,7 @@ export const metadata: Metadata = {
     title: `${siteConfig.name} — ${siteConfig.tagline}`,
     description: siteConfig.description,
     url: "/",
-    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "GiftInATap — a lavender gift box with a peach ribbon" }],
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: `${brand.brandName} — a lavender gift box with a peach ribbon` }],
   },
   twitter: {
     card: "summary_large_image",
@@ -72,6 +74,15 @@ export const metadata: Metadata = {
     images: ["/og.jpg"],
   },
   alternates: { canonical: "/" },
+  icons: {
+    icon: [
+      { url: "/brand/icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
@@ -93,7 +104,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        {children}
+        <AccountProvider>{children}</AccountProvider>
       </body>
     </html>
   );

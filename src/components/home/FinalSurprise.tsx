@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Sprite } from "@/components/ui/Art";
 import { Reveal } from "@/components/ui/Reveal";
 import { EnvelopeReveal, type EnvelopeHandle } from "@/components/experience/EnvelopeReveal";
+import { brand } from "@/lib/brand";
 
 export function FinalSurprise() {
   const env = useRef<EnvelopeHandle>(null);
@@ -50,7 +51,7 @@ export function FinalSurprise() {
             <p className="mt-[2.4cqw] font-heading text-[4.6cqw] italic leading-[1.25] text-midnight">
               The best gifts aren&apos;t always things. Sometimes, they&apos;re feelings.
             </p>
-            <p className="hand mt-[2.6cqw] text-[4.3cqw] leading-none text-plum/80">with love, GiftInATap</p>
+            <p className="hand mt-[2.6cqw] text-[4.3cqw] leading-none text-plum/80">with love, {brand.brandName}</p>
           </EnvelopeReveal>
         </div>
 

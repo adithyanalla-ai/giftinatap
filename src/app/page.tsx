@@ -1,4 +1,5 @@
 import { Nav } from "@/components/home/Nav";
+import { HomeWelcome } from "@/components/home/HomeWelcome";
 import { Hero } from "@/components/home/Hero";
 import { Boutique } from "@/components/home/Boutique";
 import { Packs } from "@/components/home/Packs";
@@ -17,11 +18,16 @@ export default function HomePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: siteConfig.name, url: siteConfig.url, description: siteConfig.description }).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: siteConfig.name, url: siteConfig.url, description: siteConfig.description, image: `${siteConfig.url}/og.jpg` }).replace(/</g, "\\u003c") }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Brand", name: siteConfig.name, slogan: siteConfig.tagline, url: siteConfig.url, logo: `${siteConfig.url}/brand/logo-stacked.png` }).replace(/</g, "\\u003c") }}
       />
       <Nav />
       <main id="main">
         <Hero />
+        <HomeWelcome />
         <Boutique />
         <Packs />
         <BirthdayWorld />

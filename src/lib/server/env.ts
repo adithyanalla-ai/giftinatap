@@ -38,5 +38,6 @@ export function serverCapabilities() {
 
 /** Names of required variables that are missing, for startup diagnostics (never values). */
 export function missingEnv(): string[] {
-  return ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"].filter((k) => !val(k));
+  // SUPABASE_URL may be omitted when NEXT_PUBLIC_SUPABASE_URL is set (the server falls back to it).
+  return ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"].filter((k) => !val(k) && !(k === "SUPABASE_URL" && val("NEXT_PUBLIC_SUPABASE_URL")));
 }

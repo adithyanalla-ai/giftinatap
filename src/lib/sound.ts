@@ -28,6 +28,8 @@ let status: SoundStatus = "off";
 let everOn = false;
 let music: { nodes: AudioNode[]; stops: (() => void)[]; gain: GainNode; scene: string; timer: number } | null = null;
 let playing = false;
+/** True while a customer's own video/audio is playing. Ambience is ducked to silence and effects are held so nothing overlaps personal media. */
+let personalActive = false;
 const listeners = new Set<() => void>();
 const lastPlayed = new Map<string, number>();
 const emit = () => listeners.forEach((l) => l());
@@ -115,7 +117,7 @@ export function setSound(on: boolean) { if (on) void enableSound(); else disable
 
 /** Runs `fn` only when sound is on and the context is running. De-duplicates rapid repeats of the same effect. */
 function play(name: string, fn: (c: AudioContext) => void, minGap = 90): boolean {
-  if (!soundOn()) return false;
+  if (!soundOn() || personalActive) return false;
   const c = ensureContext(); if (!c) return false;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? -1e9) < minGap) return false;
@@ -210,6 +212,14 @@ const SCENES: Record<string, { pad: number[]; line: number[]; every: number }> =
   memory: { pad: [220, 261.6, 329.6], line: [440, 523, 587, 659, 784], every: 3400 },
 };
 export function musicPlaying() { return playing; }
+export function personalMediaActive() { return personalActive; }
+/** Called by the media player: while personal media plays, the ambient bed fades to silence and effects are held; both resume when it stops. */
+export function setPersonalMediaActive(active: boolean) {
+  if (personalActive === active) return;
+  personalActive = active;
+  if (musicBus && ctx) musicBus.gain.setTargetAtTime(active ? 0.0001 : 0.5, ctx.currentTime, 0.2);
+  note(active ? "personal-media:start" : "personal-media:stop"); emit();
+}
 export function musicScene() { return music?.scene ?? null; }
 
 /** Starts the quiet generated ambience. Only call from a user gesture. Fades in; replaces any current scene. */

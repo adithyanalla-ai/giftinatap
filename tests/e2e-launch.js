@@ -73,7 +73,7 @@ async function page(b, o = {}) {
   await p.getByRole("button", { name: "Duplicate" }).first().click(); await p.waitForTimeout(800);
   const count = async () => p.getByRole("button", { name: "Duplicate" }).count();
   ok("dashboard: duplicate creates a second draft", await count() === 2);
-  await p.getByRole("button", { name: "Rename" }).first().click(); await p.locator("input").first().fill("My renamed gift"); await p.getByRole("button", { name: "Save", exact: true }).click(); await p.waitForTimeout(500);
+  await p.getByRole("button", { name: "Rename" }).first().click(); await p.locator('input[id^="rn-"]').first().fill("My renamed gift"); await p.getByRole("button", { name: "Save", exact: true }).click(); await p.waitForTimeout(500);
   ok("dashboard: rename", await p.getByText("My renamed gift").count() >= 1);
   await p.getByRole("button", { name: "Delete" }).first().click(); await p.waitForTimeout(300);
   ok("dashboard: delete asks for confirmation", await p.getByRole("dialog").count() === 1);
@@ -130,7 +130,7 @@ async function page(b, o = {}) {
   const cap = await (await p.request.get(`${BASE}/api/capabilities`)).json();
   ok("api: capabilities all false without credentials", Object.values(cap.capabilities ?? cap).every((v) => v === false || typeof v !== "boolean"));
   ok("api: capabilities never leak values", !/rzp_(test|live)_[A-Za-z0-9]+|eyJ[A-Za-z0-9]{10,}/.test(JSON.stringify(cap)));
-  for (const [path, body] of [["/api/orders", { templateId: "royal-vows", amount: 1 }], ["/api/gifts", {}], ["/api/payments/verify", { razorpay_order_id: "o", razorpay_payment_id: "p", razorpay_signature: "s" }], ["/api/webhooks/razorpay", {}]]) {
+  for (const [path, body] of [["/api/orders", { templateId: "royal-vows", amount: 1 }], ["/api/gifts/11111111-1111-4111-8111-111111111111/publish", {}], ["/api/gifts/11111111-1111-4111-8111-111111111111/unpublish", {}], ["/api/rsvp", { slug: "abcdefgh12345678", name: "Test Guest", attending: "yes", guests: 1 }], ["/api/account/delete", { confirm: "DELETE" }], ["/api/payments/verify", { razorpay_order_id: "o", razorpay_payment_id: "p", razorpay_signature: "s" }], ["/api/webhooks/razorpay", {}]]) {
     const r = await p.request.post(`${BASE}${path}`, { data: body, failOnStatusCode: false });
     ok(`api: ${path} refuses honestly (${r.status()})`, [400, 401, 503].includes(r.status()));
   }

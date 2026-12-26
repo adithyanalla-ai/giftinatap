@@ -1,4 +1,6 @@
-# GiftInATap
+# Tap For Surprise
+
+> Formerly GiftInATap. The brand changed in V5.6; internal identifiers (npm package, Supabase project, storage keys) keep the old name on purpose. See `docs/v5.6-tap-for-surprise-rebrand.md`.
 
 *A little tap. A big surprise.* Personalised interactive gift websites. Built with Next.js 15 (App Router), React 19, TypeScript, Tailwind v4 and Motion.
 

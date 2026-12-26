@@ -1,8 +1,19 @@
 "use client";
+import { ViewerReady } from "@/components/account/AccountProvider";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCloudSync } from "./useCloudSync";
+import { CloudBar } from "./CloudBar";
+import { AccountMenu } from "@/components/account/AccountMenu";
+import { useAccount } from "@/components/account/AccountProvider";
+import { MediaAttachPanel } from "./MediaAttachPanel";
+import { MediaPicker } from "@/components/media/MediaPicker";
+import { useResolvedMedia } from "@/components/media/useResolvedMedia";
+import { libraryDeps } from "@/lib/cloud/client";
+import { uploadAsset, type MediaAsset } from "@/lib/cloud/library";
+import { validateAttachments } from "@/lib/media/chapters";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { getPackDraft, linkPackSlot } from "@/lib/storage/packs";
@@ -15,6 +26,7 @@ import {
   deletePhoto,
   duplicateDraft,
   getDraft,
+  claimDraft,
   hydratePhotos,
   latestDraftFor,
   putPhoto,
@@ -38,7 +50,7 @@ const groupOf = (f: FieldDef): Group => {
 };
 const STEP_LABEL: Record<StepId, string> = { details: "Details", messages: "Messages", photos: "Photographs", experience: "This experience", style: "Style and music", review: "Preview and publish" };
 
-export function Editor({ meta }: { meta: TemplateMeta }) {
+function EditorInner({ meta }: { meta: TemplateMeta }) {
   const router = useRouter();
   const params = useSearchParams();
   const packRef = params.get("pack");
@@ -82,6 +94,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   }, []);
   const idRef = useRef<string | null>(null);
   const contentRef = useRef(content);
+  const persistRef = useRef<(() => boolean) | null>(null);
   contentRef.current = content;
 
   const steps = useMemo(() => {
@@ -105,6 +118,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     const d = want ? getDraft(want) : fresh ? null : (() => { const m = latestDraftFor(meta.id); return m ? getDraft(m.id) : null; })();
     if (!d || d.meta.templateId !== meta.id) { setLoaded(true); return; }
     idRef.current = d.meta.id; setDraftId(d.meta.id); setName(d.meta.name);
+    if (d.claimable) { setClaimId(d.meta.id); holdCloud(true); }
     if (!want) window.history.replaceState(null, "", `?d=${d.meta.id}${packQs}`);
     hydratePhotos(d.meta.id, d.content).then((r) => {
       if (!live) return r.revoke();
@@ -125,6 +139,13 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     return () => window.removeEventListener("beforeunload", h);
   }, [dirty]);
 
+  /* Switching workspace (customer/administrator) must never cost anyone their work: save right away when the switch starts. */
+  useEffect(() => {
+    const h = () => { if (contentRef.current) persistRef.current?.(); };
+    window.addEventListener("giat:before-workspace-switch", h);
+    return () => window.removeEventListener("giat:before-workspace-switch", h);
+  }, []);
+
   /** Creates the draft on first need and keeps the address bar pointing at it. */
   const ensureDraft = useCallback((c: GiftContent): string | null => {
     if (idRef.current) return idRef.current;
@@ -137,15 +158,22 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     return id;
   }, [meta.id, name, packRef, packSlot, packQs]);
 
+  const cloud = useCloudSync();
+  const { schedule: scheduleCloud, hold: holdCloud } = cloud;
+  const { status: acctStatus } = useAccount();
+  /** Set when a signed-in customer opens a draft that was made as a guest on this device: nothing goes to the account until they say so. */
+  const [claimId, setClaimId] = useState<string | null>(null);
   const persist = useCallback(() => {
     const c = contentRef.current;
     const id = ensureDraft(c);
     if (!id) { setSave({ kind: "error", text: "Your browser blocked saving. Check that site storage is enabled." }); return false; }
     const r = saveDraftContent(id, c);
-    if (r === "ok") { setSave({ kind: "saved", at: Date.now() }); setDirty(false); return true; }
+    if (r === "ok") { setSave({ kind: "saved", at: Date.now() }); setDirty(false); scheduleCloud(id); return true; }
     setSave({ kind: "error", text: r === "quota" ? "This device is out of storage space, so the draft could not be saved. Remove a photo or free some space." : "Your browser blocked saving." });
     return false;
-  }, [ensureDraft]);
+  }, [ensureDraft, scheduleCloud]);
+
+  persistRef.current = persist;
 
   /* Autosave shortly after the last change. */
   useEffect(() => {
@@ -156,7 +184,8 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   }, [content, dirty, persist]);
 
   /* Live preview plumbing. */
-  const push = useCallback(() => { iframe.current?.contentWindow?.postMessage({ type: "giat:content", content }, window.location.origin); }, [content]);
+  const { display } = useResolvedMedia(content);
+  const push = useCallback(() => { iframe.current?.contentWindow?.postMessage({ type: "giat:content", content: display }, window.location.origin); }, [display]);
   useEffect(() => { if (frameReady.current) push(); }, [push]);
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -170,7 +199,11 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
         const slot = free >= 0 ? free : photos.length - 1;
         const reply = (extra: object) => iframe.current?.contentWindow?.postMessage({ type: "giat:photobooth-saved", id, ...extra }, window.location.origin);
         if (slot < 0) return reply({ error: "This gift has no photo spots." });
-        void addFileToSlot(slot, new File([blob], "photobooth.jpg", { type: "image/jpeg" }), caption || "Just now, together").then((ok) => reply(ok ? { slot, replaced: free < 0 } : { error: "That photo could not be saved on this device." }));
+        const file = new File([blob], "photobooth.jpg", { type: "image/jpeg" });
+        // Only on the creator's explicit opt-in, and only the photo they pressed "Save" on. Nothing is uploaded automatically.
+        const d = boothRef.current ? libraryDeps() : null;
+        if (d) void uploadAsset(d, file, { name: `Photo booth ${new Date().toLocaleDateString()}`, source: "capture" }).catch(() => {});
+        void addFileToSlot(slot, file, caption || "Just now, together").then((ok) => reply(ok ? { slot, replaced: free < 0 } : { error: "That photo could not be saved on this device." }));
       }
     };
     window.addEventListener("message", onMsg);
@@ -199,6 +232,10 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   }, []);
   const toFrame = (m: object) => iframe.current?.contentWindow?.postMessage(m, window.location.origin);
 
+  const [pickFor, setPickFor] = useState<number | null>(null);
+  const [boothToLibrary, setBoothToLibrary] = useState(false);
+  const boothRef = useRef(false); boothRef.current = boothToLibrary;
+  const libraryOn = !!libraryDeps();
   const update = (next: GiftContent) => { setContent(next); setDirty(true); };
   const onField = (f: FieldDef, v: string) => {
     const next = writeField(content, f.key, v);
@@ -220,8 +257,9 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
       const url = URL.createObjectURL(blob);
       urls.current.push(url);
       setPhotoErr((p) => ({ ...p, [slot.id]: "" }));
-      setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, src: url, noSample: false, ...(caption ? { caption } : {}) } : p)) }; contentRef.current = n; return n; });
+      setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, src: url, assetId: undefined, noSample: false, ...(caption ? { caption } : {}) } : p)) }; contentRef.current = n; return n; });
       setDirty(true);
+      void cloud.photoAdded(id, slot.id, blob);
       return true;
     } catch (e) {
       const quota = e instanceof DOMException && e.name === "QuotaExceededError";
@@ -240,8 +278,16 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   };
   const removePhoto = async (idx: number) => {
     const slot = content.photos[idx]; if (!slot) return;
-    if (draftId) await deletePhoto(draftId, slot.id);
-    update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: undefined, noSample: true } : p)) });
+    if (draftId && !slot.assetId) { await deletePhoto(draftId, slot.id); void cloud.photoRemoved(draftId, slot.id); }
+    update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: undefined, assetId: undefined, noSample: true } : p)) });
+  };
+  /** Use an image from My Media in a photo spot (stored as a reference; the file is not copied). */
+  const chooseLibraryImage = async (idx: number, a: MediaAsset) => {
+    const slot = contentRef.current.photos[idx]; if (!slot) return;
+    if (draftId && !slot.assetId) { await deletePhoto(draftId, slot.id).catch(() => {}); void cloud.photoRemoved(draftId, slot.id); }
+    setPhotoErr((e) => ({ ...e, [slot.id]: "" }));
+    setContent((c) => { const n = { ...c, photos: c.photos.map((p, i) => (i === idx ? { ...p, assetId: a.id, src: undefined, noSample: true, ...(p.caption ? {} : { caption: "" }) } : p)) }; contentRef.current = n; return n; });
+    setDirty(true); setPickFor(null);
   };
   const showSampleArt = (idx: number) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: p.sampleSrc, noSample: false } : p)) });
   const patchPhoto = (idx: number, patch: Partial<PhotoSlot>) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, ...patch } : p)) });
@@ -272,6 +318,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
   const problems = useMemo(() => validateContent(meta, content), [meta, content]);
   const missing = Object.keys(problems).length;
   const own = ownPhotos(content).length;
+  const attachProblems = validateAttachments(meta.id, content.media);
   const input = "w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base text-charcoal placeholder:text-charcoal/40 focus:border-plum focus:outline-none aria-[invalid=true]:border-red-500";
   const { fw, fh, scale } = geo;
   const saveText = save.kind === "saving" ? "Saving on this device…" : save.kind === "saved" ? `Saved on this device at ${new Date(save.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : save.kind === "error" ? save.text : dirty ? "Unsaved changes" : draftId ? "All changes saved on this device" : "Not saved yet. It saves as you type.";
@@ -308,16 +355,30 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     <div className="flex min-h-screen flex-col bg-ivory">
       <header ref={hdr} className="sticky top-0 z-40 border-b border-plum/10 bg-ivory/95 backdrop-blur-sm">
         <div className="mx-auto flex min-h-16 max-w-[1500px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
-          <Wordmark />
+          <Wordmark imgClassName="h-9 sm:h-10" />
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
             <label className="sr-only" htmlFor="draft-name">Draft name</label>
             <input id="draft-name" value={name} placeholder="Name this draft" onChange={(e) => doRename(e.target.value)} onBlur={commitName} maxLength={80} className="hidden h-11 w-48 rounded-full border border-plum/20 bg-white px-4 text-sm sm:block" />
             {backPack && <Link href={backPack} className="px-3 text-sm font-medium text-plum underline-offset-4 hover:underline">← Back to pack</Link>}
-            <Link href="/gifts" className="hidden px-3 text-sm text-plum underline-offset-4 hover:underline sm:inline">My gifts</Link>
+            <Link href="/gifts" data-testid="studio-my-gifts" className="hidden px-3 text-sm text-plum underline-offset-4 hover:underline sm:inline">My Gifts</Link>
             <button type="button" onClick={persist} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm">Save draft</button>
+            <AccountMenu />
           </div>
         </div>
         <p role="status" aria-live="polite" className={`mx-auto max-w-[1500px] px-4 pb-2 text-xs sm:px-6 ${save.kind === "error" ? "text-red-700" : "text-charcoal/75"}`}>{saveText}</p>
+        <CloudBar cloud={cloud} localId={draftId} next={`/create/${meta.id}${draftId ? `?d=${draftId}` : ""}${packQs && draftId ? packQs : ""}`} />
+        {claimId && acctStatus === "signed-in" && (
+          <div role="region" aria-label="Save this draft to your account?" data-testid="claim-prompt" className="mx-auto mb-2 max-w-[1500px] px-4 sm:px-6">
+            <div className="rounded-xl border border-plum/20 bg-lavender/30 p-3 text-sm text-midnight">
+              <p className="font-medium">Save this draft to your account?</p>
+              <p className="mt-1 text-charcoal/85">It was started on this device before you signed in. It stays private to this browser unless you choose to add it to your account.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" data-testid="claim-yes" className="btn btn-primary !min-h-10 text-sm" onClick={() => { if (claimDraft(claimId)) { holdCloud(false); scheduleCloud(claimId, 0); } setClaimId(null); }}>Save to my account</button>
+                <button type="button" data-testid="claim-no" className="btn btn-ghost !min-h-10 text-sm" onClick={() => setClaimId(null)}>Keep on this device only</button>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="flex border-t border-plum/10 lg:hidden" role="tablist" aria-label="Editor view">
           {(["edit", "preview"] as const).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-12 flex-1 text-sm font-medium capitalize ${tab === t ? "border-b-2 border-plum text-plum" : "text-charcoal/75"}`}>{t === "edit" ? "Edit" : "Live preview"}</button>
@@ -362,29 +423,32 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                 </label>
                 <ul className="space-y-4">
                   {content.photos.map((p, i) => {
-                    const sample = !!p.src && p.src === p.sampleSrc;
-                    const origin = p.src ? (sample ? "sample" : "local") : null;
+                    const src = display.photos[i]?.src;
+                    const lib = !!p.assetId;
+                    const sample = !!src && src === p.sampleSrc;
+                    const origin = src || lib ? (sample ? "sample" : "local") : null;
                     return (
                       <li key={p.id} className="rounded-2xl border border-plum/15 bg-white p-3">
                         <div className="flex gap-3">
                           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-blush">
-                            {p.src ? (
+                            {src ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={p.src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" }} />
+                              <img src={src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" }} />
                             ) : <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/85">No photo</div>}
                             {sample && <span className="absolute inset-x-0 bottom-0 bg-midnight/70 py-0.5 text-center text-[0.55rem] uppercase tracking-wider text-ivory">Sample art</span>}
                           </div>
                           <div className="min-w-0 flex-1">
                             <label htmlFor={`cap-${p.id}`} className="sr-only">Caption for photo {i + 1}</label>
                             <input id={`cap-${p.id}`} value={p.caption} maxLength={80} placeholder={`Caption ${i + 1}`} onChange={(e) => patchPhoto(i, { caption: e.target.value })} className={input + " !py-2 text-sm"} />
-                            <p className="mt-1 text-xs text-charcoal/75">{origin ? (sample ? "Sample art, not published" : originLabel.local) : "Empty. This spot is hidden in the gift."}</p>
+                            <p className="mt-1 text-xs text-charcoal/75">{lib ? "From My Media" : origin ? (sample ? "Sample art, not published" : originLabel.local) : "Empty. This spot is hidden in the gift."}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <label className="btn btn-ghost !min-h-10 cursor-pointer !px-4 !py-1.5 text-sm">
-                                {p.src && !sample ? "Replace" : "Add your photo"}
-                                <input type="file" accept={PHOTO_RULES.types.join(",")} className="sr-only" aria-label={`${p.src && !sample ? "Replace" : "Add"} photo ${i + 1}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) void addFileToSlot(i, f); e.target.value = ""; }} />
+                                {src && !sample ? "Replace" : "Add your photo"}
+                                <input type="file" accept={PHOTO_RULES.types.join(",")} className="sr-only" aria-label={`${src && !sample ? "Replace" : "Add"} photo ${i + 1}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) void addFileToSlot(i, f); e.target.value = ""; }} />
                               </label>
-                              {p.src && <button type="button" onClick={() => void removePhoto(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Remove</button>}
-                              {!p.src && p.sampleSrc && <button type="button" onClick={() => showSampleArt(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Show sample art</button>}
+                              {libraryOn && <button type="button" onClick={() => setPickFor(i)} className="btn btn-ghost !min-h-10 !px-4 !py-1.5 text-sm">Choose from My Media</button>}
+                              {(src || lib) && <button type="button" onClick={() => void removePhoto(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Remove</button>}
+                              {!src && !lib && p.sampleSrc && <button type="button" onClick={() => showSampleArt(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Show sample art</button>}
                               <span className="ml-auto flex gap-1">
                                 <button type="button" onClick={() => movePhoto(i, -1)} disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`} className="h-10 w-10 rounded-full border border-plum/20 text-plum disabled:opacity-30">↑</button>
                                 <button type="button" onClick={() => movePhoto(i, 1)} disabled={i === content.photos.length - 1} aria-label={`Move photo ${i + 1} later`} className="h-10 w-10 rounded-full border border-plum/20 text-plum disabled:opacity-30">↓</button>
@@ -392,7 +456,7 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                             </div>
                           </div>
                         </div>
-                        {p.src && (
+                        {(src || lib) && (
                           <div className="mt-3 grid grid-cols-2 gap-3 border-t border-plum/10 pt-3 text-sm">
                             <label className="col-span-2 block">
                               <span className="mb-1 block text-xs text-charcoal/80">Framing</span>
@@ -412,7 +476,17 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                     );
                   })}
                 </ul>
+                {libraryOn && (
+                  <label className="mt-4 flex min-h-11 items-center gap-3 text-sm">
+                    <input type="checkbox" checked={boothToLibrary} onChange={(e) => setBoothToLibrary(e.target.checked)} className="h-5 w-5 accent-[var(--color-plum)]" />
+                    Also keep photos I save from the photo booth in My Media
+                  </label>
+                )}
+                {pickFor !== null && <MediaPicker open kinds={["image"]} title={`Choose a photo for spot ${pickFor + 1}`} onPick={(a) => void chooseLibraryImage(pickFor, a)} onClose={() => setPickFor(null)} />}
               </fieldset>
+            )}
+            {cur === "photos" && libraryOn && (
+              <MediaAttachPanel templateId={meta.id} media={content.media ?? []} display={display.media ?? []} onChange={(m) => update({ ...content, media: m.length ? m : undefined })} />
             )}
 
             {cur === "style" && (
@@ -448,6 +522,8 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
                   {meta.fields.filter((f) => f.required).map((f) => { const ok = !problems[f.key] && !!readField(content, f.key).trim(); return <li key={f.key} className="flex gap-2"><span aria-hidden>{ok ? "✓" : "•"}</span><span className={ok ? "" : "text-red-700"}>{f.label}: {ok ? "ready" : "needs attention"}</span></li>; })}
                   <li className="flex gap-2"><span aria-hidden>{own ? "✓" : "•"}</span><span>{own} of {meta.photoSlots} of your own photos added. Sample art is never published.</span></li>
                 </ul>
+                {attachProblems.length > 0 && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{attachProblems[0]}</p>}
+                {(content.media?.length ?? 0) > 0 && <p className="text-sm">✓ {content.media!.length} video or voice item{content.media!.length > 1 ? "s" : ""} from My Media. Only items you include are shared with the recipient.</p>}
                 {missing > 0 && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{missing} field{missing > 1 ? "s" : ""} need attention before this can be published.</p>}
                 <div className="flex flex-wrap gap-3">
                   <Link href={`/preview/${meta.slug}?draft=${draftId ?? "1"}`} onClick={() => persist()} className="btn btn-ghost">Full-screen preview</Link>
@@ -498,3 +574,6 @@ export function Editor({ meta }: { meta: TemplateMeta }) {
     </div>
   );
 }
+
+/** Waits until it is known whose browser drafts may be opened, so another account's drafts are never flashed or loaded. */
+export function Editor(props: Parameters<typeof EditorInner>[0]) { return <ViewerReady><EditorInner {...props} /></ViewerReady>; }

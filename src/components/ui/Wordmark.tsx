@@ -1,46 +1,59 @@
+import Image from "next/image";
 import Link from "next/link";
+import { brand } from "@/lib/brand";
 
-/** Heart-bow gift mark, drawn as SVG so it stays crisp at any size. */
-export function GiftMark({ className = "h-9 w-9" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true" focusable="false">
-      <path
-        d="M24 19.5c-2.6-6.6-12.5-5.8-12.5 1.6 0 5.2 7.2 9 12.5 13.4 5.3-4.4 12.5-8.2 12.5-13.4 0-7.4-9.9-8.2-12.5-1.6z"
-        fill="#6B3657"
-      />
-      <path d="M26.5 22.3c3.2-2 6.5-2.4 8.4-1.6" stroke="#FFF8F0" strokeWidth="1.2" strokeLinecap="round" fill="none" opacity=".35" />
-      <path d="M9 32.5c1.6-3.2 5.4-4.6 15-3.6 9.200 1 13.500 1.800 15.500 4.100V43c0 1.500-1.200 2.500-2.700 2.500H12c-1.600 0-3-1-3-2.700z" fill="#6B3657" />
-      <path d="M12 41.800c6-6.300 16.500-9.100 26.500-7.900l-.2 2.900c-9.700-.8-18.800 1.600-25 7.200z" fill="#FFB8A0" />
-      <path d="M38.500 8.500l1.200 2.700 2.800 1.100-2.800 1.100-1.200 2.800-1.100-2.800-2.800-1.100 2.800-1.100z" fill="#E2BC76" />
-    </svg>
-  );
-}
-
+/**
+ * The approved Tap For Surprise logo. It is a bitmap derived from the approved artwork (never redrawn), shown at its
+ * intrinsic proportions. `tone="ivory"` uses the light version for dark backgrounds. `withMark={false}` is not offered:
+ * the symbol and wordmark are only ever shown together in the lockup, or the symbol alone via <BrandSymbol />.
+ */
 export function Wordmark({
   className = "",
   tone = "plum",
   href = "/",
-  withMark = true,
+  imgClassName = "h-10 sm:h-11 lg:h-12",
+  priority = false,
 }: {
   className?: string;
   tone?: "plum" | "ivory";
   href?: string | null;
-  withMark?: boolean;
+  imgClassName?: string;
+  priority?: boolean;
 }) {
-  const main = tone === "ivory" ? "text-ivory" : "text-plum";
-  const accent = tone === "ivory" ? "text-gold" : "text-[#8e2c58]";
-  const inner = (
-    <>
-      {withMark && <GiftMark />}
-      <span className={`font-heading text-[1.55rem] font-semibold leading-none tracking-[-0.02em] ${main}`}>
-        GiftInA<span className={accent}>Tap</span>
-      </span>
-    </>
+  const src = tone === "ivory" ? brand.brandLogoLightSmall : brand.brandLogoSmall;
+  const img = (
+    <Image
+      src={src}
+      alt={href === null ? brand.brandName : ""}
+      width={537}
+      height={140}
+      unoptimized
+      priority={priority}
+      className={`w-auto select-none ${imgClassName}`}
+      draggable={false}
+    />
   );
-  if (href === null) return <span className={`inline-flex items-center gap-2 ${className}`}>{inner}</span>;
+  if (href === null) return <span className={`inline-flex items-center ${className}`}>{img}</span>;
+  // The link's accessible name is the brand; the picture inside is decorative so it is not announced twice.
   return (
-    <Link href={href} aria-label="GiftInATap home" className={`inline-flex items-center gap-2 ${className}`}>
-      {inner}
+    <Link href={href} aria-label={`${brand.brandName} home`} data-testid="brand-logo" className={`inline-flex shrink-0 items-center ${className}`}>
+      {img}
     </Link>
+  );
+}
+
+/** Symbol only (T ribbon, hidden heart, sparkle): for compact places such as the workspace chooser and empty states. */
+export function BrandSymbol({ className = "h-12", tone = "plum", label }: { className?: string; tone?: "plum" | "ivory"; label?: string }) {
+  return (
+    <Image
+      src={tone === "ivory" ? "/brand/symbol-light-sm.webp" : brand.brandIconSmall}
+      alt={label ?? ""}
+      aria-hidden={label ? undefined : true}
+      width={186}
+      height={160}
+      unoptimized
+      className={`w-auto select-none ${className}`}
+      draggable={false}
+    />
   );
 }

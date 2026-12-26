@@ -32,7 +32,7 @@ const world = (name: string, alt: string): AssetDef => ({
 export const ASSETS = {
   giftBoxClosed: sq("gift-box-closed", "A lavender gift box tied with a peach satin ribbon"),
   giftBoxOpen: sq("gift-box-open", "An opened gift box releasing letters, photographs and flowers"),
-  bunny: sq("bunny-mascot", "The GiftInATap bunny mascot wearing a lavender bow"),
+  bunny: sq("bunny-mascot", "The Tap For Surprise bunny mascot wearing a lavender bow"),
   ribbon: sq("signature-ribbon", "A floating peach satin ribbon"),
   occasionBirthday: sq("occasion-birthday", "A pastel birthday cake with lit candles"),
   occasionWedding: sq("occasion-wedding", "Two gold wedding rings on a satin cushion"),

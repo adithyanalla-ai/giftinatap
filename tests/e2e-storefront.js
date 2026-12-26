@@ -124,7 +124,7 @@ const PACKS = [
   await p.goto(`${BASE}/gifts?tab=packs`, { waitUntil: "networkidle" }); await p.waitForSelector('[data-testid="pack-draft-card"]');
   const card = await p.locator('[data-testid="pack-draft-card"]').innerText();
   ok("my gifts: pack draft card shows name, progress, slots and not-purchased wording", /The Wedding Story Pack/.test(card) && /Not purchased/.test(card) && /1 of 3/.test(card) && /Sacred Beginnings/.test(card) && /Continue preparing/.test(card));
-  ok("my gifts: pack gift drafts are not listed again as separate individual drafts", await p.getByRole("tab", { name: /Individual gifts/ }).textContent().then((t) => /\(0\)/.test(t)));
+  ok("my gifts: pack gift drafts are not listed again as separate individual drafts", await p.getByRole("tab", { name: /Individual gifts/i }).textContent().then((t) => /\(0\)/.test(t)));
   await p.getByRole("button", { name: "Delete" }).first().click(); await p.waitForTimeout(300);
   ok("my gifts: deleting a pack draft asks for confirmation", await p.locator("dialog[open]").count() === 1);
   await p.getByRole("button", { name: "Delete pack draft" }).click(); await p.waitForTimeout(700);
