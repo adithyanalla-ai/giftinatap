@@ -1,5 +1,15 @@
 export const SECTIONS = [
   ["overview", "Overview"], ["customers", "Customers"], ["gifts", "Gifts"], ["published", "Published"], ["enquiries", "Enquiries"],
   ["notifications", "Notification outbox"], ["templates", "Catalogue"], ["packs", "Gift packs"], ["pricing", "Pricing"], ["orders", "Orders"],
-  ["entitlements", "Entitlements"], ["storage", "Media storage"], ["audit", "Audit logs"], ["settings", "Settings"],
+  ["entitlements", "Entitlements"], ["storage", "Media storage"], ["audit", "Audit logs"], ["status", "System status"], ["settings", "Settings"],
 ] as const;
+
+/** Navigation groups (display only; authorisation is decided on the server per section). */
+export const SECTION_GROUPS: readonly (readonly [string, readonly string[]])[] = [
+  ["Overview", ["overview"]],
+  ["Customers", ["customers"]],
+  ["Gifts and catalogue", ["gifts", "published", "templates", "packs", "pricing"]],
+  ["Transactions", ["orders", "entitlements"]],
+  ["Operations", ["enquiries", "notifications", "storage"]],
+  ["Security", ["audit", "status", "settings"]],
+];

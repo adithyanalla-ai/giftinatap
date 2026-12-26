@@ -25,3 +25,11 @@ See `.env.example` for the full list. Rules: `NEXT_PUBLIC_*` values are visible 
 | `BUSINESS_TAX_ID`, `BUSINESS_TAX_NOTE`, `BUSINESS_SUPPORT_EMAIL` | Optional receipt lines; only if confirmed. |
 
 See `docs/v5.4-integration.md`.
+
+## V5.8 additions
+
+See `docs/v5.8-customer-cloud-admin-operations.md` for the full table. Summary:
+
+- `NEXT_PUBLIC_SITE_URL=https://tapforsurprise.com` — canonical origin. Since V5.8 Production sign-in, sign-up and password-reset emails point at this origin.
+- `NEXT_PUBLIC_VERCEL_ENV` — set by Vercel only when "Automatically expose System Environment Variables" is on. Production auth links use the canonical origin only when it equals `production`; Preview deployments keep using their own origin so Preview sign-in still works.
+- `NEXT_PUBLIC_CONTACT_EMAIL` — defaults to `connect@tapforsurprise.com`; an explicitly empty value hides the address.
