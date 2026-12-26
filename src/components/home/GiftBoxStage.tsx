@@ -106,7 +106,9 @@ export function GiftBoxStage() {
 
   const opened = phase === "open";
   const lifted = phase === "lift" || phase === "open";
-  const composite = phase === "lift"; // base + lid layers visible only mid-sequence
+  // The isolated base stays solid from the lift onwards: the opened artwork fades in on top of it, so the box body is never
+  // semi-transparent (no ghosted double edges) at the hand-over from the lifting lid to the opened artwork.
+  const composite = phase === "lift" || phase === "open";
 
   return (
     <div className="mx-auto w-full max-w-[580px]">
@@ -213,8 +215,8 @@ export function GiftBoxStage() {
                     className="absolute block"
                     style={{ left: `${OPEN.left}%`, top: `${OPEN.top}%`, width: `${OPEN.size}%` }}
                     initial={false}
-                    animate={{ opacity: opened ? 1 : 0, scale: opened ? 1 : 0.97, y: opened ? 0 : 8 }}
-                    transition={{ duration: reduced ? 0.2 : 0.55, ease: "easeOut" }}
+                    animate={{ opacity: opened ? 1 : 0 }}
+                    transition={{ duration: reduced ? 0.15 : 0.16, ease: "easeOut" }}
                   >
                     <Art asset="giftBoxOpen" alt="" sizes="(min-width:1024px) 520px, 90vw" className="h-auto w-full drop-shadow-[0_26px_28px_rgba(107,54,87,0.25)]" />
                   </motion.span>
@@ -238,7 +240,7 @@ export function GiftBoxStage() {
                     transition={
                       phase === "lift"
                         ? { type: "spring", stiffness: 90, damping: 13, mass: 0.9 }
-                        : { duration: phase === "open" ? 0.4 : 0.01, ease: "easeOut" }
+                        : { duration: phase === "open" ? 0.16 : 0.01, ease: "easeOut" }
                     }
                   >
                     <Art asset="giftBoxLid" alt="" sizes="(min-width:1024px) 440px, 76vw" className="h-auto w-full" />
@@ -310,7 +312,7 @@ export function GiftBoxStage() {
       </div>
 
       {/* Reveal message (space is reserved so layout never shifts) */}
-      <div className="mt-9 min-h-[7rem] text-center sm:mt-8" role="status" aria-live="polite">
+      <div className="mt-8 min-h-[5.75rem] text-center sm:mt-6" role="status" aria-live="polite">
         <div
           className="transition-all duration-700 [transition-timing-function:var(--ease-soft)]"
           style={{ opacity: showMessage ? 1 : 0, transform: showMessage ? "none" : "translateY(10px)", visibility: showMessage ? "visible" : "hidden" }}

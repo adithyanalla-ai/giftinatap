@@ -239,6 +239,10 @@ p { text-wrap: pretty; }
 @media (hover: hover) {
   .occ-btn:hover .occ-object { transform: translateY(-8px) rotate(var(--tilt, 2deg)) scale(1.05); }
 }
+/* Occasion row: one equal-width column per visible occasion on wide screens, centred wrap below */
+@media (min-width: 1024px) {
+  .occ-cell { flex-basis: calc(100% / var(--occ-n, 8)); max-width: calc(100% / var(--occ-n, 8)); }
+}
 .occ-btn:active .occ-object { transform: scale(0.94); }
 .occ-btn[aria-pressed="true"] .occ-object { transform: translateY(-10px) rotate(var(--tilt, 2deg)) scale(1.1); }
 

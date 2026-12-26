@@ -20,6 +20,25 @@ type Filter = OccasionId | "all";
 
 const TILTS = ["-3deg", "2.5deg", "-2deg", "3deg", "-2.5deg", "2deg"];
 
+/**
+ * Optical size balance for the occasion artwork. The approved images have very
+ * different visible bounds inside their square canvases (rings fill ~58% of the
+ * height, the apology bear ~97%), so each gets a small display-only scale that
+ * brings its visible area to a common size. Source files are not modified.
+ * Measured as 0.8 / sqrt(visibleWidth * visibleHeight), clamped to 0.84-1.16.
+ */
+const OCCASION_SCALE: Partial<Record<OccasionId, number>> = {
+  birthday: 1.1,
+  proposal: 0.92,
+  wedding: 1.16,
+  love: 1.1,
+  anniversary: 0.92,
+  friendship: 0.97,
+  apology: 0.86,
+  memories: 0.86,
+  festival: 1.14,
+};
+
 export function Boutique() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -50,6 +69,7 @@ export function Boutique() {
     [base, q],
   );
 
+  const visibleOccasions = useMemo(() => OCCASIONS.filter((o) => templatesFor(o.id).length > 0), []);
   const select = (f: Filter) => setFilter((cur) => (cur === f && f !== "all" ? "all" : f));
 
   return (
@@ -77,19 +97,23 @@ export function Boutique() {
             </button>
           </div>
 
-          <ul className="mx-auto mt-6 grid max-w-6xl grid-cols-3 gap-x-2 gap-y-8 sm:grid-cols-5 sm:gap-x-4 lg:grid-cols-9">
-            {OCCASIONS.filter((o) => templatesFor(o.id).length > 0).map((o, i) => {
+          <ul
+            className="mx-auto mt-8 flex max-w-6xl flex-wrap justify-center gap-y-6 sm:gap-y-8"
+            style={{ ["--occ-n" as string]: visibleOccasions.length }}
+          >
+            {visibleOccasions.map((o, i) => {
               const active = filter === o.id;
+              const count = templatesFor(o.id).length;
               return (
-                <li key={o.id} className="flex justify-center">
+                <li key={o.id} className="occ-cell flex min-w-0 basis-1/3 justify-center px-1 sm:basis-1/4 sm:px-2">
                   <button
                     type="button"
                     aria-pressed={active}
                     onClick={() => select(o.id)}
                     style={{ ["--tilt" as string]: TILTS[i % TILTS.length] }}
-                    className="occ-btn group relative flex w-full max-w-[11rem] flex-col items-center rounded-3xl px-1 pb-2 pt-2 outline-offset-4"
+                    className="occ-btn group relative flex w-full min-w-0 max-w-[10.5rem] flex-col items-center justify-start self-stretch rounded-3xl px-1 pb-3 pt-2 outline-offset-4"
                   >
-                    <span className="relative block aspect-square w-[88%]">
+                    <span className="relative block aspect-square w-[84%] shrink-0">
                       {/* champagne halo for the selected object */}
                       <span
                         aria-hidden
@@ -102,31 +126,37 @@ export function Boutique() {
                         }}
                       />
                       <span className="occ-object absolute inset-0 block">
-                        <Art
-                          asset={o.asset}
-                          alt=""
-                          sizes="(min-width:1024px) 170px, 30vw"
-                          className="h-full w-full object-contain drop-shadow-[0_16px_14px_rgba(107,54,87,0.22)]"
-                        />
+                        <span
+                          className="absolute inset-0 block"
+                          style={{ transform: `scale(${OCCASION_SCALE[o.id] ?? 1})` }}
+                        >
+                          <Art
+                            asset={o.asset}
+                            alt=""
+                            sizes="(min-width:1024px) 150px, 40vw"
+                            className="h-full w-full object-contain drop-shadow-[0_16px_14px_rgba(107,54,87,0.22)]"
+                          />
+                        </span>
                       </span>
                     </span>
                     {/* contact shadow on the “shelf” */}
                     <span
                       aria-hidden
-                      className="mt-1 block h-2 w-[56%] rounded-[50%] bg-plum/20 blur-[5px] transition-all duration-500 group-hover:w-[44%] group-hover:opacity-60"
+                      className="mt-1 block h-2 w-[56%] shrink-0 rounded-[50%] bg-plum/20 blur-[5px] transition-all duration-500 group-hover:w-[44%] group-hover:opacity-60"
                     />
                     <span
-                      className={`mt-3 rounded-full px-3 py-1 text-[0.9rem] font-medium transition-colors ${
+                      className={`mt-3 shrink-0 rounded-full px-2 py-1 text-[0.9rem] sm:px-3 font-medium leading-tight transition-colors ${
                         active ? "bg-plum text-ivory" : "text-charcoal/80 group-hover:text-plum"
                       }`}
                     >
                       {o.label}
                     </span>
-                    <span className="mt-1 hidden max-w-[11rem] text-center text-xs leading-snug text-charcoal/75 md:block">
+                    {/* fixed three-line description slot keeps every title and count on shared baselines */}
+                    <span className="mt-1.5 block min-h-[3.9em] flex-1 text-center text-xs leading-[1.3] text-charcoal/75 [text-wrap:balance]">
                       {o.line}
                     </span>
-                    <span className="mt-1 text-[0.72rem] font-medium tracking-wide text-plum/85">
-                      {`${templatesFor(o.id).length} ${templatesFor(o.id).length === 1 ? "experience" : "experiences"}`}
+                    <span className="mt-1 shrink-0 whitespace-nowrap text-[0.7rem] font-medium tracking-normal text-plum/85 sm:text-[0.72rem] sm:tracking-wide">
+                      {`${count} ${count === 1 ? "experience" : "experiences"}`}
                     </span>
                   </button>
                 </li>
