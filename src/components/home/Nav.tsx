@@ -43,7 +43,7 @@ export function Nav() {
   return (
     <header className="sticky top-0 z-50 border-b border-plum/10 bg-ivory/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
-        <Wordmark />
+        <Wordmark priority />
 
         <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
           {LINKS.map((l) => (

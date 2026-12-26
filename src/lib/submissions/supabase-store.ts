@@ -3,6 +3,7 @@ import { adminSupabase } from "@/lib/supabase/admin";
 import { SUBMISSION_LABELS, type SubmissionType } from "./model";
 import type { OutboxRow, OutboxStore } from "./outbox";
 import type { SubmissionRepository, StoredSubmission } from "./repository";
+import { brand } from "@/lib/brand";
 
 /**
  * Durable enquiry storage and notification outbox on Supabase (server credential, tables that no browser role can write).
@@ -41,7 +42,7 @@ type Enq = { id: string; type: SubmissionType; name: string; email: string; phon
 /** Same flat, minimal payload as the inline path: contact details and the product name only. */
 export function payloadFromEnquiry(e: Enq): Record<string, string> {
   const label = SUBMISSION_LABELS[e.type] ?? e.type;
-  const out: Record<string, string> = { _subject: `GiftInATap · ${label}${e.product_name ? ` · ${e.product_name}` : ""}`, submissionId: e.id, type: e.type, typeLabel: label, name: e.name, email: e.email, receivedAt: e.created_at, sourcePage: e.source_page, privacyAcknowledged: "yes" };
+  const out: Record<string, string> = { _subject: `${brand.brandName} · ${label}${e.product_name ? ` · ${e.product_name}` : ""}`, submissionId: e.id, type: e.type, typeLabel: label, name: e.name, email: e.email, receivedAt: e.created_at, sourcePage: e.source_page, privacyAcknowledged: "yes" };
   if (e.phone) out.phone = e.phone;
   if (e.message) out.message = e.message;
   if (e.product_name) { out.productType = e.product_kind ?? "gift"; if (e.product_id) out.productId = e.product_id; out.productName = e.product_name; if (e.configured_price_paise) out.configuredPrice = `₹${(e.configured_price_paise / 100).toLocaleString("en-IN")}`; }

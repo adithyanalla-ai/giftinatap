@@ -355,7 +355,7 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
     <div className="flex min-h-screen flex-col bg-ivory">
       <header ref={hdr} className="sticky top-0 z-40 border-b border-plum/10 bg-ivory/95 backdrop-blur-sm">
         <div className="mx-auto flex min-h-16 max-w-[1500px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
-          <Wordmark />
+          <Wordmark imgClassName="h-9 sm:h-10" />
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
             <label className="sr-only" htmlFor="draft-name">Draft name</label>
             <input id="draft-name" value={name} placeholder="Name this draft" onChange={(e) => doRename(e.target.value)} onBlur={commitName} maxLength={80} className="hidden h-11 w-48 rounded-full border border-plum/20 bg-white px-4 text-sm sm:block" />

@@ -18,7 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="min-h-screen bg-ivory">
       <header className="sticky top-0 z-40 border-b border-plum/10 bg-ivory/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <span className="flex items-center gap-3"><Wordmark /><span className="rounded-full bg-plum px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ivory">Admin</span></span>
+          <span className="flex items-center gap-3"><Wordmark imgClassName="h-9 sm:h-10" /><span className="rounded-full bg-plum px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ivory">Admin</span></span>
           <span className="flex items-center gap-2"><Link href="/" className="hidden min-h-11 items-center px-3 text-sm text-plum underline-offset-4 hover:underline sm:inline-flex">View site</Link><AccountMenu /></span>
         </div>
       </header>

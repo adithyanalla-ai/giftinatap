@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { Wordmark } from "@/components/ui/Wordmark";
 
 /**
  * Shown once after a new sign-in, only to accounts the SERVER has confirmed hold the administrator role as well as the customer role.
@@ -32,6 +33,7 @@ export function WorkspaceChooser({ name, onCustomer, onAdmin }: { name: string |
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center overflow-y-auto bg-midnight/55 p-3 backdrop-blur-sm sm:items-center sm:p-6" data-testid="workspace-chooser">
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby="ws-title" aria-describedby="ws-sub" className="my-auto w-full max-w-2xl rounded-[2rem] bg-ivory p-6 shadow-2xl motion-safe:animate-[fadeUp_.35s_ease-out] sm:p-8">
+        <Wordmark href={null} className="mb-3" imgClassName="h-11" />
         <h2 id="ws-title" className="font-heading text-3xl font-medium text-plum sm:text-4xl">{name ? `Welcome back, ${name}!` : "Welcome back!"}</h2>
         <p id="ws-sub" className="mt-1.5 text-charcoal/80">How would you like to continue today?</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">

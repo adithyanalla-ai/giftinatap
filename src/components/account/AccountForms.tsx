@@ -14,6 +14,7 @@ import { listDrafts, deleteDraft } from "@/lib/storage/drafts";
 import { CloudImport } from "@/components/account/CloudImport";
 import { useAccount, initialsOf, markNewLogin } from "@/components/account/AccountProvider";
 import { Avatar } from "@/components/account/AccountMenu";
+import { brand } from "@/lib/brand";
 
 export type AuthMode = "sign-in" | "sign-up" | "verify-email" | "forgot-password" | "reset-password";
 const COPY: Record<AuthMode, { title: string; lead: string; cta: string }> = {
@@ -113,7 +114,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       </form>
       {mode === "sign-in" && (
         <div className="mt-6 rounded-2xl border border-plum/15 bg-lavender/25 p-4 text-center">
-          <p className="text-sm text-charcoal/85">New to GiftInATap?</p>
+          <p className="text-sm text-charcoal/85">New to {brand.brandName}?</p>
           <Link href={`/account/sign-up${nextQuery}`} data-testid="create-account-cta" className="btn btn-ghost mt-2 w-full">Create an account</Link>
         </div>
       )}

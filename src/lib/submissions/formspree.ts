@@ -1,6 +1,7 @@
 import "server-only";
 import type { ResolvedProduct, SubmissionInput } from "./model";
 import { SUBMISSION_LABELS } from "./model";
+import { brand } from "@/lib/brand";
 
 /** Owner-supplied Formspree form. Override with FORMSPREE_ENDPOINT. The URL is a public form address, not a secret. */
 export const DEFAULT_FORMSPREE_ENDPOINT = "https://formspree.io/f/xljnpgjg";
@@ -12,7 +13,7 @@ export interface DeliveryResult { status: DeliveryStatus; httpStatus?: number }
 /** Flat, minimal notification payload. Never includes photos, letters, recipient responses or secrets. */
 export function buildPayload(submissionId: string, i: SubmissionInput, p: ResolvedProduct, receivedAt: string): Record<string, string> {
   const out: Record<string, string> = {
-    _subject: `GiftInATap · ${SUBMISSION_LABELS[i.type]}${p.productName ? ` · ${p.productName}` : ""}`,
+    _subject: `${brand.brandName} · ${SUBMISSION_LABELS[i.type]}${p.productName ? ` · ${p.productName}` : ""}`,
     submissionId, type: i.type, typeLabel: SUBMISSION_LABELS[i.type], name: i.name, email: i.email, receivedAt, sourcePage: i.sourcePage, privacyAcknowledged: "yes",
   };
   if (i.phone) out.phone = i.phone;

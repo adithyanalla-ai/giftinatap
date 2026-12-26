@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { MediaCard } from "./MediaCard";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { useMediaLibrary } from "./useMediaLibrary";
+import { brand } from "@/lib/brand";
 
 type Filter = "all" | MediaKind;
 type Sort = "new" | "old" | "name" | "big";
@@ -61,7 +62,7 @@ export function MediaLibrary() {
             <input type="file" multiple accept={ALL_ACCEPT} className="sr-only" aria-label="Upload media" onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
           </label>
           <p className="mt-3 text-xs text-charcoal/75">or drop files here · {KIND_LIMITS.image.label} · {KIND_LIMITS.video.label} · MP3, M4A or WAV up to 10 MB</p>
-          <p className="mx-auto mt-2 max-w-xl text-xs text-charcoal/75">Add only photos, video and audio you own or are licensed to use. GiftInATap does not supply music. Files are private to your account until you publish a gift that includes them.</p>
+          <p className="mx-auto mt-2 max-w-xl text-xs text-charcoal/75">Add only photos, video and audio you own or are licensed to use. {brand.brandName} does not supply music. Files are private to your account until you publish a gift that includes them.</p>
         </div>
         <div className="mt-4"><VoiceRecorder busy={saving} onSave={async (b, s) => { setSaving(true); try { await L.upload([b], { name: `Voice message ${new Date().toLocaleDateString()}`, source: "recording", durationSeconds: s }); } finally { setSaving(false); } }} /></div>
         {L.queue.length > 0 && (

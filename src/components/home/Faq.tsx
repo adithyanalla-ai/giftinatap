@@ -1,6 +1,7 @@
+import { brand } from "@/lib/brand";
 const ITEMS: [string, string][] = [
   ["What is an individual digital gift?", "One interactive gifting experience, such as an unwrapping, a scrapbook or a wedding invitation. You personalise it with names, messages and photographs, preview it, and (once publishing opens) pay once to publish it and share a private link. Every individual gift has its own listed price."],
-  ["What is a GiftInATap Signature Gift Pack?", "A curated set of three individual experiences for one combined price that is lower than buying them separately. The pack page shows the exact saving, calculated from the current individual prices."],
+  [`What is a ${brand.brandName} Signature Gift Pack?`, "A curated set of three individual experiences for one combined price that is lower than buying them separately. The pack page shows the exact saving, calculated from the current individual prices."],
   ["How many experiences are included in a pack?", "Exactly three. A pack is three separate gifts, not one long website."],
   ["Can the three gifts be personalised separately?", "Yes. Each experience has its own names, photographs, messages and details. There is an optional \u201cApply recipient details to all gifts\u201d action, and it never overwrites a gift without asking."],
   ["Can I prepare my gifts at different times?", "Yes. You do not have to finish all three at once. Your pack workspace and each gift draft are saved on this device so you can leave and return."],

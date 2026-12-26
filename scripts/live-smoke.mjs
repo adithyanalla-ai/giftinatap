@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GiftInATap live Supabase smoke test. RUN BY THE OWNER, against the dedicated Giftinatap project only.
+  * Tap For Surprise (formerly GiftInATap) live Supabase smoke test. RUN BY THE OWNER, against the dedicated Giftinatap project only.
  *
  *   node scripts/live-smoke.mjs                  # accounts, drafts, isolation, storage, RSVP, enquiry/outbox
  *   (V5.4) also covers My Media (needs migration 0007: reported as SKIPPED, never as passed, when it is not applied) and transaction history

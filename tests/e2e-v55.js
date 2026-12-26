@@ -40,6 +40,7 @@ async function signIn(p, base, email, next) {
   ok("A home: primary links Explore Gifts, Gift Packs, Occasions, How It Works", ["Explore Gifts", "Gift Packs", "Occasions", "How It Works"].every((l) => links.some((x) => x.includes(l))), JSON.stringify(links));
   ok("A home: sound control and Create a Gift present", await p.getByTestId("nav-sound").count() === 1 && await p.locator("header").getByRole("link", { name: "Create a Gift" }).count() >= 1);
   // Accounts are not configured in this build, so the header must fail safe: Log in is still offered and leads to an honest page.
+  await p.getByTestId("login-link").waitFor({ state: "visible", timeout: 8000 }).catch(() => {}); // the header shows a neutral placeholder until the session check settles
   ok("A home: Log in is visible in the header", await p.getByTestId("login-link").isVisible());
   await p.getByTestId("login-link").click(); await p.waitForURL(/\/account\/sign-in/, { timeout: 10000 }); await p.waitForLoadState("networkidle");
   ok("A Log in opens the existing sign-in page", /\/account\/sign-in/.test(p.url()));
@@ -49,7 +50,7 @@ async function signIn(p, base, email, next) {
   ok("A Create an account opens sign-up", /\/account\/sign-up/.test(p.url()));
 
   for (const w of [320, 390, 768, 1024, 1280]) {
-    const q = await ctx(b, w, 800); await q.goto(BASE, { waitUntil: "networkidle" });
+    const q = await ctx(b, w, 800); await q.goto(BASE, { waitUntil: "networkidle" }); await q.getByTestId("login-link").waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
     ok(`A home @${w}: Log in reachable without crowding (no overflow)`, await q.getByTestId("login-link").isVisible() && await overflow(q) <= 1, String(await overflow(q)));
     if (w < 1024) { await q.getByRole("button", { name: "Open menu" }).click(); ok(`A home @${w}: mobile menu offers Log in and Create an account`, await q.locator("#mobile-menu").getByRole("link", { name: "Log in" }).isVisible() && await q.locator("#mobile-menu").getByRole("link", { name: "Create an account" }).isVisible()); }
     await q.context().close();
@@ -148,6 +149,7 @@ async function signIn(p, base, email, next) {
     ok("B dual-role: workspace selection popup appears after login", await ch.isVisible());
     ok("B popup: heading uses the display name and asks how to continue", /Welcome back, Dev Menon!/.test(await ch.innerText()) && /How would you like to continue today\?/.test(await ch.innerText()));
     ok("B popup: both cards with the required wording", /Create gifts, personalise memories and manage your purchases\./.test(await ch.innerText()) && /Manage the platform, customers, orders and enquiries\./.test(await ch.innerText()) && /Continue as Customer/.test(await ch.innerText()) && /Continue as Administrator/.test(await ch.innerText()));
+    ok("B popup: shows the approved Tap For Surprise symbol", await ch.locator('img[alt="Tap For Surprise"]').evaluate((i) => i.complete && i.naturalWidth > 0));
     ok("B popup: accessible dialog (role, modal, label) with focus inside", await p.evaluate(() => { const d = document.querySelector('[role="dialog"]'); return !!d && d.getAttribute("aria-modal") === "true" && !!d.getAttribute("aria-labelledby") && d.contains(document.activeElement); }));
     await p.keyboard.press("Tab"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab");
     ok("B popup: focus is trapped inside the dialog", await p.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement)));
@@ -173,6 +175,7 @@ async function signIn(p, base, email, next) {
     ok("B menu offers Switch to Administrator", /Switch to Administrator/.test(await p.getByTestId("account-menu").innerText()));
     await p.getByTestId("switch-workspace").click(); await p.waitForURL(/\/admin\/overview/, { timeout: 8000 }); await p.waitForLoadState("networkidle");
     ok("B switch to Administrator: opens the dashboard without a second password", /\/admin\/overview/.test(p.url()) && await p.getByTestId("admin-nav").isVisible());
+    ok("B admin header shows the Tap For Surprise logo", await p.locator('header [data-testid="brand-logo"] img').first().evaluate((i) => i.complete && i.naturalWidth > 0));
     ok("B admin workspace: Admin indicator, dedicated navigation", await p.locator("header").getByText("Admin", { exact: true }).first().isVisible() && /Gift packs/.test(await p.getByTestId("admin-nav").innerText()) && /Notification outbox/.test(await p.getByTestId("admin-nav").innerText()) && /Audit logs/.test(await p.getByTestId("admin-nav").innerText()));
     await p.getByTestId("account-button").click();
     const am = await p.getByTestId("account-menu").innerText();

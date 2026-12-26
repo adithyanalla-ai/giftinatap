@@ -20,7 +20,7 @@ export function SharePanel({ url, title = "A gift for you" }: { url: string; tit
   };
   const download = async () => {
     const png = await qrPngDataUrl(url); if (!png) return;
-    const a = document.createElement("a"); a.href = png; a.download = "giftinatap-qr.png"; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement("a"); a.href = png; a.download = "tap-for-surprise-qr.png"; document.body.appendChild(a); a.click(); a.remove();
     setMsg("QR code downloaded.");
   };
   return (

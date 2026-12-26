@@ -11,7 +11,7 @@ export function Footer() {
     <footer className="on-dark bg-midnight text-ivory">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
-          <Wordmark tone="ivory" />
+          <Wordmark tone="ivory" imgClassName="h-12 sm:h-14" />
           <p className="mt-4 max-w-xs font-heading text-lg italic text-ivory/80">{siteConfig.tagline}</p>
         </div>
 

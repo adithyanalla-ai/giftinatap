@@ -1,3 +1,5 @@
+import { brand } from "@/lib/brand";
+
 /**
  * Central, configurable business settings. Nothing here is invented:
  * contact channels stay empty until the business sets them via env vars,
@@ -13,8 +15,8 @@ function resolveSiteUrl(): string {
 }
 
 export const siteConfig = {
-  name: "GiftInATap",
-  tagline: "A little tap. A big surprise.",
+  name: brand.brandName,
+  tagline: brand.brandTagline,
   description:
     "Turn your favourite memories, heartfelt words and special moments into a magical personalised website made just for them.",
   url: resolveSiteUrl(),

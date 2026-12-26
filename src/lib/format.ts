@@ -125,7 +125,7 @@ export function buildIcs(o: { title: string; start: Date; durationMinutes?: numb
   const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
   const end = new Date(o.start.getTime() + (o.durationMinutes ?? 180) * 60000);
   return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GiftInATap//EN", "BEGIN:VEVENT",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tap For Surprise//EN", "BEGIN:VEVENT",
     `UID:${o.uid ?? `${o.start.getTime()}@giftinatap`}`, `DTSTAMP:${z(new Date())}`,
     `DTSTART:${z(o.start)}`, `DTEND:${z(end)}`, `SUMMARY:${esc(o.title)}`,
     ...(o.location ? [`LOCATION:${esc(o.location)}`] : []),

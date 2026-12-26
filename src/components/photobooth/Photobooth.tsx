@@ -134,7 +134,7 @@ export function Photobooth({ open, onClose, onUse, title = "Photobooth", frameCa
     if (!photo) return;
     const framed = await polaroidBlob(photo, caption.trim() || frameCaption);
     const u = URL.createObjectURL(framed);
-    const a = document.createElement("a"); a.href = u; a.download = "giftinatap-polaroid.jpg"; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement("a"); a.href = u; a.download = "tap-for-surprise-polaroid.jpg"; document.body.appendChild(a); a.click(); a.remove();
     window.setTimeout(() => URL.revokeObjectURL(u), 1500);
     setNote("Saved to your downloads. It stays on this device.");
   };

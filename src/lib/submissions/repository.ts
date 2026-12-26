@@ -5,7 +5,7 @@ import type { DeliveryResult } from "./formspree";
 /**
  * Submission persistence contract for the FUTURE Supabase dual-delivery mode.
  *
- *   formspree-only (today):  validate → deliver to Formspree → respond.        Nothing is stored by GiftInATap.
+ *   formspree-only (today):  validate → deliver to Formspree → respond.        Nothing is stored by Tap For Surprise.
  *   supabase+formspree (later): validate → insert authoritative row (unique request_key) → enqueue outbox →
  *                               deliver notification → record result → retry from the outbox with backoff.
  *

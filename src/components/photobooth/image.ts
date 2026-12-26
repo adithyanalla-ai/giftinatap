@@ -19,7 +19,7 @@ export async function fileToJpeg(file: File): Promise<Blob> {
   try { return await toJpeg(bmp, bmp.width, bmp.height); } finally { bmp.close(); }
 }
 
-/** A downloadable Polaroid: white card, the photo, a handwritten caption and a small GiftInATap mark. */
+/** A downloadable Polaroid: white card, the photo, a handwritten caption and no platform mark. */
 /** Frames the photo in the Asset 95 Polaroid (transparent overlay; photo drawn behind its measured aperture). */
 export async function polaroidBlob(photo: Blob, caption: string): Promise<Blob> {
   const bmp = await createImageBitmap(photo);
