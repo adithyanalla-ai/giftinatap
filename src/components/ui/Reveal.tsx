@@ -22,7 +22,7 @@ export function Reveal({ children, delay = 0, className = "", as: Tag = "div" }:
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
-          if (e.isIntersecting) {
+          if (e.isIntersecting || e.boundingClientRect.top < 0) {
             e.target.classList.add("is-in");
             io.unobserve(e.target);
           }

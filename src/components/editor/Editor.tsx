@@ -392,10 +392,10 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
           <h1 className="mt-1 text-3xl font-medium text-midnight">{meta.name}</h1>
           {restored ? <p className="mt-2 text-sm text-charcoal/80">{restored}</p> : <p className="mt-2 text-sm text-charcoal/80">You are starting from the sample. Replace the words with your own; the preview updates as you type.</p>}
 
-          <ol className="mt-5 flex gap-1 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible" aria-label="Steps">
+          <ol className="mt-5 flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-3 lg:overflow-visible" aria-label="Steps">
             {steps.map((s, i) => (
-              <li key={s} className="shrink-0">
-                <button type="button" onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={`min-h-11 rounded-full px-4 text-sm ${i === step ? "bg-plum text-ivory" : "border border-plum/20 text-plum"}`}>
+              <li key={s} className="shrink-0 snap-start lg:shrink">
+                <button type="button" onClick={(e) => { setStep(i); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }} aria-current={i === step ? "step" : undefined} className={`min-h-11 rounded-full px-4 text-center text-sm leading-tight lg:w-full lg:px-2 ${i === step ? "bg-plum text-ivory" : "border border-plum/20 text-plum"}`}>
                   <span aria-hidden className="mr-1.5 opacity-70">{i + 1}</span>{STEP_LABEL[s]}
                 </button>
               </li>
