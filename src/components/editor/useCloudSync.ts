@@ -10,6 +10,7 @@ export type CloudState =
   | { kind: "off" }
   | { kind: "signed-out" }
   | { kind: "idle" }
+  | { kind: "pending" }
   | { kind: "syncing" }
   | { kind: "synced"; at: number }
   | { kind: "offline"; text: string }
@@ -61,6 +62,8 @@ export function useCloudSync() {
   const schedule = useCallback((localId: string, delay = 2500) => {
     if (timer.current) window.clearTimeout(timer.current);
     if (!signedIn.current || held.current) return;
+    // The last confirmed save no longer describes the draft: say so until the next save is confirmed by the server.
+    setState((s) => (s.kind === "conflict" || s.kind === "locked" ? s : { kind: "pending" }));
     timer.current = window.setTimeout(() => void run(localId), delay);
   }, [run]);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);

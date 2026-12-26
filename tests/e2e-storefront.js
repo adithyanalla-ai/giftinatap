@@ -86,7 +86,7 @@ const PACKS = [
   p = await page(b, { viewport: { width: 1440, height: 900 } }); await p.goto(`${BASE}/packs/wedding-story-pack`, { waitUntil: "networkidle" });
   await p.getByRole("link", { name: "Personalise This Pack" }).click(); await p.waitForURL(/\/create\/pack\/wedding-story-pack/); await p.waitForSelector('[data-testid="pack-slot"]');
   ok("workspace: exactly three slots, all not started", await p.locator('[data-testid="pack-slot"]').count() === 3 && (await p.locator('[data-testid="slot-status"]').allTextContents()).every((t) => t === "Not started"));
-  ok("workspace: not-a-purchase notice and local-only wording", /not a purchase/i.test(await p.locator("main").innerText()) && /this browser only/i.test(await p.locator("main").innerText()));
+  ok("workspace: not-a-purchase notice and on-this-device wording (V5.8 copy; a guest pack is never described as saved to an account)", /not a purchase/i.test(await p.locator("main").innerText()) && /saved on this device/i.test(await p.locator("main").innerText()) && !/saved to your account/i.test(await p.locator("main").innerText()));
   await p.waitForFunction(() => /[?&]p=/.test(location.search)); const packUrl = p.url();
   const draftsKey = await p.evaluate(() => JSON.parse(localStorage.getItem("giat:packs:v1")).length);
   // reopening the same pack resumes it (no duplicate)

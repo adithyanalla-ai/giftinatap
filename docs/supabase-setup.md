@@ -39,7 +39,7 @@ Set these in Vercel (Project, Settings, Environment Variables). Use Preview valu
 | `NEXT_PUBLIC_DATABASE_ENABLED` | public | `true` once migrations are applied and verified |
 | `NEXT_PUBLIC_STORAGE_ENABLED` | public | `true` once the bucket policies are verified |
 | `NEXT_PUBLIC_PUBLISHING_ENABLED` | public | keep `false` until payments and entitlements are live |
-| `NEXT_PUBLIC_SITE_URL` | public | canonical origin, for example `https://giftinatap.vercel.app`; used by the sitemap, robots and share links. Falls back to the Vercel production host |
+| `NEXT_PUBLIC_SITE_URL` | public | canonical origin, for example `https://tapforsurprise.com`; used by the sitemap, robots and share links. Falls back to the Vercel production host |
 | `FORMSPREE_ENDPOINT` | server | enquiry notification endpoint |
 | `SUBMISSION_RATE_MAX` | server | enquiries per 10 minutes per client (default 5) |
 | `ADMIN_EMAILS` | server | allow-list that is checked **in addition to** the `admin` database role |

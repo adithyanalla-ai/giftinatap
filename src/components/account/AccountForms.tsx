@@ -134,6 +134,9 @@ export function AccountSettings({ section = "all" }: { section?: "all" | "profil
   const [msg, setMsg] = useState("");
   const [me, setMe] = useState<Session | null | undefined>(undefined);
   const [display, setDisplay] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [saved, setSaved] = useState({ display: "", full: "" });
+  const [saving, setSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<null | { ok: boolean; text: string }>(null);
   const router = useRouter();
   const account = useAccount();
@@ -148,22 +151,32 @@ export function AccountSettings({ section = "all" }: { section?: "all" | "profil
       if (!live) return;
       setMe(s);
       if (s) {
-        const { data } = await browserSupabase()!.from("profiles").select("display_name").eq("id", s.userId).maybeSingle();
-        if (live) setDisplay((data as { display_name?: string } | null)?.display_name ?? "");
+        const { data } = await browserSupabase()!.from("profiles").select("display_name, full_name").eq("id", s.userId).maybeSingle();
+        const row = data as { display_name?: string | null; full_name?: string | null } | null;
+        if (live) { const v = { display: row?.display_name ?? "", full: row?.full_name ?? "" }; setDisplay(v.display); setFullName(v.full); setSaved(v); }
       }
     })();
     if (new URLSearchParams(window.location.search).get("confirmed") === "1") setMsg("Your email is confirmed. You are signed in.");
     return () => { live = false; };
   }, [available]);
 
+  const dirty = display.trim() !== saved.display.trim() || fullName.trim() !== saved.full.trim();
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    const name = display.trim();
-    if ([...name].length > 80) return setProfileMsg({ ok: false, text: "Keep your name under 80 characters." });
-    const { error } = await browserSupabase()!.from("profiles").update({ display_name: name || null }).eq("id", me!.userId);
-    setProfileMsg(error ? { ok: false, text: "We couldn't save that. Please try again." } : { ok: true, text: "Profile saved." });
-    if (!error) void account.refresh();
+    const name = display.trim(), full = fullName.trim();
+    if ([...name].length > 80) return setProfileMsg({ ok: false, text: "Keep your display name under 80 characters." });
+    if ([...full].length > 80) return setProfileMsg({ ok: false, text: "Keep your full name under 80 characters." });
+    if (/[<>\u0000-\u001f]/.test(name + full)) return setProfileMsg({ ok: false, text: "Names can't contain angle brackets or control characters." });
+    setSaving(true); setProfileMsg(null);
+    // Only the two columns the database grants to customers are sent; the row filter is repeated by row-level security.
+    const { data, error } = await browserSupabase()!.from("profiles").update({ display_name: name || null, full_name: full || null }).eq("id", me!.userId).select("display_name, full_name");
+    setSaving(false);
+    if (error || !data?.length) return setProfileMsg({ ok: false, text: "We couldn't save that. Your changes are still here; please try again." });
+    setSaved({ display: name, full: full }); setDisplay(name); setFullName(full);
+    setProfileMsg({ ok: true, text: "Profile saved." });
+    void account.refresh();
   };
+  const cancelProfile = () => { setDisplay(saved.display); setFullName(saved.full); setProfileMsg(null); };
   const signOut = async () => { try { await account.signOut(); } catch (x) { setMsg(x instanceof AuthFailure ? x.message : "We couldn't sign you out. Please try again."); } };
 
   return (
@@ -176,9 +189,13 @@ export function AccountSettings({ section = "all" }: { section?: "all" | "profil
         <>
           {section !== "privacy" && <section className="mt-6 rounded-3xl border border-plum/15 bg-white p-6" aria-labelledby="acc-h">
             <div className="flex items-center gap-4"><Avatar initials={initialsOf(display) ?? account.initials} className="h-14 w-14 text-xl" /><div className="min-w-0"><h2 id="acc-h" className="text-xl font-medium">Account</h2><p className="mt-0.5 break-words text-sm text-charcoal/80" data-testid="profile-email">{me.email}{me.emailVerified ? " · email confirmed" : " · email not confirmed yet"}</p></div></div>
-            <form onSubmit={saveProfile} className="mt-4 flex max-w-md flex-wrap items-end gap-3">
-              <div className="min-w-0 flex-1"><label htmlFor="dn" className="mb-1 block text-sm font-medium">Display name</label><input id="dn" value={display} onChange={(e) => { setDisplay(e.target.value); setProfileMsg(null); }} maxLength={80} autoComplete="name" className="w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base focus:border-plum focus:outline-none" /></div>
-              <button className="btn btn-primary !min-h-11 text-sm">Save</button>
+            <form onSubmit={saveProfile} className="mt-4 grid max-w-md gap-4" data-testid="profile-form">
+              <div><label htmlFor="dn" className="mb-1 block text-sm font-medium">Display name</label><input id="dn" value={display} onChange={(e) => { setDisplay(e.target.value); setProfileMsg(null); }} maxLength={80} autoComplete="nickname" aria-describedby="dn-h" className="w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base focus:border-plum focus:outline-none" /><p id="dn-h" className="mt-1 text-xs text-charcoal/70">Shown in your greeting and account menu.</p></div>
+              <div><label htmlFor="fn" className="mb-1 block text-sm font-medium">Full name <span className="font-normal text-charcoal/70">(optional)</span></label><input id="fn" value={fullName} onChange={(e) => { setFullName(e.target.value); setProfileMsg(null); }} maxLength={80} autoComplete="name" aria-describedby="fn-h" className="w-full rounded-xl border border-plum/20 bg-white px-4 py-3 text-base focus:border-plum focus:outline-none" /><p id="fn-h" className="mt-1 text-xs text-charcoal/70">Used on receipts and when our team contacts you. Never shown on a gift.</p></div>
+              <div className="flex flex-wrap gap-3">
+                <button disabled={!dirty || saving} className="btn btn-primary !min-h-11 text-sm disabled:opacity-50" data-testid="profile-save">{saving ? "Saving…" : "Save changes"}</button>
+                <button type="button" onClick={cancelProfile} disabled={!dirty || saving} className="btn btn-ghost !min-h-11 text-sm disabled:opacity-50" data-testid="profile-cancel">Cancel changes</button>
+              </div>
             </form>
             {profileMsg && <p role={profileMsg.ok ? "status" : "alert"} className={`mt-2 text-sm ${profileMsg.ok ? "text-plum" : "text-red-700"}`}>{profileMsg.text}</p>}
             <div className="mt-5 flex flex-wrap gap-3">

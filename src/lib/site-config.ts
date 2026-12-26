@@ -21,7 +21,8 @@ export const siteConfig = {
     "Turn your favourite memories, heartfelt words and special moments into a magical personalised website made just for them.",
   url: resolveSiteUrl(),
   contact: {
-    email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
+    /** The owner-confirmed business mailbox. NEXT_PUBLIC_CONTACT_EMAIL overrides it (set it empty to hide the address). */
+    email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "connect@tapforsurprise.com",
     phone: process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "",
     instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "",
   },

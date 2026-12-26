@@ -1,11 +1,11 @@
 "use client";
 
-import { getViewer, isMine } from "./owner";
+import { getViewer, isClaimable, isMine } from "./owner";
 import { getPack } from "@/lib/catalog/packs";
 import { validateContent } from "@/lib/gifts/validate";
 import { cloneSample, getTemplate } from "@/lib/templates/registry";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
-import { createDraft, deleteDraft, getDraft, saveDraftContent } from "./drafts";
+import { claimDraft, createDraft, deleteDraft, getDraft, listGuestDrafts, saveDraftContent } from "./drafts";
 
 /**
  * LOCAL pack drafts: a workspace that associates exactly three gift slots with one Signature Gift Pack.
@@ -31,6 +31,23 @@ const read = (): PackDraft[] => readAll().filter((p) => isMine(p.owner));
 function write(list: PackDraft[]): boolean { try { ls()?.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } }
 
 export const listPackDrafts = (): PackDraft[] => read().sort((a, b) => b.updatedAt - a.updatedAt);
+/** Guest pack workspaces on this browser, offered to a signed-in customer ONLY for an explicit, confirmed claim. */
+export const listGuestPackDrafts = (): PackDraft[] =>
+  typeof getViewer() === "string" ? readAll().filter((p) => p.status === "draft" && isClaimable(p.owner)).sort((a, b) => b.updatedAt - a.updatedAt) : [];
+/**
+ * Moves ONE guest pack workspace and its guest gift drafts into the signed-in customer's ownership. Only called from an explicit
+ * confirmation. Slot drafts that already belong to someone else are never touched, and nothing is deleted from this device.
+ */
+export function claimPackDraft(id: string): { claimed: boolean; gifts: number } {
+  const v = getViewer(); if (typeof v !== "string") return { claimed: false, gifts: 0 };
+  const pack = readAll().find((p) => p.id === id);
+  if (!pack || !isClaimable(pack.owner)) return { claimed: false, gifts: 0 };
+  const guestIds = new Set(listGuestDrafts().map((d) => d.id));
+  let gifts = 0;
+  for (const s of pack.slots) if (s.draftId && guestIds.has(s.draftId) && claimDraft(s.draftId)) gifts++;
+  const ok = write(readAll().map((p) => (p.id === id && isClaimable(p.owner) ? { ...p, owner: v } : p)));
+  return { claimed: ok, gifts };
+}
 export const getPackDraft = (id: string): PackDraft | null => read().find((p) => p.id === id) ?? null;
 /** The newest active pack draft for a pack, so opening the same pack again resumes it rather than duplicating it. */
 export const activePackDraftFor = (packId: string): PackDraft | null => listPackDrafts().find((p) => p.packId === packId && p.status === "draft") ?? null;

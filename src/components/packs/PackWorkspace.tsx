@@ -1,5 +1,8 @@
 "use client";
-import { ViewerReady } from "@/components/account/AccountProvider";
+import { ViewerReady, useAccount } from "@/components/account/AccountProvider";
+import { cloudDeps } from "@/lib/cloud/client";
+import { CloudError } from "@/lib/cloud/errors";
+import { pushPackDraft } from "@/lib/cloud/packs";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,6 +40,20 @@ function Inner({ packId }: { packId: string }) {
   const [confirmApply, setConfirmApply] = useState(false);
   const [msg, setMsg] = useState("");
   const wanted = params.get("p");
+  const { status: acct } = useAccount();
+  const cloudOn = acct === "signed-in" && !!cloudDeps({ storage: false });
+  // Honest save state: "saved" appears only after the server confirmed the workspace and every gift link write.
+  const [cloud, setCloud] = useState<{ kind: "idle" | "saving" | "saved" | "failed"; text?: string; at?: number }>({ kind: "idle" });
+  const saveToAccount = useCallback(async (id: string) => {
+    const d = cloudDeps(); if (!d) return;
+    setCloud({ kind: "saving" });
+    try {
+      const r = await pushPackDraft(d, id);
+      setCloud(r.conflicts ? { kind: "failed", text: `${r.conflicts} gift${r.conflicts === 1 ? " differs" : "s differ"} from a newer version in your account, so ${r.conflicts === 1 ? "it was" : "they were"} not overwritten. Open that gift to choose which version to keep.` } : { kind: "saved", at: Date.now() });
+    } catch (e) {
+      setCloud({ kind: "failed", text: e instanceof CloudError ? e.message : "We couldn't reach your account. Your pack is safe on this device." });
+    }
+  }, []);
 
   // Resume the requested/active draft; create one only if none exists (opening the same pack twice never duplicates).
   useEffect(() => {
@@ -45,6 +62,8 @@ function Inner({ packId }: { packId: string }) {
     setDraft(d); setRename(d.name);
     if (wanted !== d.id) window.history.replaceState(null, "", `?p=${d.id}`);
   }, [pack.id, wanted]);
+  const draftId = draft?.id;
+  useEffect(() => { if (cloudOn && draftId) { const t = window.setTimeout(() => void saveToAccount(draftId), 600); return () => window.clearTimeout(t); } }, [cloudOn, draftId, saveToAccount]);
   const refresh = useCallback(() => { if (draft) { setDraft(getPackDraft(draft.id)); bump((n) => n + 1); } }, [draft]);
 
   if (failed) return <AppShell><Notice tone="warn" title="This browser blocked saving">Gift pack drafts need site storage. Enable it for this site and try again.</Notice></AppShell>;
@@ -87,7 +106,15 @@ function Inner({ packId }: { packId: string }) {
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-medium text-midnight sm:text-4xl">{draft.name}</h1>
           </div>
-          <div className="mt-3"><Notice title="A local draft, not a purchase">Your pack draft and its three gifts are saved in this browser only. Nothing is uploaded, charged or published, and you can leave and come back any time. Each gift is personalised separately.</Notice></div>
+          <div className="mt-3"><Notice title="A draft, not a purchase">Your pack draft and its three gifts are always saved on this device. Nothing is charged or published, and you can leave and come back any time. Each gift is personalised separately.</Notice></div>
+          {cloudOn && (
+            <p data-testid="pack-cloud-status" role="status" className={`mt-3 rounded-xl px-4 py-2.5 text-sm ${cloud.kind === "failed" ? "bg-amber-50 text-amber-900" : "bg-lavender/30 text-charcoal/90"}`}>
+              {cloud.kind === "saving" && "Saving this pack to your account…"}
+              {cloud.kind === "saved" && `Saved to your account · ${new Date(cloud.at ?? Date.now()).toLocaleTimeString()}. Open it on any device you sign in on.`}
+              {cloud.kind === "failed" && <>{cloud.text} <button type="button" className="text-plum underline" onClick={() => saveToAccount(draft.id)}>Try again</button></>}
+              {cloud.kind === "idle" && "Not saved to your account yet."}
+            </p>
+          )}
 
           <ul className="mt-5 space-y-4">
             {draft.slots.map((s) => {
