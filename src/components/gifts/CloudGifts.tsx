@@ -8,7 +8,7 @@ import { cloudDeps } from "@/lib/cloud/client";
 import { CloudError } from "@/lib/cloud/errors";
 import { createCloudGift, deleteCloudGift, listCloudGifts, renameCloudGift, setCloudStatus, type CloudGift } from "@/lib/cloud/gifts";
 import { removeObjects } from "@/lib/cloud/media";
-import { deleteCloudPack, listCloudPacks, pullCloudPack, type CloudPack } from "@/lib/cloud/packs";
+import { deleteCloudPack, listCloudPacks, pullCloudPack, setPackArchived, type CloudPack } from "@/lib/cloud/packs";
 import { pullCloudGift, unlink, localIdForGift } from "@/lib/cloud/sync";
 import { getPack } from "@/lib/catalog/packs";
 import { getTemplate } from "@/lib/templates/registry";
@@ -72,22 +72,24 @@ export function CloudGifts({ tab, packLinkedIds, lib = { q: "", sort: "recent" }
   const ts = (g: CloudGift) => Date.parse(g.updatedAt);
   const shown = gifts.filter((g) => !packGiftIds.has(g.id) && inTab(g) && (!qn || g.name.toLowerCase().includes(qn) || (getTemplate(g.templateId)?.name ?? "").toLowerCase().includes(qn)))
     .sort((a, b) => lib.sort === "name" ? a.name.localeCompare(b.name) : lib.sort === "oldest" ? ts(a) - ts(b) : ts(b) - ts(a));
-  const showPacks = tab === "all" || tab === "packs" || tab === "drafts";
+  const showPacks = tab === "all" || tab === "packs" || tab === "drafts" || tab === "archived";
+  const packsShown = packs.filter((p) => (tab === "archived" ? !!p.archivedAt : !p.archivedAt));
   void linked;
 
   return (
     <section className="mt-6" aria-label="Saved in your account">
       <h2 className="text-2xl font-medium text-midnight">Saved to your account</h2>
       <p role="status" className="mt-1 text-sm text-plum">{msg}</p>
-      {shown.length === 0 && (!showPacks || packs.length === 0) && <p className="mt-3 rounded-2xl border border-dashed border-plum/25 bg-white/60 p-5 text-sm text-charcoal/80">{tab === "published" ? "Nothing is published yet. A gift is published from its page once your account holds a publish credit for it." : "Nothing here yet. Gifts you save while signed in appear here on every device."}</p>}
-      {showPacks && packs.length > 0 && (
+      {shown.length === 0 && (!showPacks || packsShown.length === 0) && <p className="mt-3 rounded-2xl border border-dashed border-plum/25 bg-white/60 p-5 text-sm text-charcoal/80">{tab === "published" ? "Nothing is published yet. A gift is published from its page once your account holds a publish credit for it." : "Nothing here yet. Gifts you save while signed in appear here on every device."}</p>}
+      {showPacks && packsShown.length > 0 && (
         <ul className="mt-3 grid gap-4 lg:grid-cols-2" aria-label="Gift pack workspaces in your account">
-          {packs.map((p) => (
+          {packsShown.map((p) => (
             <li key={p.id} className="rounded-3xl border border-plum/15 bg-white p-5 shadow-soft">
               <h3 className="text-xl font-medium text-midnight">{p.name}</h3>
               <p className="mt-1 text-sm text-charcoal/75">{getPack(p.packId)?.name ?? "Gift pack"} · not purchased · {p.slots.filter((s) => s.hasContent).length} of 3 gifts started</p>
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 <button type="button" disabled={busy === p.id} className="btn btn-primary !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => act(p.id, "Pack opened on this device.", async () => { const l = await pullCloudPack(db(), p.id); window.location.assign(`/create/pack/${getPack(p.packId)!.slug}?p=${l.id}`); })}>Open on this device</button>
+                <button type="button" disabled={busy === p.id} data-testid="pack-archive" className="min-h-11 px-2 text-plum underline-offset-4 hover:underline" onClick={() => act(p.id, p.archivedAt ? "Pack restored." : "Pack archived. Its gifts are untouched.", () => setPackArchived(db(), p.id, !p.archivedAt))}>{p.archivedAt ? "Restore" : "Archive"}</button>
                 <button type="button" className="min-h-11 px-2 text-[#9b2c3f] underline-offset-4 hover:underline" onClick={() => setDelPack(p)}>Delete</button>
               </div>
             </li>

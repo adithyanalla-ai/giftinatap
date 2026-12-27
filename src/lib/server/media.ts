@@ -69,3 +69,28 @@ export async function sweepLibrary(admin: SupabaseClient, now = Date.now()): Pro
   }
   return { removedObjects, abandoned, errors };
 }
+
+export interface LibraryReport { dryRun: true; queuedObjects: number; queuedButStillReferenced: number; abandonedPending: number; abandonedButReferenced: number; wouldRemove: number; note: string }
+/**
+ * Read-only maintenance report (V5.9). Counts what a sweep WOULD remove and flags anything still referenced by a gift, a library row or a
+ * published snapshot, which a sweep must never touch. It deletes nothing.
+ */
+export async function reportLibrary(admin: SupabaseClient, now = Date.now()): Promise<LibraryReport> {
+  const q = await admin.from("media_deletions").select("storage_path").limit(500);
+  const paths = ((q.data ?? []) as { storage_path: string }[]).map((r) => r.storage_path);
+  let referenced = 0;
+  if (paths.length) {
+    const [a, g] = await Promise.all([
+      admin.from("media_assets").select("storage_path").in("storage_path", paths),
+      admin.from("gift_media").select("storage_path").in("storage_path", paths),
+    ]);
+    const live = new Set([...(a.data ?? []), ...(g.data ?? [])].map((r: { storage_path: string }) => r.storage_path));
+    referenced = paths.filter((p) => live.has(p)).length;
+  }
+  const cutoff = new Date(now - 2 * 3600_000).toISOString();
+  const stale = await admin.from("media_assets").select("id, storage_path").eq("status", "pending").lt("created_at", cutoff).limit(500);
+  const sp = ((stale.data ?? []) as { id: string; storage_path: string }[]);
+  let staleRef = 0;
+  if (sp.length) { const used = await admin.from("gift_media").select("storage_path").in("storage_path", sp.map((x) => x.storage_path)); staleRef = (used.data ?? []).length; }
+  return { dryRun: true, queuedObjects: paths.length, queuedButStillReferenced: referenced, abandonedPending: sp.length, abandonedButReferenced: staleRef, wouldRemove: paths.length - referenced + sp.length - staleRef, note: "Report only. Nothing was deleted. Set MEDIA_CLEANUP_ENABLED=true to let this endpoint run the sweep." };
+}

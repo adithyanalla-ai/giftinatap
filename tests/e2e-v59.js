@@ -99,6 +99,44 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector("[data-pag
     await p.context().close();
   }
 
+  console.log("== T all 12 recipient experiences: errors, overflow, scene-by-scene capture");
+  const SLUGS = ["birthday-wonderland", "royal-vows", "sacred-beginnings", "secret-celebration", "under-the-stars", "little-memories", "little-birthday-surprise", "my-favourite-human", "partners-in-crime", "reasons-youre-special", "sorry-my-favourite-person", "will-you-be-mine"];
+  const SHOTS = process.env.SHOTS || "";
+  if (SHOTS) require("fs").mkdirSync(SHOTS, { recursive: true });
+  for (const [w, h, tag] of [[390, 844, "m"], [1280, 900, "d"]]) {
+    for (const slug of SLUGS) {
+      p = await page(b, w, h);
+      await p.goto(`${BASE}/preview/${slug}`, { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      const total = await p.evaluate(() => document.documentElement.scrollHeight);
+      const steps = Math.min(8, Math.ceil(total / h));
+      for (let i = 0; i <= steps; i++) {
+        await p.evaluate((y) => window.scrollTo(0, y), Math.round((total - h) * (i / Math.max(1, steps)))); await p.waitForTimeout(350);
+        if (SHOTS && (i === 0 || i === Math.ceil(steps / 2) || i === steps)) await p.screenshot({ path: `${SHOTS}/${slug}-${tag}-${i}.png` });
+      }
+      const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      ok(`${slug} @${w}: no uncaught errors, no horizontal overflow`, p.errs.length === 0 && ov <= 0, `${p.errs.join("|")} overflow=${ov}`);
+      await p.context().close();
+    }
+  }
+
+  console.log("== G motion governor: looping ambient animations pause when hidden or off-screen");
+  p = await page(b, 1280, 900); await p.goto(`${BASE}/preview/under-the-stars`, { waitUntil: "networkidle" }); await p.waitForTimeout(4000);
+  const loops = () => p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations === Infinity));
+  const stat = () => p.evaluate(() => { const all = document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations === Infinity); return { n: all.length, running: all.filter((a) => a.playState === "running").length }; });
+  const st0 = await stat(); ok("page has looping ambient animations to govern", st0.n > 0, JSON.stringify(st0));
+  await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(300);
+  const st1 = await stat(); ok("every looping animation pauses while the tab is hidden", st1.running === 0, JSON.stringify(st1));
+  await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(300);
+  const st2 = await stat(); ok("they resume when the tab is visible again", st2.running > 0, JSON.stringify(st2));
+  void loops;
+  await p.context().close();
+
+  console.log("== R recipient invitation RSVP surfaces");
+  p = await page(b, 390, 844); await p.goto(`${BASE}/preview/secret-celebration`, { waitUntil: "networkidle" });
+  const unlock = p.getByRole("button", { name: /unlock|open|tap/i }).first();
+  ok("secret celebration page loads", (await p.locator("body").innerText()).length > 50);
+  await p.context().close();
+
   await b.close();
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

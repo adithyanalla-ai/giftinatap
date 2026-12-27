@@ -19,14 +19,18 @@ const setLink = (localId: string, wsId: string) => { try { ls()?.setItem(KEY, JS
 export const packWorkspaceFor = (localId: string): string | null => links()[localId] ?? null;
 const localFor = (wsId: string): string | null => Object.entries(links()).find(([, w]) => w === wsId)?.[0] ?? null;
 
-export interface CloudPack { id: string; packId: string; name: string; updatedAt: string; slots: { slot: number; giftId: string; name: string; status: string; hasContent: boolean }[] }
+export interface CloudPack { id: string; packId: string; name: string; updatedAt: string; archivedAt: string | null; slots: { slot: number; giftId: string; name: string; status: string; hasContent: boolean }[] }
 
 export async function listCloudPacks(db: SupabaseClient): Promise<CloudPack[]> {
   const owner = await currentUserId(db);
-  const { data, error } = await db.from("pack_workspaces").select("id, pack_id, name, updated_at, pack_workspace_gifts(slot, gift_id, gifts(name, status, content))").eq("owner_id", owner).order("updated_at", { ascending: false });
+  const cols = "pack_id, name, updated_at, pack_workspace_gifts(slot, gift_id, gifts(name, status, content))";
+  // archived_at arrives with migration 0009. Until it is applied the list still loads (nothing is archived).
+  let res = await db.from("pack_workspaces").select(`id, archived_at, ${cols}`).eq("owner_id", owner).order("updated_at", { ascending: false });
+  if (res.error && res.error.code === "42703") res = (await db.from("pack_workspaces").select(`id, ${cols}`).eq("owner_id", owner).order("updated_at", { ascending: false })) as typeof res;
+  const { data, error } = res;
   if (error) throw mapError(error);
-  type Row = { id: string; pack_id: string; name: string; updated_at: string; pack_workspace_gifts: { slot: number; gift_id: string; gifts: { name: string; status: string; content: { recipientName?: string } } | null }[] };
-  return (data as unknown as Row[]).map((w) => ({ id: w.id, packId: w.pack_id, name: w.name, updatedAt: w.updated_at, slots: w.pack_workspace_gifts.sort((a, b) => a.slot - b.slot).map((s) => ({ slot: s.slot, giftId: s.gift_id, name: s.gifts?.name ?? "Gift", status: s.gifts?.status ?? "draft", hasContent: !!s.gifts?.content?.recipientName })) }));
+  type Row = { archived_at?: string | null; id: string; pack_id: string; name: string; updated_at: string; pack_workspace_gifts: { slot: number; gift_id: string; gifts: { name: string; status: string; content: { recipientName?: string } } | null }[] };
+  return (data as unknown as Row[]).map((w) => ({ id: w.id, packId: w.pack_id, name: w.name, updatedAt: w.updated_at, archivedAt: w.archived_at ?? null, slots: w.pack_workspace_gifts.sort((a, b) => a.slot - b.slot).map((s) => ({ slot: s.slot, giftId: s.gift_id, name: s.gifts?.name ?? "Gift", status: s.gifts?.status ?? "draft", hasContent: !!s.gifts?.content?.recipientName })) }));
 }
 
 export async function pushPackDraft(d: SyncDeps, localId: string): Promise<{ workspaceId: string; gifts: number; conflicts: number }> {
@@ -109,4 +113,10 @@ export async function importGuestPacks(d: SyncDeps, ids: string[], onProgress?: 
     onProgress?.(++n, chosen.length);
   }
   return out;
+}
+
+/** Hide a pack workspace from the active list (or bring it back). Its gifts are not touched. Needs migration 0009. */
+export async function setPackArchived(db: SupabaseClient, id: string, archived: boolean): Promise<void> {
+  const { error } = await db.from("pack_workspaces").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id);
+  if (error) throw mapError(error);
 }

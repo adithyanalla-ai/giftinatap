@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { siteConfig } from "@/lib/site-config";
+import { MotionGovernor } from "@/components/ui/MotionGovernor";
 import { AccountProvider } from "@/components/account/AccountProvider";
 import "./globals.css";
 import { brand } from "@/lib/brand";
@@ -104,7 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <AccountProvider>{children}</AccountProvider>
+        <MotionGovernor /><AccountProvider>{children}</AccountProvider>
       </body>
     </html>
   );
