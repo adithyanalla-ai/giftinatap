@@ -4,6 +4,7 @@ import Image from "next/image";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
+import { PageLeaf, type LeafRect } from "./PageLeaf";
 
 /**
  * Closed scrapbook (Asset 27) that opens to real HTML pages.
@@ -11,14 +12,30 @@ import { usePrefersReducedMotion } from "@/components/ui/hooks";
  * that turn over the spine one at a time. Prev/Next buttons, keyboard arrows and swipe all work,
  * and page order is derived from a single index so it can never get out of sync.
  */
-export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeClass = "max-w-[460px]", syncPage = null }: { pages: React.ReactNode[]; title: string; subtitle?: string; className?: string; sizeClass?: string; syncPage?: number | null }) {
+const BOX: LeafRect = { x: 0, y: 0, w: 100, h: 100 };
+type Turn = { dir: 1 | -1; to: number; scroll: number };
+
+export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeClass = "max-w-[460px]", syncPage = null, defaultOpen = false, durationMs = 900 }: { pages: React.ReactNode[]; title: string; subtitle?: string; className?: string; sizeClass?: string; syncPage?: number | null; defaultOpen?: boolean; durationMs?: number }) {
   const reduced = usePrefersReducedMotion();
-  const [opened, setOpened] = useState(false);
+  const [opened, setOpened] = useState(defaultOpen);
   const [i, setI] = useState(0); // current page index
+  const [turn, setTurn] = useState<Turn | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   const start = useRef<number | null>(null);
+  const keepFocus = useRef(false);
   const n = pages.length;
-  const go = useCallback((d: number) => { sfx("pageTurn"); setI((v) => Math.max(0, Math.min(n - 1, v + d))); }, [n]);
+  /** One turn at a time, committed exactly once when the leaf has landed: rapid taps and keys while a leaf is moving are ignored (no skipped pages). */
+  const go = useCallback((d: 1 | -1) => {
+    if (turn) return;
+    keepFocus.current = !!root.current?.contains(document.activeElement);
+    const next = i + d;
+    if (next < 0 || next >= n) return;
+    sfx("pageTurn");
+    if (reduced) { setI(next); return; }
+    setTurn({ dir: d, to: next, scroll: pageRef.current?.scrollTop ?? 0 });
+  }, [i, n, turn, reduced]);
+  const landed = useCallback(() => { setTurn((t) => { if (t) setI(t.to); return null; }); }, []);
 
   useEffect(() => {
     const el = root.current;
@@ -31,18 +48,25 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
     return () => el.removeEventListener("keydown", key);
   }, [opened, go]);
 
-  // Optional scroll-linked page (desktop story track). Only fires when the scroll-derived page changes, so manual buttons and swipes still work.
+  // The page element is replaced when the page changes; if the reader's focus was in the book, put it back on the new page so arrow keys keep working.
+  useEffect(() => { if (keepFocus.current && !turn) { keepFocus.current = false; pageRef.current?.focus({ preventScroll: true }); } }, [i, turn]);
+
+  // Optional scroll-linked page (desktop story track): jumps without a leaf, and only when the scroll-derived page changes.
   useEffect(() => {
-    if (opened && syncPage !== null) setI(Math.max(0, Math.min(n - 1, syncPage)));
+    if (opened && syncPage !== null && !turn) setI(Math.max(0, Math.min(n - 1, syncPage)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [syncPage, opened, n]);
 
   const dur = reduced ? "0.01s" : "1.05s";
   const ease = "cubic-bezier(0.45, 0.05, 0.2, 1)";
+  const shown = turn && turn.dir === 1 ? turn.to : i; // the page underneath: when turning forward it already shows the page being uncovered
+  const paper = { backgroundImage: "url(/assets/paper-texture-640.webp)", backgroundSize: "cover" } as const;
 
   return (
-    <div ref={root} className={`mx-auto w-full ${sizeClass} ${className}`}>
+    <div ref={root} className={`mx-auto w-full ${sizeClass} ${className}`} data-book data-turn-state={turn ? (turn.dir === 1 ? "next" : "prev") : "rest"}>
       <div
         className="relative"
+        data-book-box
         style={{ aspectRatio: "864 / 1179", perspective: "2000px" }}
         onPointerDown={(e) => { start.current = e.clientX; }}
         onPointerUp={(e) => {
@@ -56,42 +80,26 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
 
         {/* back board of the open book */}
         <div aria-hidden className="absolute inset-0 rounded-[10px]" style={{ background: "linear-gradient(135deg,#cdb9ea,#b9a2de 60%,#c5b0e6)", boxShadow: "0 22px 34px -22px rgba(36,29,53,0.55), inset 0 0 0 2px rgba(226,188,118,0.75)", opacity: opened ? 1 : 0, transition: "opacity 0.4s" }} />
-        {/* the pages (under the cover) */}
-        <div className="absolute inset-[2.5%_3%_2.5%_6%] overflow-visible" style={{ transformStyle: "preserve-3d", opacity: opened ? 1 : 0, transition: opened ? "opacity 0.25s ease 0.15s" : "opacity 0.2s ease 0.7s" }} inert={!opened}>
-          {pages.map((pg, k) => {
-            const turned = k < i;
-            const nearTurn = k === i - 1;
-            return (
-              <section
-                key={k}
-                aria-hidden={k !== i}
-                aria-label={`Page ${k + 1} of ${n}`}
-                className="absolute inset-0 overflow-hidden rounded-[3px] bg-[#fffaf2] shadow-[0_6px_18px_-8px_rgba(36,29,53,0.4)]"
-                style={{
-                  zIndex: turned ? k : n - k + 10,
-                  transformOrigin: "0% 50%",
-                  transform: turned ? "rotateY(-172deg)" : "rotateY(0deg)",
-                  opacity: turned && !nearTurn ? 0 : 1,
-                  visibility: k > i + 1 ? "hidden" : "visible",
-                  transition: `transform ${dur} ${ease}, opacity 0.3s ${turned ? "0.75s" : "0s"}`,
-                  backgroundImage: "url(/assets/paper-texture-640.webp)",
-                  backgroundSize: "cover",
-                  backfaceVisibility: "hidden",
-                  pointerEvents: k === i ? "auto" : "none",
-                }}
-              >
-                <div className="h-full w-full overflow-y-auto p-[7%] no-scrollbar" tabIndex={k === i ? 0 : -1}>{pg}</div>
-                {/* turning shade: darkens as the leaf lifts and swings over */}
-                <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(36,29,53,0.5), rgba(36,29,53,0.05))", opacity: turned ? 1 : 0, transition: `opacity ${dur} ${ease}` }} />
-                {/* page-edge shadow that changes while turning */}
-                <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-[8%]" style={{ background: "linear-gradient(90deg, rgba(36,29,53,0.22), transparent)" }} />
-              </section>
-            );
-          })}
+        {/* the page (under the cover); a turn plays as a curved two-sided leaf over it (see PageLeaf) */}
+        <div className="absolute inset-[2.5%_3%_2.5%_6%]" style={{ opacity: opened ? 1 : 0, transition: opened ? "opacity 0.25s ease 0.15s" : "opacity 0.2s ease 0.7s" }} inert={!opened}>
+          <section
+            key={`s${shown}`}
+            aria-label={`Page ${i + 1} of ${n}`}
+            className="absolute inset-0 overflow-hidden rounded-[3px] bg-[#fffaf2] shadow-[0_6px_18px_-8px_rgba(36,29,53,0.4)]"
+            style={{ ...paper, animation: reduced && opened ? "book-fade 160ms ease-out both" : undefined }}
+          >
+            <div ref={pageRef} className="h-full w-full overflow-y-auto p-[7%] no-scrollbar" tabIndex={turn ? -1 : 0}>{turn && turn.dir === 1 ? pages[turn.to] : pages[i]}</div>
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-[8%]" style={{ background: "linear-gradient(90deg, rgba(36,29,53,0.22), transparent)" }} />
+          </section>
+          {turn && (
+            <PageLeaf key={`${i}-${turn.dir}`} front={turn.dir === 1 ? pages[i] : pages[turn.to]} back={null} rect={BOX} landingRect={BOX} reverse={turn.dir === -1} fadeOut perspective={1800}
+              padPct={7} durationMs={durationMs} frontScroll={turn.dir === 1 ? turn.scroll : 0} onDone={landed} />
+          )}
         </div>
 
         {/* cover (Asset 27): swings open about the spine */}
         <div
+          hidden={defaultOpen}
           className="absolute inset-0 z-[40]"
           style={{ transformOrigin: "0% 50%", transform: opened ? "rotateY(-168deg)" : "none", transformStyle: "preserve-3d", pointerEvents: opened ? "none" : "auto", opacity: opened ? 0 : 1, transitionProperty: "transform, opacity", transitionDuration: `${dur}, 0.2s`, transitionTimingFunction: ease, transitionDelay: opened ? "0s, 0.85s" : "0s" }}
         >
@@ -102,7 +110,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
               <h3 className="mt-1 font-heading text-[clamp(1.5rem,8vw,2.4rem)] leading-[1.05] text-plum">{title}</h3>
             </div>
           )}
-          <button type="button" onClick={() => setOpened(true)} className="absolute inset-0 flex items-end justify-center pb-[8%]" aria-label={`Tap to open the scrapbook: ${title}`}>
+          <button type="button" onClick={() => { sfx("pageTurn"); setOpened(true); }} className="absolute inset-0 flex items-end justify-center pb-[8%]" aria-label={`Tap to open the scrapbook: ${title}`}>
             <span className="rounded-full bg-plum px-5 py-2.5 text-sm font-medium text-ivory shadow-object">Tap to open</span>
           </button>
         </div>
@@ -111,13 +119,13 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
       {opened && (
         <div className="mt-6 flex items-center justify-center gap-4" role="group" aria-label="Scrapbook pages">
           <button type="button" onClick={() => go(-1)} disabled={i === 0} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm disabled:opacity-40">Previous</button>
-          <p className="min-w-[5rem] text-center text-sm text-charcoal/80" aria-live="polite">Page {i + 1} of {n}</p>
+          <p className="min-w-[5rem] text-center text-sm text-charcoal/80" aria-live="polite">Page {(turn ? turn.to : i) + 1} of {n}</p>
           <button type="button" onClick={() => go(1)} disabled={i === n - 1} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm disabled:opacity-40">Next</button>
         </div>
       )}
       {opened && (
         <p className="mt-3 text-center text-xs text-charcoal/75">
-          <button type="button" onClick={() => { setOpened(false); setI(0); }} className="underline underline-offset-4">Close the scrapbook</button> · swipe or use the arrow keys
+          <button type="button" onClick={() => { setOpened(false); setI(0); setTurn(null); }} className="underline underline-offset-4">Close the scrapbook</button> · swipe or use the arrow keys
         </p>
       )}
     </div>

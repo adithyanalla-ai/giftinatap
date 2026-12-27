@@ -8,8 +8,9 @@ import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
 import { MaskReveal, Unveil } from "@/components/scroll";
 import { accentVars, x, type TemplateProps } from "./shared";
-import { Chapter, Glow, PolaroidDeck, TapHearts, lines, useStepper } from "./v3/kit";
-import { usePhotos } from "./media";
+import { Chapter, Glow, TapHearts, lines, useStepper } from "./v3/kit";
+import { usePhotos, SmartImg, isSample, Lightbox, useLightbox } from "./media";
+import { ScrapbookViewer } from "@/components/experience/ScrapbookViewer";
 
 /** My Favourite Human: a love-story told in page-turn wipes, with reasons to find, a bouquet surprise and a virtual hug. */
 export function MyFavouriteHuman({ content: c }: TemplateProps) {
@@ -19,6 +20,7 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
   const hug = useStepper(9, 380, "hug", 5);
   const bq = useStepper(9, 420, "bouquet", 3);
   const [gave, setGave] = useState(false);
+  const lb = useLightbox();
   const to = c.recipientName || "you";
   return (
     <div className="relative isolate min-h-[100dvh] text-ivory" style={{ ...accentVars(c.accent), background: "#3a1d33" }}>
@@ -38,13 +40,22 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
       {/* 2. Photos, page-turn */}
       {photos.length > 0 && (
         <Chapter label="Our pages" className="bg-white/5">
-          <MaskReveal shape="wipe" own className="mx-auto max-w-5xl">
-            <div className="rounded-[2rem] bg-[#fff3ea] px-4 py-10 text-midnight sm:px-8">
-              <p className="hand text-center text-3xl text-plum">chapter one</p>
-              <h2 className="mb-8 text-center font-heading text-3xl">{x(c, "galleryTitle", "How we got here")}</h2>
-              <PolaroidDeck photos={photos} dates={dates} />
-            </div>
-          </MaskReveal>
+          <div className="mx-auto max-w-md text-center">
+            <p className="hand text-3xl text-[#ffb8a0]">chapter one</p>
+            <h2 className="mb-6 font-heading text-3xl">{x(c, "galleryTitle", "How we got here")}</h2>
+            <ScrapbookViewer defaultOpen title={x(c, "galleryTitle", "How we got here")} sizeClass="max-w-[22rem]" durationMs={820}
+              pages={photos.map((p, k) => (
+                <div key={p.id} className="flex h-full flex-col items-center justify-center text-midnight">
+                  <button type="button" onClick={() => lb.open(k)} className="polaroid block w-[82%] bg-[#fffdf9] p-2 pb-10 text-left shadow-object" style={{ rotate: `${k % 2 ? 2 : -2}deg` }}>
+                    <span className="sr-only">Open photo: </span>
+                    <span className="relative block aspect-[4/5] overflow-hidden bg-blush"><SmartImg src={p.src!} alt="" slot={p} sizes="320px" />{isSample(p) && <span className="absolute right-1 top-1 rounded bg-white/80 px-1 text-[0.6rem]">Sample</span>}</span>
+                    <span className="mt-2 flex items-baseline justify-between gap-2 text-plum"><span className="hand truncate text-lg leading-none">{p.caption}</span>{dates[k] && <span className="shrink-0 text-[0.62rem] uppercase tracking-[0.14em] text-charcoal/75">{dates[k]}</span>}</span>
+                  </button>
+                </div>
+              ))} />
+            <p className="mt-2 text-xs text-ivory/70">Tap a photo to see it bigger</p>
+            <Lightbox photos={photos} index={lb.index} onClose={lb.close} onIndex={lb.set} />
+          </div>
         </Chapter>
       )}
 
