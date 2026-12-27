@@ -145,18 +145,28 @@ http.createServer((req, res) => {
           } else if (table === "pack_workspace_gifts") {
             const ex = T.pack_workspace_gifts.find((g) => g.workspace_id === it.workspace_id && g.slot === it.slot);
             if (ex) Object.assign(ex, it); else T.pack_workspace_gifts.push(it); made.push(it);
+          } else if (table === "gift_media") {
+            const g = T.gifts.find((x) => x.id === it.gift_id); if (!g || (!admin && g.owner_id !== u.id)) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+            const ex = T.gift_media.find((m) => m.gift_id === it.gift_id && m.storage_path === it.storage_path); if (ex) Object.assign(ex, it); else T.gift_media.push({ id: uid(), created_at: new Date().toISOString(), ...it }); made.push(it);
+          } else if (table === "responses") {
+            if (!svc) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+            if (T.responses.some((r) => r.gift_id === it.gift_id && r.dedupe_key === it.dedupe_key)) return err409("responses_dedupe_uidx");
+            const row = { id: uid(), created_at: new Date().toISOString(), ...it }; T.responses.push(row); made.push(row);
+          } else if (table === "email_outbox") { if (!svc) return send(res, 403, { message: "denied" }); T.email_outbox.push({ id: uid(), status: "pending", created_at: new Date().toISOString(), ...it }); made.push(it);
           } else return send(res, 200, []);
         }
         return send(res, 201, one ? made[0] : made);
       }
       if (req.method === "PATCH" && body) {
         const hit = rows.filter((r) => match(r) && own(r));
+        if (table === "gifts" && !admin && (body.status === "published" || "slug" in body || "published_version_id" in body)) return send(res, 403, { code: "42501", message: "permission denied for column" });
         for (const r of hit) { if (table === "gifts" && r.status === "published" && body.content) continue; Object.assign(r, body); if (table === "gifts" || table === "pack_workspaces") r.updated_at = tick(); if (table === "profiles") PROFILES[r.id] = { display_name: r.display_name, full_name: r.full_name ?? null }; }
         const done = hit.filter((r) => !(table === "gifts" && r.status === "published" && body.content));
         return send(res, 200, ret ? done : []);
       }
       if (req.method === "DELETE") { const hit = rows.filter((r) => match(r) && own(r)); if (T[table]) T[table] = T[table].filter((r) => !hit.includes(r)); return send(res, 200, ret ? hit : []); }
       rows = rows.filter(match);
+      if (!admin && ["entitlements", "gift_media", "responses", "gift_versions", "email_outbox"].includes(table)) rows = rows.filter((r) => table !== "email_outbox" && ((table === "responses" || table === "gift_versions") ? (T.gifts.find((g) => g.id === r.gift_id) || {}).owner_id === u.id : own(r))); // row-level security stand-in for the V5.9.1 tables
       const ord = url.searchParams.get("order"); if (ord) { const [col, dir] = ord.split("."); rows = [...rows].sort((a, b) => (String(a[col]) < String(b[col]) ? -1 : 1) * (dir === "desc" ? -1 : 1)); }
       const total = rows.length;
       const off = Number(url.searchParams.get("offset") || 0), lim = url.searchParams.get("limit"); rows = rows.slice(off, lim ? off + Number(lim) : undefined);
