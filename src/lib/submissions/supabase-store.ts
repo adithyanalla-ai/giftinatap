@@ -5,6 +5,22 @@ import { SUBMISSION_LABELS, type SubmissionType } from "./model";
 import type { OutboxRow, OutboxStore } from "./outbox";
 import type { SubmissionRepository, StoredSubmission } from "./repository";
 import { brand } from "@/lib/brand";
+import { ackKey } from "@/lib/email/ack";
+import { currentUser } from "@/lib/supabase/server";
+
+/**
+ * Abuse protection for the acknowledgement email. The enquiry form is anonymous, so an attacker could type SOMEONE ELSE'S address and make
+ * us email them (third-party email bombing). The rule: an automatic email is queued ONLY when the visitor is signed in with a VERIFIED
+ * account whose own address is the one on the enquiry. Everyone else still gets the on-screen confirmation and their enquiry still reaches
+ * the team; no email goes to an address that has not proved it belongs to the sender. Even then there is at most one acknowledgement per
+ * address per day, however many enquiries are sent.
+ */
+async function ackAllowed(email: string): Promise<boolean> {
+  try {
+    const who = await currentUser();
+    return !!who && !!who.user.email_confirmed_at && (who.user.email ?? "").trim().toLowerCase() === email.trim().toLowerCase();
+  } catch { return false; }
+}
 
 /**
  * Durable enquiry storage and notification outbox on Supabase (server credential, tables that no browser role can write).
@@ -34,7 +50,7 @@ export const supabaseSubmissionRepository: SubmissionRepository = {
     }
     const ob = await db.from("notification_outbox").insert({ enquiry_id: id, provider: "formspree" });
     if (ob.error && ob.error.code !== "23505") throw new Error("outbox insert failed"); // 23505: already queued by the first request
-    if (!duplicate && s.input.type !== "content-report") await enqueueEmail({ template: "support_ack", enquiryId: id!, dedupeKey: `support_ack:${id}` }); // idempotent; never blocks the enquiry
+    if (!duplicate && s.input.type !== "content-report" && (await ackAllowed(s.input.email))) await enqueueEmail({ template: "support_ack", enquiryId: id!, dedupeKey: ackKey(s.input.email) }); // idempotent; never blocks the enquiry
     return { id: id!, duplicate };
   },
   async recordDelivery() { /* delivery state is recorded by the worker through finish_notification */ },

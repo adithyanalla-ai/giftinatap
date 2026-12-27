@@ -3,6 +3,7 @@ import { adminSupabase } from "@/lib/supabase/admin";
 import { json } from "@/lib/server/http";
 import { cronAuthorised } from "@/lib/submissions/outbox";
 import { mailerMode, smtpSender } from "@/lib/email/mailer";
+import { heartbeat } from "@/lib/server/heartbeat";
 import { processEmails, type EmailStore } from "@/lib/email/worker";
 
 export const runtime = "nodejs";
@@ -17,11 +18,18 @@ export async function GET(req: Request) {
   const cfg = mailerMode();
   const store: EmailStore = {
     async claim(limit, worker) { const r = await admin.rpc("claim_due_emails", { p_limit: limit, p_worker: worker }); if (r.error) throw new Error("claim failed"); return (r.data ?? []) as never; },
+    async supportsOutcomes() { const r = await admin.rpc("email_row_recipient", { p_id: "00000000-0000-0000-0000-000000000000" }); return !r.error; },
+    async record(id, res) {
+      const r = await admin.rpc("email_record_outcome", { p_id: id, p_outcome: res.ok ? "accepted" : (res.outcome ?? "failed"), p_provider_id: res.ok ? res.providerId : null, p_accepted: res.ok ? (res.accepted ?? []) : null, p_rejected: res.rejected ?? null, p_response: res.response ?? null, p_error: res.ok ? null : res.error, p_via: "worker" });
+      if (r.error) throw new Error("record failed");
+    },
     async finish(id, ok, providerId, error) { const r = await admin.rpc("finish_email", { p_id: id, p_ok: ok, p_provider_id: providerId, p_error: error }); if (r.error) throw new Error("finish failed"); },
     async pendingCount() { const r = await admin.from("email_outbox").select("id", { count: "exact", head: true }).in("status", ["pending", "failed"]); return r.count ?? 0; },
   };
   try {
     const summary = await processEmails(store, cfg.mode === "smtp" ? smtpSender() : null, cfg.mode, `mail-${randomUUID().slice(0, 8)}`);
+    await heartbeat(admin, "email", !summary.blocked, cfg.mode, { claimed: summary.claimed, sent: summary.sent, failed: summary.failed, pending: summary.pending ?? null });
     return json({ ok: true, ...summary, ...(cfg.reason ? { reason: cfg.reason } : {}) });
-  } catch { return json({ ok: false, code: "worker_error", message: "The email worker hit an error. Unsent rows stay queued." }, 500); }
+  } catch { await heartbeat(admin, "email", false, cfg.mode, {});
+    return json({ ok: false, code: "worker_error", message: "The email worker hit an error. Unsent rows stay queued." }, 500); }
 }

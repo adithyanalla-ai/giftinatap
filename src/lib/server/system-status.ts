@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicCapabilities } from "@/lib/config";
 import { adminSupabase } from "@/lib/supabase/admin";
+import { mailerMode } from "@/lib/email/mailer";
 import { serverCapabilities, serverEnv } from "./env";
 import { fmtIST } from "./admin-query";
 
@@ -78,6 +79,31 @@ export async function systemStatus(db: SupabaseClient): Promise<Capability[]> {
   const lastAt = (last?.data as { delivered_at: string }[] | null)?.[0]?.delivered_at;
   push("worker", "Notification worker", !pc.database ? "disabled" : wait === null ? "degraded" : dead ? "degraded" : "reachable",
     !pc.database ? "Database is off." : wait === null ? "The outbox could not be read." : `${wait} waiting, ${dead ?? 0} abandoned. Last accepted by the provider: ${lastAt ? fmtIST(lastAt) : "never"}. “Accepted” is not proof of inbox delivery.`);
+  // ---- Email and scheduled jobs: OBSERVED execution (heartbeats written by the jobs themselves), never inferred from settings ----
+  const mode = mailerMode();
+  push("email-config", "Email configuration", mode.mode === "off" ? "disabled" : "configured", mode.mode === "off" ? `Off: ${mode.reason ?? "not enabled"}.` : mode.mode === "dry-run" ? "Enabled in dry-run: messages are rendered and counted but NOTHING is sent." : "Enabled with real SMTP delivery. Settings are present; no message has been exercised by this page.");
+  push("email-dryrun", "Email dry-run", mode.mode === "dry-run" ? "configured" : mode.mode === "smtp" ? "degraded" : "disabled", mode.mode === "dry-run" ? "Dry-run is ON, so real delivery is safely held back." : mode.mode === "smtp" ? "Dry-run is OFF: the scheduled worker is sending real emails." : "Not applicable while email is off.");
+  const hb = pc.database ? await db.from("ops_heartbeats").select("job, ok, mode, at").order("at", { ascending: false }).limit(200) : null;
+  const hbRows = (hb && !hb.error ? hb.data : null) as { job: string; ok: boolean; mode: string | null; at: string }[] | null;
+  const ago = (iso: string) => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 90 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  const job = (id: string, label: string, key: string, staleMin: number, what: string) => {
+    if (!pc.database) return push(id, label, "disabled", "Database is off.");
+    if (!hbRows) return push(id, label, "degraded", "Execution records are not available yet (migration 0010 not applied or not readable). Configuration is NOT evidence that the job runs.");
+    const ok = hbRows.find((h) => h.job === key && h.ok); const any = hbRows.find((h) => h.job === key);
+    if (!any) return push(id, label, "configured", `${what}: no execution has been recorded. Either the schedule has not run since migration 0010 was applied, or it is not configured.`);
+    if (!ok) return push(id, label, "degraded", `${what}: the latest run (${fmtIST(any.at)}) reported a problem and none has succeeded since.`);
+    const stale = Date.now() - new Date(ok.at).getTime() > staleMin * 60000;
+    push(id, label, stale ? "degraded" : "verified", `${what}: last successful run ${fmtIST(ok.at)} (${ago(ok.at)})${ok.mode ? `, mode ${ok.mode}` : ""}.${stale ? ` That is older than expected (${staleMin} min); check the scheduler.` : ""}`);
+  };
+  job("email-worker", "Email worker (last successful execution)", "email", 20, "Runs every 5 minutes");
+  job("enquiry-worker", "Enquiry worker (last successful execution)", "outbox", 20, "Runs every 5 minutes");
+  job("media-report", "Media report (last execution)", "media_report", 36 * 60, "Runs daily, report-only unless cleanup is switched on");
+  const eq = pc.database ? await db.from("email_outbox").select("status, delivery_state") : null;
+  if (eq && !eq.error) {
+    const rows = (eq.data ?? []) as { status: string; delivery_state: string }[]; const n = (f: (r: { status: string; delivery_state: string }) => boolean) => rows.filter(f).length;
+    const waiting = n((r) => r.status === "pending" || r.status === "failed"), bad = n((r) => r.delivery_state === "smtp_rejected" || r.delivery_state === "uncertain" || r.status === "abandoned");
+    push("email-queue", "Email queue and failed deliveries", bad ? "degraded" : "reachable", `${waiting} waiting, ${n((r) => r.delivery_state === "smtp_accepted" || r.delivery_state === "mailbox_confirmed")} accepted by the mail server, ${n((r) => r.delivery_state === "mailbox_confirmed")} confirmed in a mailbox, ${bad} failed, rejected or uncertain (never retried automatically).${rows.length >= 1000 ? " Counts cover the first 1,000 rows." : ""}`);
+  } else if (pc.database) push("email-queue", "Email queue and failed deliveries", "degraded", "The email queue could not be read (migration 0009 or 0010 may be missing).");
   const cron = !!(process.env.CRON_SECRET ?? "").trim();
   push("cron", "Scheduled jobs", cron ? "configured" : "disabled", cron ? "The shared secret for the job endpoints is set. Whether the scheduler actually calls them is visible in the Vercel dashboard, not from here." : "No job secret is set; the job endpoints refuse every call.");
   void env;
