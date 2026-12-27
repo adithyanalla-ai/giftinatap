@@ -73,17 +73,32 @@ export function useCloudSync() {
     return () => window.removeEventListener("online", online);
   }, []);
 
+  /** The latest upload per photo spot, kept so a failed or cancelled upload can be retried without choosing the file again. */
+  const attempts = useRef<Record<string, { localId: string; blob: Blob; ctl: AbortController | null }>>({});
   const photoAdded = useCallback(async (localId: string, slotId: string, blob: Blob) => {
     const d = cloudDeps(); if (!d || !signedIn.current || !getLink(localId)) return;
+    attempts.current[slotId]?.ctl?.abort(); // a newer file for the same spot replaces an upload still in flight
+    const ctl = new AbortController();
+    attempts.current[slotId] = { localId, blob, ctl };
     setProgress((p) => ({ ...p, [slotId]: 0.01 }));
+    setPhotoErr((p) => ({ ...p, [slotId]: "" }));
     try {
-      await pushPhotoAdded({ ...d, upload: (path, blob2, on) => d.upload(path, blob2, (f) => { setProgress((p) => ({ ...p, [slotId]: f })); on?.(f); }) }, localId, slotId, blob);
-      setPhotoErr((p) => ({ ...p, [slotId]: "" }));
+      await pushPhotoAdded({ ...d, upload: (path, blob2, on) => d.upload(path, blob2, (f) => { setProgress((p) => ({ ...p, [slotId]: f })); on?.(f); }, ctl.signal) }, localId, slotId, blob);
+      delete attempts.current[slotId];
     } catch (e) {
-      setPhotoErr((p) => ({ ...p, [slotId]: (e instanceof CloudError ? e.message : "Upload failed.") + " The photo is saved on this device; we'll retry with your next change." }));
-    } finally { setProgress((p) => { const n = { ...p }; delete n[slotId]; return n; }); }
+      if (ctl.signal.aborted && attempts.current[slotId]?.ctl !== ctl) return; // superseded by a newer upload: say nothing
+      const cancelled = (e as { name?: string })?.name === "AbortError";
+      if (attempts.current[slotId]) attempts.current[slotId]!.ctl = null;
+      setPhotoErr((p) => ({ ...p, [slotId]: cancelled ? "Upload cancelled. The photo is saved on this device; you can retry the upload." : (e instanceof CloudError ? e.message : "Upload failed.") + " The photo is saved on this device." }));
+    } finally { if (attempts.current[slotId]?.ctl === ctl || !attempts.current[slotId]) setProgress((p) => { const n = { ...p }; delete n[slotId]; return n; }); }
   }, []);
+  /** Stops an upload in progress. Nothing is deleted: the photo stays on this device. */
+  const cancelPhoto = useCallback((slotId: string) => { attempts.current[slotId]?.ctl?.abort(); }, []);
+  /** Whether this spot has an upload that failed or was cancelled and can be tried again. */
+  const canRetry = useCallback((slotId: string) => !!attempts.current[slotId] && !attempts.current[slotId]!.ctl, []);
+  const retryPhoto = useCallback((slotId: string) => { const a = attempts.current[slotId]; if (a) void photoAdded(a.localId, slotId, a.blob); }, [photoAdded]);
   const photoRemoved = useCallback(async (localId: string, slotId: string) => {
+    attempts.current[slotId]?.ctl?.abort(); delete attempts.current[slotId];
     const d = cloudDeps(); if (!d || !signedIn.current) return;
     try { await pushPhotoRemoved(d, localId, slotId); } catch { /* removed locally; the next sync reconciles */ }
   }, []);
@@ -105,5 +120,5 @@ export function useCloudSync() {
   }, []);
 
   const hold = useCallback((v: boolean) => { held.current = v; if (v && timer.current) window.clearTimeout(timer.current); }, []);
-  return { state, hold, schedule, run, photoAdded, photoRemoved, photoErr, progress, useCloudVersion, keepLocalAsNew, note, setState };
+  return { state, hold, schedule, run, photoAdded, photoRemoved, cancelPhoto, retryPhoto, canRetry, photoErr, progress, useCloudVersion, keepLocalAsNew, note, setState };
 }

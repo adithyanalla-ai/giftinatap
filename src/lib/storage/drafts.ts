@@ -300,7 +300,7 @@ export async function hydratePhotos(
   const photos: PhotoSlot[] = await Promise.all(
     content.photos.map(async (p) => {
       const blob = await getPhotoBlob(templateId, p.id);
-      const keep = { id: p.id, caption: p.caption, ...(p.fit ? { fit: p.fit } : {}), ...(p.focus ? { focus: p.focus } : {}), ...(p.noSample ? { noSample: true } : {}) };
+      const keep = { id: p.id, caption: p.caption, ...(p.fit ? { fit: p.fit } : {}), ...(p.focus ? { focus: p.focus } : {}), ...(p.zoom && p.zoom > 1 ? { zoom: p.zoom } : {}), ...(p.noSample ? { noSample: true } : {}) };
       if (!blob) return keep;
       const url = URL.createObjectURL(blob);
       urls.push(url);

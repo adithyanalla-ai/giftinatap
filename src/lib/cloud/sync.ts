@@ -114,7 +114,7 @@ export async function pullCloudGift(db: SupabaseClient, giftId: string, opts: { 
   const g = await getCloudGift(db, giftId);
   const paths = g.content.photos.flatMap((p) => (p.path ? [p.path] : []));
   const urls = await signedUrls(db, paths, 600);
-  const content: GiftContent = { ...g.content, photos: g.content.photos.map(({ id, caption, fit, focus, noSample, assetId }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(noSample ? { noSample } : {}), ...(assetId ? { assetId } : {}) })) };
+  const content: GiftContent = { ...g.content, photos: g.content.photos.map(({ id, caption, fit, focus, zoom, noSample, assetId }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(zoom && zoom > 1 ? { zoom } : {}), ...(noSample ? { noSample } : {}), ...(assetId ? { assetId } : {}) })) };
   let localId = opts.replaceLocalId ?? localIdForGift(giftId);
   if (localId && getDraft(localId)) { if (saveDraftContent(localId, content) !== "ok") throw new CloudError("unknown", "This device is out of storage space."); renameDraft(localId, g.name); }
   else { localId = createDraft(g.templateId, content, g.name); if (!localId) throw new CloudError("unknown", "Your browser blocked saving on this device."); }

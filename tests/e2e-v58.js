@@ -92,7 +92,7 @@ const field = (p) => p.locator('section[aria-label="Personalise"] input[type="te
     await field(A).fill("Cloud draft recipient"); 
     await A.waitForTimeout(500);
     const pending = await A.getByTestId("cloud-status").innerText().catch(() => "");
-    ok("B drafts: a change shows 'Changes pending' before the server confirms (never a stale 'Saved to your account')", /Changes pending/.test(pending) || /Saving to your account/.test(pending), pending);
+    ok("B drafts: a change shows 'Changes pending' before the server confirms (never a stale 'Saved to your account')", /Changes pending/.test(pending) || /Saving changes|Saving to your account/.test(pending), pending);
     await A.waitForFunction(() => /Saved to your account/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
     ok("B drafts: 'Saved to your account' appears only after confirmation", /Saved to your account/.test(await text(A)));
     let gifts = await get("/__mock/gifts");
@@ -120,7 +120,7 @@ const field = (p) => p.locator('section[aria-label="Personalise"] input[type="te
 
     // first context still holds the older version -> conflict, never an overwrite
     await field(A).fill("Stale device change"); await A.waitForTimeout(6500);
-    ok("B conflict: the device with the older copy is told a newer account version exists", /Newer account version available/.test(await text(A)));
+    ok("B conflict: the device with the older copy is told a newer account version exists", /Conflict detected: a newer account version is available/.test(await text(A)));
     gifts = await get("/__mock/gifts");
     ok("B conflict: the newer account version was NOT overwritten", JSON.stringify(gifts.find((g) => g.id === mine[0].id).content).includes("Edited on the second context") && !JSON.stringify(gifts.find((g) => g.id === mine[0].id).content).includes("Stale device change"));
     ok("B conflict: the stale device's own text is still in its editor (nothing silently discarded)", (await field(A).inputValue()) === "Stale device change");
