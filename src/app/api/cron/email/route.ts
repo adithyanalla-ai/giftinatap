@@ -1,0 +1,27 @@
+import { randomUUID } from "node:crypto";
+import { adminSupabase } from "@/lib/supabase/admin";
+import { json } from "@/lib/server/http";
+import { cronAuthorised } from "@/lib/submissions/outbox";
+import { mailerMode, smtpSender } from "@/lib/email/mailer";
+import { processEmails, type EmailStore } from "@/lib/email/worker";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/** Scheduled email worker. GET with `Authorization: Bearer <CRON_SECRET>`. Sends nothing unless EMAIL_ENABLED=true and SMTP is fully configured. */
+export async function GET(req: Request) {
+  if (!cronAuthorised(req.headers.get("authorization"), process.env.CRON_SECRET)) return json({ ok: false, code: "unauthorised" }, 401);
+  const admin = adminSupabase();
+  if (!admin) return json({ ok: false, code: "not_configured", message: "The email worker needs the database integration." }, 503);
+  const cfg = mailerMode();
+  const store: EmailStore = {
+    async claim(limit, worker) { const r = await admin.rpc("claim_due_emails", { p_limit: limit, p_worker: worker }); if (r.error) throw new Error("claim failed"); return (r.data ?? []) as never; },
+    async finish(id, ok, providerId, error) { const r = await admin.rpc("finish_email", { p_id: id, p_ok: ok, p_provider_id: providerId, p_error: error }); if (r.error) throw new Error("finish failed"); },
+    async pendingCount() { const r = await admin.from("email_outbox").select("id", { count: "exact", head: true }).in("status", ["pending", "failed"]); return r.count ?? 0; },
+  };
+  try {
+    const summary = await processEmails(store, cfg.mode === "smtp" ? smtpSender() : null, cfg.mode, `mail-${randomUUID().slice(0, 8)}`);
+    return json({ ok: true, ...summary, ...(cfg.reason ? { reason: cfg.reason } : {}) });
+  } catch { return json({ ok: false, code: "worker_error", message: "The email worker hit an error. Unsent rows stay queued." }, 500); }
+}

@@ -82,14 +82,14 @@ function PublishFlowInner({ meta, draftId }: { meta: TemplateMeta; draftId: stri
         <section aria-labelledby="op-h" className="rounded-3xl border border-plum/15 bg-white p-5 sm:p-6">
           <h2 id="op-h" className="text-2xl font-medium text-midnight">Publishing options</h2>
           <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-4"><dt>Visibility</dt><dd>Anyone with the private link</dd></div>
+            <div className="flex justify-between gap-4"><dt>Visibility</dt><dd>Anyone who has the link (unlisted, hidden from search; not a password)</dd></div>
             <div className="flex justify-between gap-4"><dt>Link address</dt><dd className="text-charcoal/75">Created by the server when published</dd></div>
             <div className="flex justify-between gap-4"><dt>Expiry</dt><dd className="text-charcoal/75">Not configured</dd></div>
-            <div className="flex justify-between gap-4"><dt>Recipient responses</dt><dd className="text-charcoal/75">Off (needs your explicit choice and recipient consent)</dd></div>
+            <div className="flex justify-between gap-4" data-testid="opt-responses"><dt>Guest replies</dt><dd className="text-charcoal/75">{["royal-vows", "sacred-beginnings", "secret-celebration"].includes(meta.id) ? "RSVP form: guests give a name, yes/no/maybe and a head count. Only you can see the replies." : "None. This experience does not collect replies from the recipient."}</dd></div>
           </dl>
         </section>
 
-        {caps.publishing && <CloudPublish templateId={meta.id} localId={id} ready={st.s === "review"} />}
+        {caps.publishing && <CloudPublish templateId={meta.id} localId={id} ready={st.s === "review"} recipientName={content.recipientName} />}
         {!caps.publishing && <CheckoutSummary template={meta} quote={quote} state={co} error={st.s === "failed" ? st.error : undefined} onPay={() => dispatch({ t: "PAY" })} onRetry={() => dispatch({ t: "RETRY" })} />}
 
         <section aria-labelledby="int-h" className="rounded-3xl border border-plum/15 bg-white p-5 sm:p-6">

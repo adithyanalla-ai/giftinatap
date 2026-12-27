@@ -35,6 +35,29 @@ async function toggleAvailability(form: FormData) {
   revalidatePath("/admin/templates"); revalidatePath("/admin/packs");
 }
 
+const ENQ_STATUS = ["new", "in_progress", "resolved", "spam"] as const;
+async function updateEnquiry(form: FormData) {
+  "use server";
+  const a = await adminAccess();
+  if (a.mode !== "real") return;                      // admin or support; the database function checks the actor's role again and audits the change
+  const id = String(form.get("id") ?? "");
+  const st = String(form.get("status") ?? "");
+  if (!UUID.test(id) || !(ENQ_STATUS as readonly string[]).includes(st)) return;
+  const assignee = form.get("assign") === "me" ? a.user.id : null;
+  await adminSupabase()?.rpc("admin_update_enquiry", { p_id: id, p_status: st, p_assignee: assignee, p_actor: a.user.id });
+  revalidatePath("/admin/enquiries");
+}
+async function addEnquiryNote(form: FormData) {
+  "use server";
+  const a = await adminAccess();
+  if (a.mode !== "real") return;
+  const id = String(form.get("id") ?? "");
+  const body = String(form.get("note") ?? "").trim().slice(0, 2000);
+  if (!UUID.test(id) || body.length < 1) return;
+  await adminSupabase()?.rpc("admin_add_enquiry_note", { p_id: id, p_body: body, p_actor: a.user.id });
+  revalidatePath("/admin/enquiries");
+}
+
 async function setQuota(form: FormData) {
   "use server";
   const a = await adminAccess();
@@ -169,12 +192,42 @@ export async function RealSection({ section, access, sp = {} }: { section: strin
   if (section === "enquiries") {
     const type = oneOf(one(sp, "type"), ["contact", "support", "custom-gift", "wedding-enquiry", "pack-enquiry", "publish-interest", "content-report"] as const);
     const qs = likeEscape(one(sp, "q")); const rg = dates();
-    let q = db.from("enquiries").select("id, type, name, email, phone, product_name, message, source_page, created_at, spam_suspected", { count: "exact" });
-    if (type) q = q.eq("type", type); if (qs) q = q.or(`name.ilike.%${qs}%,email.ilike.%${qs}%,message.ilike.%${qs}%`);
-    if (rg.gte) q = q.gte("created_at", rg.gte); if (rg.lt) q = q.lt("created_at", rg.lt);
-    const r = await q.order("created_at", { ascending: false }).range(from, to);
-    const rows: SRow[] = ((r.data ?? []) as Record<string, unknown>[]).map((x) => ({ w: d(x.created_at), t: s(x.type), n: s(x.name), e: s(x.email), p: s(x.product_name), m: s(x.message).slice(0, 140), f: x.spam_suspected ? "suspected spam" : "" }));
-    return <div>{err(r.error)}<FilterBar action="/admin/enquiries" fields={[{ name: "q", label: "Search name, email or message", kind: "text", value: one(sp, "q") }, { name: "type", label: "Type", kind: "select", value: type, options: ["contact", "support", "custom-gift", "wedding-enquiry", "pack-enquiry", "publish-interest", "content-report"].map((x) => [x, x] as const) }, ...dateFields()]} /><ServerTable title="Enquiries" cols={[{ key: "w", label: "Received (IST)" }, { key: "t", label: "Type" }, { key: "n", label: "Name" }, { key: "e", label: "Email" }, { key: "p", label: "Product" }, { key: "m", label: "Message" }, { key: "f", label: "Flag" }]} rows={rows} empty="No enquiries match." total={r.count ?? null} page={page} basePath="/admin/enquiries" params={keep("q", "type", "from", "to")} />{note("Enquiries are stored in the database and also forwarded to the support mailbox by the notification outbox. Status, assignment and internal notes are not stored yet: that needs a later migration and is listed as deferred.")}</div>;
+    const status = oneOf(one(sp, "status"), ENQ_STATUS);
+    const build = (ops: boolean) => {
+      let q = db.from("enquiries").select(`id, type, name, email, phone, product_name, message, source_page, created_at, spam_suspected${ops ? ", status, assigned_to" : ""}`, { count: "exact" });
+      if (type) q = q.eq("type", type); if (qs) q = q.or(`name.ilike.%${qs}%,email.ilike.%${qs}%,message.ilike.%${qs}%`);
+      if (ops && status) q = q.eq("status", status);
+      if (rg.gte) q = q.gte("created_at", rg.gte); if (rg.lt) q = q.lt("created_at", rg.lt);
+      return q.order("created_at", { ascending: false }).range(from, to);
+    };
+    let r = await build(true); let opsReady = true;
+    if (r.error && r.error.code === "42703") { r = await build(false); opsReady = false; } // migration 0009 not applied yet: list still works, controls are hidden
+    const list = (r.data ?? []) as unknown as Record<string, unknown>[];
+    const rows: SRow[] = list.map((x) => ({ w: d(x.created_at), t: s(x.type), n: s(x.name), e: s(x.email), p: s(x.product_name), m: s(x.message).slice(0, 140), f: x.spam_suspected ? "suspected spam" : "", st: opsReady ? s(x.status) : "—" }));
+    const ops = opsReady && list.length > 0 ? (
+      <section aria-label="Enquiry operations" className="mt-6 space-y-3" data-testid="enquiry-ops">
+        <h2 className="text-xl font-medium text-midnight">Work on these enquiries</h2>
+        {list.map((x) => (
+          <div key={String(x.id)} className="rounded-2xl border border-plum/15 bg-white p-4 text-sm">
+            <p className="font-medium">{s(x.name)} · {s(x.type)} · <span className="text-plum">{s(x.status)}</span>{x.assigned_to ? " · assigned" : ""}</p>
+            <form action={updateEnquiry} className="mt-2 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="id" value={String(x.id)} />
+              <label className="sr-only" htmlFor={`st-${x.id}`}>Status</label>
+              <select id={`st-${x.id}`} name="status" defaultValue={String(x.status)} className="h-10 rounded-lg border border-plum/25 px-2">{ENQ_STATUS.map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}</select>
+              <label className="flex items-center gap-1"><input type="checkbox" name="assign" value="me" defaultChecked={!!x.assigned_to} /> assign to me</label>
+              <button className="min-h-10 rounded-full border border-plum/25 px-4 text-plum">Save</button>
+            </form>
+            <form action={addEnquiryNote} className="mt-2 flex flex-wrap gap-2">
+              <input type="hidden" name="id" value={String(x.id)} />
+              <label className="sr-only" htmlFor={`nt-${x.id}`}>Internal note</label>
+              <input id={`nt-${x.id}`} name="note" required maxLength={2000} placeholder="Internal note (never shown to the customer)" className="h-10 min-w-0 flex-1 rounded-lg border border-plum/25 px-2" />
+              <button className="min-h-10 rounded-full border border-plum/25 px-4 text-plum">Add note</button>
+            </form>
+          </div>
+        ))}
+      </section>
+    ) : null;
+    return <div>{err(r.error)}<FilterBar action="/admin/enquiries" fields={[{ name: "q", label: "Search name, email or message", kind: "text", value: one(sp, "q") }, { name: "type", label: "Type", kind: "select", value: type, options: ["contact", "support", "custom-gift", "wedding-enquiry", "pack-enquiry", "publish-interest", "content-report"].map((x) => [x, x] as const) }, { name: "status", label: "Status", kind: "select", value: status, options: ENQ_STATUS.map((x) => [x, x] as const) }, ...dateFields()]} /><ServerTable title="Enquiries" cols={[{ key: "w", label: "Received (IST)" }, { key: "t", label: "Type" }, { key: "n", label: "Name" }, { key: "e", label: "Email" }, { key: "p", label: "Product" }, { key: "m", label: "Message" }, { key: "f", label: "Flag" }, { key: "st", label: "Status" }]} rows={rows} empty="No enquiries match." total={r.count ?? null} page={page} basePath="/admin/enquiries" params={keep("q", "type", "status", "from", "to")} />{ops}{note("Enquiries are stored in the database and also forwarded to the support mailbox by the notification outbox. Status, assignment and internal notes need migration 0009; until it is applied the list works and the controls stay hidden. No retention period is applied: nothing here deletes or expires an enquiry.")}</div>;
   }
 
   if (section === "notifications") {

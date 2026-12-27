@@ -1,7 +1,9 @@
 import { adminSupabase } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
 import { publicCapabilities } from "@/lib/config";
+import { siteConfig } from "@/lib/site-config";
 import { json } from "@/lib/server/http";
+import { enqueueEmail } from "@/lib/email/enqueue";
 import { assetProblem, badPhotoPaths, contentAssetRefs, newSlug } from "@/lib/server/publish";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
@@ -56,5 +58,9 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
   const r = await admin.rpc("publish_gift_with_entitlement", { p_gift: id, p_entitlement: ent.id, p_slug: slug });
   if (r.error && /media is not available/i.test(r.error.message)) return json({ ok: false, code: "bad_media", message: "A photo, video or recording in this gift isn't available any more. Re-add it from My Media and try again. Nothing was published." }, 422);
   if (r.error) return json({ ok: false, code: "publish_failed", message: "We couldn't publish this gift. Nothing was changed. Please try again." }, 409);
+  const vr = await admin.from("gifts").select("published_version_id").eq("id", id).maybeSingle();
+  const ver = (vr.data as { published_version_id: string | null } | null)?.published_version_id ?? Date.now().toString();
+  const again = !!gift.slug;
+  await enqueueEmail({ template: again ? "gift_republished" : "gift_published", userId: who.user.id, dedupeKey: `${again ? "republished" : "published"}:${id}:${ver}`, payload: { giftName: String((gift.content as GiftContent).recipientName ? `For ${(gift.content as GiftContent).recipientName}` : "your gift").slice(0, 80), link: `${siteConfig.url}/g/${slug}` } });
   return json({ ok: true, slug, url: `/g/${slug}` });
 }

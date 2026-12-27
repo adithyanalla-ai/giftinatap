@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultNextFor, isOtpType, safeNext } from "@/lib/supabase/redirect";
+import { enqueueEmail } from "@/lib/email/enqueue";
 import { serverSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
   if (!db) return fail("unavailable");
   const { error } = await db.auth.verifyOtp({ type: type === "signup" ? "email" : type, token_hash: hash });
   if (error) return fail("expired");
+  if (type === "signup" || type === "email") { const u = await db.auth.getUser(); if (u.data.user) await enqueueEmail({ template: "welcome", userId: u.data.user.id, dedupeKey: `welcome:${u.data.user.id}` }); }
   const dest = safeNext(url.searchParams.get("next"), defaultNextFor(type));
   return NextResponse.redirect(new URL(dest, url), { headers: { "Cache-Control": "no-store" } });
 }
