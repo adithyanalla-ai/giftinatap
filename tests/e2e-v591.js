@@ -48,6 +48,41 @@ async function scrapbookSuite(name, openFn, w, h, opts = {}) {
 const openHome = async (p) => { await p.goto(BASE + "/", { waitUntil: "networkidle" }); await p.waitForTimeout(800); const o = p.getByRole("button", { name: /Tap to open the scrapbook/ }).first(); await o.scrollIntoViewIfNeeded(); await o.click(); await p.waitForTimeout(1300); await p.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector("[data-book]").scrollIntoView({ block: "center" }); }); await p.waitForTimeout(1200); };
 const openMfh = async (p) => { await p.goto(BASE + "/preview/my-favourite-human", { waitUntil: "networkidle" }); await p.waitForTimeout(1000); await p.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector("[data-book]").scrollIntoView({ block: "center" }); }); await p.waitForTimeout(1200); };
 
+async function studioPart(w, h) {
+  const p = await page(global.B, w, h);
+  await p.goto(BASE + "/create/royal-vows", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+  const png = async (c) => Buffer.from((await p.evaluate((col) => { const k = document.createElement("canvas"); k.width = k.height = 64; const g = k.getContext("2d"); g.fillStyle = col; g.fillRect(0, 0, 64, 64); return k.toDataURL("image/png"); }, c)).split(",")[1], "base64");
+  await p.getByRole("button", { name: /Photographs/ }).first().click();
+  const fi = p.locator('input[type=file][aria-label="Add photos"]');
+  await fi.setInputFiles([{ name: "red.png", mimeType: "image/png", buffer: await png("#d00") }, { name: "blue.png", mimeType: "image/png", buffer: await png("#00d") }]); await p.waitForTimeout(1500);
+  const items = () => p.locator("[data-photo-item]");
+  const colours = () => p.evaluate(async () => { const out = []; for (const li of document.querySelectorAll("[data-photo-item]")) { const im = li.querySelector("img"); if (!im || !im.complete) { out.push("none"); continue; } const c = document.createElement("canvas"); c.width = c.height = 4; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 4, 4); const d = g.getImageData(1, 1, 1, 1).data; out.push(d[0] > d[2] ? "red" : d[2] > d[0] ? "blue" : "other"); } return out; });
+  let c0 = (await colours()).filter((x) => x !== "none");
+  ok(`studio@${w}: two photos added (red, blue) and shown`, c0.slice(0, 2).join() === "red,blue", c0.join());
+  await p.getByRole("button", { name: "Move photo 1 later" }).click(); await p.waitForTimeout(300);
+  ok(`studio@${w}: the "move later" button reorders the photographs`, (await colours()).slice(0, 2).join() === "blue,red", (await colours()).join());
+  await p.getByRole("button", { name: "Move photo 2 earlier" }).focus(); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+  ok(`studio@${w}: keyboard-only reorder works (focus + Enter)`, (await colours()).slice(0, 2).join() === "red,blue", (await colours()).join());
+  const handle = p.locator('[data-drag-handle="0"]'); await handle.scrollIntoViewIfNeeded();
+  // HTML5 drag-and-drop driven with real DragEvents (a pointer drag is unreliable under the sticky header at phone width; touch screens use the move buttons)
+  const fire = (sel, type) => p.evaluate(([q, t]) => { const el = document.querySelector(q); window.__dt = window.__dt || new DataTransfer(); el.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: window.__dt })); }, [sel, type]);
+  await fire('[data-drag-handle="0"]', "dragstart"); await p.waitForTimeout(150); await fire('[data-photo-item="1"]', "dragover"); await p.waitForTimeout(150); await fire('[data-photo-item="1"]', "drop"); await fire('[data-drag-handle="0"]', "dragend");
+  await p.waitForTimeout(400);
+  ok(`studio@${w}: drag-and-drop reorders the photographs`, (await colours()).slice(0, 2).join() === "blue,red", (await colours()).join());
+  const z = p.getByRole("slider", { name: "Zoom for photo 1" }); await z.fill("200"); await p.waitForTimeout(200);
+  ok(`studio@${w}: the zoom slider crops non-destructively (CSS scale, original untouched)`, /scale\(2\)/.test((await items().nth(0).locator("img").getAttribute("style")) || ""), String(await items().nth(0).locator("img").getAttribute("style")));
+  const before = await items().count();
+  const rm = items().nth(0).getByRole("button", { name: "Remove" }); await rm.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" })); await rm.click(); await p.waitForTimeout(300);
+  ok(`studio@${w}: removing a photo shows an undo notice, announced politely`, await p.getByTestId("photo-undo").isVisible());
+  const rs = p.getByRole("button", { name: "Restore photo" }); await rs.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" })); await rs.click(); await p.waitForTimeout(400);
+  const c1 = await colours();
+  ok(`studio@${w}: Restore brings the photo back in the same position with its zoom`, c1.slice(0, 2).join() === "blue,red" && /scale\(2\)/.test((await items().nth(0).locator("img").getAttribute("style")) || ""), c1.join());
+  ok(`studio@${w}: photo count unchanged after remove + restore`, (await items().count()) === before);
+  ok(`studio@${w}: no overflow, no errors`, (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0 && p.errs.length === 0, p.errs.join("|"));
+  await p.screenshot({ path: `${SHOTS}/studio-media-${w}.png` });
+  await p.context().close();
+}
+
 (async () => {
   global.B = await chromium.launch();
   console.log("== A. universal page-turn engine");
@@ -58,6 +93,8 @@ const openMfh = async (p) => { await p.goto(BASE + "/preview/my-favourite-human"
     await p.getByRole("button", { name: "Next", exact: true }).click(); await p.waitForTimeout(80);
     ok(`${nm}: reduced motion changes page without a leaf`, (await leaves(p)) === 0 && (await label(p))[0] === 2); await p.context().close();
   }
+  console.log("== B. studio media management");
+  for (const [w, h] of [[390, 844], [1280, 900]]) await studioPart(w, h);
   await global.B.close();
   console.log(`\nV5.9.1 browser tests: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

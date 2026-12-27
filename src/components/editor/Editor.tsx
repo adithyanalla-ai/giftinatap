@@ -308,7 +308,9 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
     update({ ...contentRef.current, photos: contentRef.current.photos.map((s0) => (s0.id === p.slot.id ? { ...p.slot } : s0)) });
     setPhotoMsg(`Photo restored.`);
   };
-  useEffect(() => () => { void finaliseRemoval(); }, [finaliseRemoval]);
+  // Finalise a pending removal only when the editor closes. (The callback changes identity on re-renders, so it is read through a ref.)
+  const finaliseRef = useRef(finaliseRemoval); finaliseRef.current = finaliseRemoval;
+  useEffect(() => () => { void finaliseRef.current(); }, []);
   const reorderPhoto = (from: number, to: number) => {
     if (from === to || from < 0 || to < 0) return;
     const photos = [...contentRef.current.photos]; if (!photos[from] || to >= photos.length) return;
