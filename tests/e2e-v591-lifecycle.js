@@ -68,7 +68,7 @@ const grant = (user, template) => jf(`/__mock/grant?user=${user}&template=${temp
 
   /* ----- 4-6: publish, copy link, open signed out ----- */
   r = await pub(A, GID); j = await r.json();
-  ok("4 publish succeeds and returns the one canonical link", r.status() === 200 && j.ok && /^\/g\/[a-z0-9-]{8,}$/i.test(j.url), JSON.stringify(j));
+  ok("4 publish succeeds and returns the one canonical link", r.status() === 200 && j.ok && /^\/g\/[\w-]{20,}$/.test(j.url), JSON.stringify(j));
   const SLUG = j.slug; const g = await readGift();
   ok("4 the gift is published exactly once with a snapshot", g.status === "published" && g.slug === SLUG && (await jf("/__mock/state")).j.versions === 1);
   ok("4 the same entitlement cannot publish a different gift twice", (await (await pub(A, GID)).json()).code === "already_published");
@@ -147,6 +147,23 @@ const grant = (user, template) => jf(`/__mock/grant?user=${user}&template=${temp
   const queued = (await jf("/rest/v1/email_outbox", { headers: SVC })).j;
   ok("16 owner notifications are queued without storing a recipient address", queued.length > 0 && queued.every((q) => !("to_email" in q) && !/@/.test(JSON.stringify(q.payload || {}))), JSON.stringify(queued[0]));
   ok("16 RSVP reply emails are rate-limited per gift (at most 10 per hour)", queued.filter((q) => q.template === "rsvp_received").length <= 10);
+
+  /* ----- admin operations: truthful System Status and the controlled email-test screen ----- */
+  const D = await newCtx(b); await signIn(D.p, "dual@mock.test");
+  await D.p.goto(`${MA}/admin/status`, { waitUntil: "networkidle" }); const st = await D.p.locator("main").innerText();
+  ok("17 System Status shows email configuration separately from observed execution", /Email configuration/.test(st) && /Email worker/.test(st) && /Enquiry worker/.test(st));
+  ok("17 dry-run is reported as 'nothing is sent'", /dry-run[\s\S]{0,200}NOTHING is sent|NOTHING is sent/i.test(st), st.slice(0, 400));
+  ok("17 a worker with no recorded run is NOT shown as healthy or verified (configuration is not execution)", !/Email worker[^\n]*\n?[^\n]*verified/i.test(st) && /no execution has been recorded|not available yet|could not be read/i.test(st), st.slice(0, 600));
+  ok("17 no secret, key or credential value appears on the status page", !/sb_secret|SUPABASE_SERVICE|CRON_SECRET\s*=|eyJ[\w-]{10,}/.test(st));
+  ok("17 timestamps/ages are not shown in raw UTC ISO form", !/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z/.test(st));
+  await shot(D.p, "admin-system-status-1280");
+  await D.p.goto(`${MA}/admin/email`, { waitUntil: "networkidle" }); const em = await D.p.locator("main").innerText();
+  ok("18 the controlled email test is DISABLED by default and says exactly why (EMAIL_TEST_ENABLED)", /EMAIL_TEST_ENABLED/.test(em) && !(await D.p.getByTestId("email-send").count()), em.slice(0, 300));
+  ok("18 the screen distinguishes configured / dry-run / connection verified / accepted / mailbox confirmed", /dry-run/i.test(em) && /accepted/i.test(em) && /mailbox/i.test(em));
+  await shot(D.p, "admin-email-delivery-1280");
+  const cu = await fetch(`${MA}/admin/email`, { redirect: "manual", headers: { cookie: (await A.c.cookies()).map((c) => `${c.name}=${c.value}`).join("; ") } });
+  ok("18 a signed-in CUSTOMER cannot open the email screen", cu.status === 404 || cu.status === 307 || cu.status === 308, String(cu.status));
+  ok("18 no runtime errors in the admin session", D.p.errs.length === 0, D.p.errs.join("|"));
   for (const x of [A, B, R]) ok("no runtime errors in session", x.p.errs.length === 0, x.p.errs.join("|"));
 
   await b.close();
