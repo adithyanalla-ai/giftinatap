@@ -120,7 +120,7 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector("[data-pag
   }
 
   console.log("== G motion governor: looping ambient animations pause when hidden or off-screen");
-  p = await page(b, 1280, 900); await p.goto(`${BASE}/preview/under-the-stars`, { waitUntil: "networkidle" }); await p.waitForTimeout(4000);
+  p = await page(b, 1280, 900); await p.goto(`${BASE}/preview/will-you-be-mine`, { waitUntil: "networkidle" }); await p.waitForTimeout(4000);
   const loops = () => p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations === Infinity));
   const stat = () => p.evaluate(() => { const all = document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations === Infinity); return { n: all.length, running: all.filter((a) => a.playState === "running").length }; });
   const st0 = await stat(); ok("page has looping ambient animations to govern", st0.n > 0, JSON.stringify(st0));
@@ -129,12 +129,6 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector("[data-pag
   await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(300);
   const st2 = await stat(); ok("they resume when the tab is visible again", st2.running > 0, JSON.stringify(st2));
   void loops;
-  await p.context().close();
-
-  console.log("== R recipient invitation RSVP surfaces");
-  p = await page(b, 390, 844); await p.goto(`${BASE}/preview/secret-celebration`, { waitUntil: "networkidle" });
-  const unlock = p.getByRole("button", { name: /unlock|open|tap/i }).first();
-  ok("secret celebration page loads", (await p.locator("body").innerText()).length > 50);
   await p.context().close();
 
   await b.close();

@@ -263,6 +263,9 @@ const expectGrants = {
   "service_role.gift_versions": "SELECT", "service_role.responses": "INSERT,SELECT", "service_role.orders": "SELECT", "service_role.order_items": "SELECT",
   "service_role.entitlements": "SELECT", "service_role.templates": "SELECT", "service_role.products": "SELECT",
   "service_role.pack_members": "SELECT", "service_role.enquiries": "INSERT,SELECT", "service_role.notification_outbox": "INSERT,SELECT", "service_role.audit_logs": "INSERT,SELECT",
+  // 0009 (V5.9): outbox is admin-readable via RLS and written only by the server role; enquiry notes are admin-readable, server-insert-only
+  "authenticated.email_outbox": "SELECT", "service_role.email_outbox": "INSERT,SELECT,UPDATE",
+  "authenticated.enquiry_notes": "SELECT", "service_role.enquiry_notes": "INSERT,SELECT",
 };
 // information_schema lists table privileges only when held at table level (profiles UPDATE is column-level, so it is absent here)
 const M7 = ["media_settings", "account_quotas", "media_assets", "media_deletions", "gift_assets", "gift_version_assets"];
