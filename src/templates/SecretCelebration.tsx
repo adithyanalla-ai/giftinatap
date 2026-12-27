@@ -9,7 +9,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { Env } from "@/components/scene/Env";
 import { CHEST, v5 } from "@/lib/v5";
 import { formatLongDate, formatTime, formatWeekday } from "@/lib/format";
-import { AddToCalendar, Confetti, Countdown, accentVars, x, type TemplateProps } from "./shared";
+import { AddToCalendar, Confetti, Countdown, RsvpForm, RsvpSampleNote, accentVars, x, type TemplateProps } from "./shared";
 import { Depth, ScrollScene, Unveil } from "@/components/scroll";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from "./media";
 
@@ -111,6 +111,11 @@ export function SecretCelebration({ content: c }: TemplateProps) {
             <div className="flex flex-wrap items-center justify-center gap-3 sm:col-span-3">
               <AddToCalendar className="btn btn-light !min-h-11 !px-5 !py-2 text-sm" title={`Surprise party for ${honoree}`} date={c.eventDate} time={c.eventTime} tz={tz} location={c.location} description="Shh. It's a surprise." />
               <button type="button" onClick={() => setBurst((b) => b + 1)} className="btn btn-gold !min-h-11 !px-5 !py-2 text-sm">More confetti</button>
+            </div>
+            <div className="mt-2 sm:col-span-3" data-testid="secret-rsvp">
+              <p className="hand text-2xl text-[#ffb8a0]">are you in?</p>
+              <RsvpSampleNote className="mt-1 text-xs text-ivory/60" />
+              <div className="mt-3"><RsvpForm tone="dark" accent="#e2bc76" /></div>
             </div>
           </section>
 

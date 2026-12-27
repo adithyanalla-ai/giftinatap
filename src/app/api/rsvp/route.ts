@@ -6,7 +6,7 @@ import { rsvpDedupeKey, validateRsvp } from "@/lib/server/rsvp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const RSVP_TEMPLATES = new Set(["royal-vows", "sacred-beginnings"]);
+const RSVP_TEMPLATES = new Set(["royal-vows", "sacred-beginnings", "secret-celebration"]);
 
 /**
  * Anonymous guests reply to a PUBLISHED invitation. Anonymous visitors have no database access, so this route is the only writer;

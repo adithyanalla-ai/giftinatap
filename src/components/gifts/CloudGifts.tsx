@@ -14,11 +14,16 @@ import { getPack } from "@/lib/catalog/packs";
 import { getTemplate } from "@/lib/templates/registry";
 import { Thumb } from "@/components/catalog/Thumb";
 import { publicCapabilities } from "@/lib/config";
+import { giftUrl } from "@/lib/publish-link";
+import { SharePanel } from "./SharePanel";
+import { ResponsesPanel } from "./ResponsesPanel";
+
+const RSVP_TEMPLATES = new Set(["royal-vows", "sacred-beginnings", "secret-celebration"]);
 
 export interface Library { q: string; sort: "recent" | "oldest" | "name" }
 type Tab = "all" | "individual" | "packs" | "drafts" | "published" | "archived";
 const LABEL: Record<CloudGift["status"], string> = { draft: "Draft", published: "Published", unpublished: "Unpublished", archived: "Archived" };
-const msgOf = (e: unknown) => (e instanceof CloudError ? e.message : "Something went wrong. Please try again.");
+const msgOf = (e: unknown) => (e instanceof CloudError ? e.message : e instanceof Error && e.message ? e.message : "Something went wrong. Please try again.");
 
 /** Gifts and pack workspaces saved in the customer's account, read through their own session (row-level security applies). */
 export function CloudGifts({ tab, packLinkedIds, lib = { q: "", sort: "recent" }, onLoaded }: { tab: Tab; packLinkedIds?: Set<string>; lib?: Library; onLoaded?: (gifts: CloudGift[], packs: CloudPack[]) => void }) {
@@ -31,6 +36,8 @@ export function CloudGifts({ tab, packLinkedIds, lib = { q: "", sort: "recent" }
   const [renaming, setRenaming] = useState<string | null>(null);
   const [nameVal, setNameVal] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ id: string; what: "share" | "replies" } | null>(null);
+  const [unpub, setUnpub] = useState<CloudGift | null>(null);
 
   const load = useCallback(async () => {
     const d = cloudDeps({ storage: false });
@@ -72,7 +79,7 @@ export function CloudGifts({ tab, packLinkedIds, lib = { q: "", sort: "recent" }
     <section className="mt-6" aria-label="Saved in your account">
       <h2 className="text-2xl font-medium text-midnight">Saved to your account</h2>
       <p role="status" className="mt-1 text-sm text-plum">{msg}</p>
-      {shown.length === 0 && (!showPacks || packs.length === 0) && <p className="mt-3 rounded-2xl border border-dashed border-plum/25 bg-white/60 p-5 text-sm text-charcoal/80">{tab === "published" ? "Nothing is published yet. A gift is published from the studio once it has a valid entitlement." : "Nothing here yet. Gifts you save while signed in appear here on every device."}</p>}
+      {shown.length === 0 && (!showPacks || packs.length === 0) && <p className="mt-3 rounded-2xl border border-dashed border-plum/25 bg-white/60 p-5 text-sm text-charcoal/80">{tab === "published" ? "Nothing is published yet. A gift is published from its page once your account holds a publish credit for it." : "Nothing here yet. Gifts you save while signed in appear here on every device."}</p>}
       {showPacks && packs.length > 0 && (
         <ul className="mt-3 grid gap-4 lg:grid-cols-2" aria-label="Gift pack workspaces in your account">
           {packs.map((p) => (
@@ -108,12 +115,25 @@ export function CloudGifts({ tab, packLinkedIds, lib = { q: "", sort: "recent" }
                   <p className="mt-1 text-sm text-charcoal/75">{t?.name ?? g.templateId} · edited {new Date(g.updatedAt).toLocaleDateString()}{local ? " · on this device" : ""}</p>
                 </div>
               </div>
-              {g.status === "published" && g.slug && <p className="mt-2 break-all text-sm">Link: <Link className="text-plum underline" href={`/g/${g.slug}`}>/g/{g.slug}</Link></p>}
+              {(g.status === "published" || g.status === "unpublished") && (
+                <p className="mt-2 text-sm text-charcoal/80" data-testid="publish-facts">
+                  {g.templateId && <span>Recipient: {g.content.recipientName || "not set"}</span>}
+                  {g.publishedAt && <span> · published {new Date(g.publishedAt).toLocaleDateString()}</span>}
+                  {g.status === "unpublished" && <span> · link is switched off</span>}
+                </p>
+              )}
+              {g.status === "published" && g.slug && <p className="mt-2 break-all text-sm">Link: <a className="text-plum underline" target="_blank" rel="noopener noreferrer" href={giftUrl(g.slug) ?? `/g/${g.slug}`}>{giftUrl(g.slug) ?? `/g/${g.slug}`}</a></p>}
               <div className="mt-4 flex flex-wrap gap-1 text-sm">
                 {editable && <button type="button" disabled={busy === g.id} className="btn btn-primary !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => act(g.id, "Opened on this device.", async () => { const l = await pullCloudGift(db(), g.id); window.location.assign(`/create/${g.templateId}?d=${l}`); })}>Continue Editing</button>}
                 {g.status === "draft" && local && publicCapabilities().publishing && <Link href={`/gifts/${local}`} data-testid="cloud-publish" className="btn btn-ghost !min-h-11 !px-4 !py-1.5 text-sm">Publish</Link>}
-                {g.status === "published" && <button type="button" disabled={busy === g.id} className="btn btn-ghost !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => act(g.id, "Unpublished. The link no longer shows the gift.", async () => { const r = await fetch(`/api/gifts/${g.id}/unpublish`, { method: "POST" }); if (!r.ok) throw new CloudError("unavailable"); })}>Unpublish</button>}
+                {g.status === "published" && g.slug && <a href={giftUrl(g.slug) ?? `/g/${g.slug}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary !min-h-11 !px-4 !py-1.5 text-sm">Open</a>}
+                {g.status === "published" && g.slug && <button type="button" aria-expanded={open?.id === g.id && open.what === "share"} className="btn btn-ghost !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => setOpen(open?.id === g.id && open.what === "share" ? null : { id: g.id, what: "share" })}>Share</button>}
+                {g.status === "published" && RSVP_TEMPLATES.has(g.templateId) && <button type="button" aria-expanded={open?.id === g.id && open.what === "replies"} className="btn btn-ghost !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => setOpen(open?.id === g.id && open.what === "replies" ? null : { id: g.id, what: "replies" })}>Replies</button>}
+                {g.status === "published" && <button type="button" disabled={busy === g.id} className="btn btn-ghost !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => setUnpub(g)}>Unpublish</button>}
+                {g.status === "unpublished" && <button type="button" disabled={busy === g.id} data-testid="republish" className="btn btn-gold !min-h-11 !px-4 !py-1.5 text-sm" onClick={() => act(g.id, "Republished with the same link.", async () => { const r = await fetch(`/api/gifts/${g.id}/publish`, { method: "POST" }); const j = (await r.json().catch(() => ({}))) as { ok?: boolean; message?: string }; if (!r.ok || !j.ok) throw new Error(j.message ?? "We couldn't republish this gift."); })}>Republish</button>}
               </div>
+              {open?.id === g.id && open.what === "share" && g.slug && giftUrl(g.slug) && <div className="mt-3"><SharePanel url={giftUrl(g.slug)!} title={g.name} recipient={g.content.recipientName} /></div>}
+              {open?.id === g.id && open.what === "replies" && <ResponsesPanel giftId={g.id} giftName={g.name} />}
               <div className="mt-2 flex flex-wrap gap-x-4 text-sm text-plum">
                 {editable && <button type="button" className="min-h-11 underline-offset-4 hover:underline" onClick={() => { setRenaming(g.id); setNameVal(g.name); }}>Rename</button>}
                 {editable && <button type="button" className="min-h-11 underline-offset-4 hover:underline" onClick={() => act(g.id, "Duplicated.", async () => { await createCloudGift(db(), { templateId: g.templateId, name: `${g.name} (copy)`.slice(0, 80), content: g.content, clientDraftId: `dup-${crypto.randomUUID()}` }); })}>Duplicate</button>}
@@ -125,6 +145,7 @@ export function CloudGifts({ tab, packLinkedIds, lib = { q: "", sort: "recent" }
           );
         })}
       </ul>
+      <ConfirmDialog open={!!unpub} title="Unpublish this gift?" body={`The link for “${unpub?.name ?? ""}” will stop showing the gift and its media straight away. You can republish it later with the same link.`} confirmLabel="Unpublish" onCancel={() => setUnpub(null)} onConfirm={async () => { const g = unpub; setUnpub(null); if (g) await act(g.id, "Unpublished. The link no longer shows the gift.", async () => { const r = await fetch(`/api/gifts/${g.id}/unpublish`, { method: "POST" }); if (!r.ok) throw new CloudError("unavailable"); }); }} />
       <ConfirmDialog open={!!del} title="Delete this gift from your account?" body={`“${del?.name ?? ""}” and its photographs will be permanently removed from your account. A copy on a device stays there. This cannot be undone.`} confirmLabel="Delete gift" danger onCancel={() => setDel(null)} onConfirm={async () => { const g = del; setDel(null); if (g) await act(g.id, "Deleted.", async () => { await deleteCloudGift(db(), g.id, removeObjects(db())); const l = localIdForGift(g.id); if (l) unlink(l); }); }} />
       <ConfirmDialog open={!!delPack} title="Delete this pack workspace?" body={`“${delPack?.name ?? ""}” and its three gifts with their photographs will be permanently removed from your account. This cannot be undone.`} confirmLabel="Delete pack" danger onCancel={() => setDelPack(null)} onConfirm={async () => { const p = delPack; setDelPack(null); if (p) await act(p.id, "Pack deleted.", () => deleteCloudPack(db(), p.id)); }} />
     </section>
