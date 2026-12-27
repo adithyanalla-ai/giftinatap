@@ -5,6 +5,7 @@
  */
 import { publicCapabilities } from "./config";
 import { browserSupabase } from "./supabase/browser";
+import { authRedirectBase } from "./supabase/redirect";
 
 export interface Session { userId: string; email: string; emailVerified: boolean }
 export class AuthUnavailableError extends Error { constructor() { super("Accounts are not enabled yet."); this.name = "AuthUnavailableError"; } }
@@ -45,7 +46,7 @@ export function friendlyAuthError(e: AuthErr): AuthFailure {
   return new AuthFailure(MESSAGES[code] ?? "Something went wrong. Please try again.", code);
 }
 
-const origin = () => (typeof window === "undefined" ? "" : window.location.origin);
+const origin = () => (typeof window === "undefined" ? "" : authRedirectBase(window.location.origin, process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_VERCEL_ENV));
 const client = () => { const c = publicCapabilities().auth ? browserSupabase() : null; if (!c) throw new AuthUnavailableError(); return c; };
 
 export const authService: AuthService = {

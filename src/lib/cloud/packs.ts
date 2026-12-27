@@ -1,7 +1,7 @@
 "use client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPack } from "@/lib/catalog/packs";
-import { createPackDraft, getPackDraft, linkPackSlot, renamePackDraft, type PackDraft } from "@/lib/storage/packs";
+import { claimPackDraft, createPackDraft, getPackDraft, linkPackSlot, listGuestPackDrafts, renamePackDraft, type PackDraft } from "@/lib/storage/packs";
 import { CloudError, mapError } from "./errors";
 import { currentUserId } from "./gifts";
 import { removeObjects } from "./media";
@@ -36,9 +36,16 @@ export async function pushPackDraft(d: SyncDeps, localId: string): Promise<{ wor
   const owner = await currentUserId(d.db);
   let ws = packWorkspaceFor(localId);
   if (!ws) {
-    const { data, error } = await d.db.from("pack_workspaces").insert({ owner_id: owner, pack_id: p.packId, name: p.name }).select("id").single();
-    if (error) throw mapError(error);
-    ws = (data as { id: string }).id; setLink(localId, ws);
+    // client_pack_id makes creation idempotent: a lost link, a retry or a second tab returns the SAME workspace instead of a duplicate.
+    const { data, error } = await d.db.from("pack_workspaces").insert({ owner_id: owner, pack_id: p.packId, name: p.name, client_pack_id: localId }).select("id").single();
+    if (error) {
+      const e = mapError(error);
+      if (e.code !== "duplicate") throw e;
+      const ex = await d.db.from("pack_workspaces").select("id").eq("owner_id", owner).eq("client_pack_id", localId).maybeSingle();
+      if (ex.error || !ex.data) throw e;
+      ws = (ex.data as { id: string }).id;
+    } else ws = (data as { id: string }).id;
+    setLink(localId, ws);
   } else {
     const { error } = await d.db.from("pack_workspaces").update({ name: p.name }).eq("id", ws);
     if (error) throw mapError(error);
@@ -80,4 +87,26 @@ export async function deleteCloudPack(db: SupabaseClient, wsId: string): Promise
   }
   const { error } = await db.from("pack_workspaces").delete().eq("id", wsId);
   if (error) throw mapError(error);
+}
+
+export interface PackImportSummary { packs: number; gifts: number; conflicts: number; failed: number }
+/**
+ * Explicit import of guest pack workspaces the customer CHOSE (ids come from a confirmation step). Each is first claimed for the signed-in
+ * account (gift drafts inside it included) and then saved to the account. Running it twice never creates a second workspace
+ * (`client_pack_id`), a failure leaves the claimed copy on this device for a retry, and nothing is removed from this device.
+ */
+export async function importGuestPacks(d: SyncDeps, ids: string[], onProgress?: (done: number, total: number) => void): Promise<PackImportSummary> {
+  const offered = new Set(listGuestPackDrafts().map((p) => p.id));
+  const chosen = ids.filter((id) => offered.has(id) || getPackDraft(id));
+  const out: PackImportSummary = { packs: 0, gifts: 0, conflicts: 0, failed: 0 };
+  let n = 0;
+  for (const id of chosen) {
+    try {
+      if (offered.has(id)) claimPackDraft(id);
+      const r = await pushPackDraft(d, id);
+      out.packs++; out.gifts += r.gifts; out.conflicts += r.conflicts;
+    } catch { out.failed++; }
+    onProgress?.(++n, chosen.length);
+  }
+  return out;
 }

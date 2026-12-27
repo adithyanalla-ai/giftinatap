@@ -53,7 +53,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute(sel.includes("name=
   ok("web manifest names the new brand with symbol icons", mf.name === NAME && mf.short_name === NAME && mf.icons.length >= 2 && mf.icons.every((i) => /^\/brand\/icon/.test(i.src)), JSON.stringify(mf).slice(0, 200));
   const ld = await p.$$eval('script[type="application/ld+json"]', (s) => s.map((x) => JSON.parse(x.textContent)));
   ok("structured data names the brand and logo", ld.some((o) => o["@type"] === "WebSite" && o.name === NAME) && ld.some((o) => o["@type"] === "Brand" && o.name === NAME && /\/brand\/logo-stacked\.png$/.test(o.logo)));
-  ok("canonical site URL still comes from configuration (no invented domain)", !/tapforsurprise/i.test(html));
+  ok("canonical site URL still comes from configuration (no invented domain URL; the support mailbox address is allowed)", !/https?:\/\/[^"' <]*tapforsurprise/i.test(html));
 
   /* ---- no obsolete branding anywhere that is publicly reachable ---- */
   const sm = await (await fetch(BASE + "/sitemap.xml")).text();

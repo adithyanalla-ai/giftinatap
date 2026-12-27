@@ -19,11 +19,12 @@ const fixtures: Record<string, { cols: { key: string; label: string }[]; rows: R
   discounts: { cols: [{ key: "c", label: "Code" }, { key: "k", label: "Kind" }, { key: "v", label: "Value" }], rows: [{ c: "FIXTURE10", k: "percent", v: "10" }] },
 };
 
-export default async function Section({ params }: { params: Promise<{ section: string }> }) {
+export default async function Section({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { section } = await params;
+  const sp = await searchParams;
   if (!SECTIONS.some(([id]) => id === section)) notFound();
   const access = await adminAccess();
-  if (access.mode === "real") return <RealSection section={section} access={access} />;
+  if (access.mode === "real") return <RealSection section={section} access={access} sp={sp} />;
   if (access.mode !== "demo") notFound(); // the layout already refused; this keeps the page safe on its own
   const sc = serverCapabilities();
   const pc = publicCapabilities();

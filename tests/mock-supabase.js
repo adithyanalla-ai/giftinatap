@@ -27,9 +27,12 @@ const T = {
     { id: "b3000000-0000-4000-8000-000000000003", owner_id: U.other.id, amount_paise: 99900, currency: "INR", payment_status: "paid", razorpay_payment_id: "pay_OTHER", created_at: iso(50), product_id: null, products: null, order_items: [], entitlements: [] },
   ],
   entitlements: [{ id: "en1", owner_id: U.other.id, status: "unused", template_id: "royal-vows", gift_id: null }],
-  pack_workspaces: [], user_roles: [],
+  pack_workspaces: [], pack_workspace_gifts: [], user_roles: [],
 };
 const state = { revoked: false, hits: [] };
+const PROFILES = {}; // per-user profile edits (display_name, full_name); starts from the synthetic names
+let seq = 0; const uid = () => `9${String(++seq).padStart(7, "0")}-0000-4000-8000-${String(Date.now()).slice(-12).padStart(12, "0")}`;
+let lastTick = 0; const tick = () => { lastTick = Math.max(Date.now(), lastTick + 1); return new Date(lastTick).toISOString(); };
 const send = (res, code, body, extra = {}) => { res.writeHead(code, { "content-type": "application/json", ...extra }); res.end(body === undefined ? "" : JSON.stringify(body)); };
 const userOf = (req) => { const m = /Bearer mock\.([0-9a-f-]+)/.exec(req.headers.authorization || ""); return m ? byId[m[1]] : null; };
 const session = (u) => ({ access_token: `mock.${u.id}`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: `refresh.${u.id}`, user: { id: u.id, aud: "authenticated", role: "authenticated", email: u.email, email_confirmed_at: iso(1000), app_metadata: {}, user_metadata: {}, created_at: iso(2000) } });
@@ -41,24 +44,84 @@ http.createServer((req, res) => {
   const url = new URL(req.url, "http://x"); const p = url.pathname;
   let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
     if (p === "/__mock/revoke") { state.revoked = url.searchParams.get("on") !== "0"; return send(res, 200, { revoked: state.revoked }); }
+    if (p === "/__mock/gifts") return send(res, 200, T.gifts);
+    if (p === "/__mock/workspaces") return send(res, 200, { workspaces: T.pack_workspaces, links: T.pack_workspace_gifts });
+    if (p === "/__mock/profiles") return send(res, 200, PROFILES);
     if (p === "/__mock/hits") return send(res, 200, state.hits.splice(0));
     if (p === "/auth/v1/token") { let b = {}; try { b = JSON.parse(raw || "{}"); } catch {} const u = byEmail[String(b.email || "").toLowerCase()]; return u && b.password ? send(res, 200, session(u)) : send(res, 400, { error: "invalid_grant", error_description: "Invalid login credentials" }); }
     if (p === "/auth/v1/user") { const u = userOf(req); return u ? send(res, 200, session(u).user) : send(res, 401, { msg: "bad jwt" }); }
     if (p === "/auth/v1/logout") return send(res, 204);
+    if (p === "/auth/v1/health") return send(res, 200, { status: "ok" });
+    if (p.startsWith("/rest/v1/rpc/")) {
+      const u = userOf(req); if (!u) return send(res, 401, { message: "JWT required" });
+      const fn = p.slice(13); let b = {}; try { b = JSON.parse(raw || "{}"); } catch {}
+      state.hits.push({ table: `rpc:${fn}`, q: "", who: u.email });
+      const isAdmin = !state.revoked && u.roles.includes("admin");
+      if (fn === "admin_customers_page") {
+        if (!isAdmin) return send(res, 400, { code: "P0001", message: "not available" });
+        const s2 = String(b.p_search || "").toLowerCase();
+        const mask = (e) => e[0] + "*".repeat(Math.max(Math.min(e.indexOf("@") - 1, 6), 1)) + e.slice(e.indexOf("@"));
+        let list = Object.values(U).filter((x) => !s2 || x.email.startsWith(s2) || (x.name || "").toLowerCase().includes(s2) || x.id.startsWith(s2));
+        const total = list.length; list = list.slice(b.p_offset || 0, (b.p_offset || 0) + Math.min(b.p_limit || 25, 100));
+        return send(res, 200, list.map((x) => ({ id: x.id, display_name: (PROFILES[x.id] || {}).display_name ?? x.name, email_masked: mask(x.email), email_confirmed: x.id !== U.noname.id, created_at: iso(5000), roles: ["customer", ...x.roles], gifts: T.gifts.filter((g) => g.owner_id === x.id).length, pack_workspaces: T.pack_workspaces.filter((w) => w.owner_id === x.id).length, total })));
+      }
+      if (fn === "admin_overview_counts") {
+        if (!isAdmin) return send(res, 400, { code: "P0001", message: "not available" });
+        const c = (st) => T.gifts.filter((g) => g.status === st).length;
+        return send(res, 200, { customers: 4, verified: 3, unverified: 1, gifts_draft: c("draft"), gifts_archived: c("archived"), gifts_published: c("published"), gifts_unpublished: c("unpublished"), pack_workspaces: T.pack_workspaces.length, media_assets: 0, media_bytes: 0, orders: T.orders.length, orders_waived: 1, entitlements: T.entitlements.length, enquiries_7d: 0, outbox_waiting: 0 });
+      }
+      return send(res, 404, { message: "mock: rpc not implemented" });
+    }
     if (p.startsWith("/rest/v1/")) {
       const u = userOf(req); const table = p.slice(9);
-      state.hits.push({ table, q: url.search, who: u && u.email });
+      state.hits.push({ table, q: url.search, who: u && u.email, method: req.method });
       if (!u) return send(res, 401, { message: "JWT required" });
+      const admin = !state.revoked && u.roles.includes("admin");
       let rows;
-      if (table === "profiles") rows = [{ id: u.id, display_name: u.name }];
+      if (table === "profiles") rows = Object.values(U).map((x) => ({ id: x.id, created_at: iso(5000), ...(PROFILES[x.id] || { display_name: x.name, full_name: null }) }));
       else if (table === "user_roles") rows = state.revoked ? [] : u.roles.map((role) => ({ user_id: u.id, role }));
       else if (T[table]) rows = T[table];
       else return send(res, 200, []);
-      for (const [k, v] of url.searchParams) { const m = /^eq\.(.+)$/.exec(v); if (m && !["select", "order", "limit"].includes(k)) rows = rows.filter((r) => String(r[k]) === m[1]); }
-      const hdr = { "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` };
+      const filters = [...url.searchParams].filter(([k]) => !["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k));
+      const match = (r) => filters.every(([k, v]) => { let m = /^eq\.(.+)$/.exec(v); if (m) return String(r[k]) === m[1]; m = /^in\.\((.*)\)$/.exec(v); if (m) return m[1].split(",").map((x) => x.replace(/^"|"$/g, "")).includes(String(r[k])); m = /^neq\.(.+)$/.exec(v); if (m) return String(r[k]) !== m[1]; return true; });
+      const own = (r) => admin || !("owner_id" in r) || r.owner_id === u.id || (table === "profiles" && r.id === u.id) || table === "pack_workspace_gifts";
+      const ret = /return=representation/.test(req.headers.prefer || "");
+      const one = /pgrst\.object/.test(req.headers.accept || "");
+      const err409 = (m) => send(res, 409, { code: "23505", message: `duplicate key value violates unique constraint "${m}"` });
+      let body = null; try { body = raw ? JSON.parse(raw) : null; } catch {}
+      if (req.method === "POST" && body && table !== "profiles") {
+        const items = Array.isArray(body) ? body : [body]; const made = [];
+        for (const it of items) {
+          if ("owner_id" in it && !admin && it.owner_id !== u.id) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+          if (table === "gifts") {
+            if (it.client_draft_id && T.gifts.some((g) => g.owner_id === it.owner_id && g.client_draft_id === it.client_draft_id)) return err409("gifts_client_draft_uidx");
+            made.push(Object.assign({ id: uid(), slug: null, status: "draft", expires_at: null, published_at: null, client_draft_id: null, created_at: new Date().toISOString(), updated_at: tick() }, it)); T.gifts.push(made[made.length - 1]);
+          } else if (table === "pack_workspaces") {
+            if (it.client_pack_id && T.pack_workspaces.some((w) => w.owner_id === it.owner_id && w.client_pack_id === it.client_pack_id)) return err409("pack_workspaces_client_uidx");
+            made.push(Object.assign({ id: uid(), client_pack_id: null, created_at: new Date().toISOString(), updated_at: tick() }, it)); T.pack_workspaces.push(made[made.length - 1]);
+          } else if (table === "pack_workspace_gifts") {
+            const ex = T.pack_workspace_gifts.find((g) => g.workspace_id === it.workspace_id && g.slot === it.slot);
+            if (ex) Object.assign(ex, it); else T.pack_workspace_gifts.push(it); made.push(it);
+          } else return send(res, 200, []);
+        }
+        return send(res, 201, one ? made[0] : made);
+      }
+      if (req.method === "PATCH" && body) {
+        const hit = rows.filter((r) => match(r) && own(r));
+        for (const r of hit) { if (table === "gifts" && r.status === "published" && body.content) continue; Object.assign(r, body); if (table === "gifts" || table === "pack_workspaces") r.updated_at = tick(); if (table === "profiles") PROFILES[r.id] = { display_name: r.display_name, full_name: r.full_name ?? null }; }
+        const done = hit.filter((r) => !(table === "gifts" && r.status === "published" && body.content));
+        return send(res, 200, ret ? done : []);
+      }
+      if (req.method === "DELETE") { const hit = rows.filter((r) => match(r) && own(r)); if (T[table]) T[table] = T[table].filter((r) => !hit.includes(r)); return send(res, 200, ret ? hit : []); }
+      rows = rows.filter(match);
+      const ord = url.searchParams.get("order"); if (ord) { const [col, dir] = ord.split("."); rows = [...rows].sort((a, b) => (String(a[col]) < String(b[col]) ? -1 : 1) * (dir === "desc" ? -1 : 1)); }
+      const total = rows.length;
+      const off = Number(url.searchParams.get("offset") || 0), lim = url.searchParams.get("limit"); rows = rows.slice(off, lim ? off + Number(lim) : undefined);
+      const sel = url.searchParams.get("select") || "";
+      if (table === "pack_workspaces" && /pack_workspace_gifts\(/.test(sel)) rows = rows.map((w) => ({ ...w, pack_workspace_gifts: T.pack_workspace_gifts.filter((g) => g.workspace_id === w.id).map((g) => ({ ...g, gifts: T.gifts.find((x) => x.id === g.gift_id) || null })) }));
+      const hdr = { "content-range": `${total ? off : "*"}-${Math.max(0, off + rows.length - 1)}/${total}` };
       if (req.method === "HEAD") { res.writeHead(200, hdr); return res.end(); }
-      if (/pgrst\.object/.test(req.headers.accept || "")) return rows[0] ? send(res, 200, rows[0], hdr) : send(res, 406, { message: "no rows" });
-      if (["POST", "PATCH", "DELETE"].includes(req.method)) return send(res, 200, rows.slice(0, 1), hdr);
+      if (one) return rows[0] ? send(res, 200, rows[0], hdr) : send(res, 406, { message: "no rows" });
       return send(res, 200, rows, hdr);
     }
     send(res, 404, { message: "mock: not implemented" });

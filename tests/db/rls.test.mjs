@@ -20,7 +20,7 @@ const ok = (n, c, d = "") => { if (c) { pass++; console.log("PASS ", n); } else 
 await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth; create schema storage;
-  create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb);
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text, email_confirmed_at timestamptz, created_at timestamptz not null default now(), raw_user_meta_data jsonb default '{}'::jsonb);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
@@ -276,7 +276,7 @@ const SERVER_ONLY_NO_GRANT = ["payment_events"]; // Razorpay is deferred; its mi
 const tablesNoGrant = (await q("select c.relname t from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = c.relname and g.grantee in ('anon','authenticated','service_role'))")).map((r) => r.t).filter((t) => !SERVER_ONLY_NO_GRANT.includes(t));
 ok("0005: every public table is reachable by at least one API role (a migration that adds a table without grants fails here)", tablesNoGrant.length === 0, tablesNoGrant.join(","));
 const colp = (await q("select table_name t, grantee g, privilege_type p, column_name c from information_schema.column_privileges where table_schema = 'public' and grantee = 'authenticated' and table_name in ('gifts','profiles') and privilege_type in ('INSERT','UPDATE') order by 1,3,4")).map((r) => `${r.t}.${r.p}.${r.c}`).join(" ");
-ok("0005: customers can write only the permitted columns of gifts and profiles", colp === "gifts.INSERT.client_draft_id gifts.INSERT.content gifts.INSERT.expires_at gifts.INSERT.name gifts.INSERT.owner_id gifts.INSERT.status gifts.INSERT.template_id gifts.UPDATE.content gifts.UPDATE.expires_at gifts.UPDATE.name gifts.UPDATE.status profiles.UPDATE.display_name", colp);
+ok("0005: customers can write only the permitted columns of gifts and profiles", colp === "gifts.INSERT.client_draft_id gifts.INSERT.content gifts.INSERT.expires_at gifts.INSERT.name gifts.INSERT.owner_id gifts.INSERT.status gifts.INSERT.template_id gifts.UPDATE.content gifts.UPDATE.expires_at gifts.UPDATE.name gifts.UPDATE.status profiles.UPDATE.display_name profiles.UPDATE.full_name", colp);
 ok("0005: no API role has any write privilege on seq/sequences or default privileges for future tables", (await q("select count(*)::int c from pg_default_acl d where d.defaclnamespace = 'public'::regnamespace and d.defaclobjtype = 'r' and exists (select 1 from aclexplode(d.defaclacl) a where a.grantee in ((select oid from pg_roles where rolname in ('anon','authenticated','service_role'))))"))[0].c === 0);
 const gProbe = await mk(A, "Grant probe", "little-memories");
 ok("0005: a customer still reads and edits their own draft", (await as(A, "authenticated", () => q("select id from public.gifts where id = $1", [gProbe]))).length === 1 && (await as(A, "authenticated", () => q("update public.gifts set name = 'Renamed' where id = $1 returning id", [gProbe]))).length === 1);

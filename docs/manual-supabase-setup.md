@@ -523,7 +523,7 @@ Menu names move between dashboard versions; look for the setting names in bold.
 | | **Leaked-password protection** | On if your plan offers it |
 | | **Secure email change** / **Secure password change** | On |
 | | Other providers (Google, phone, ...) | Off for now |
-| URL Configuration | **Site URL** | `https://giftinatap.vercel.app` (change to the custom domain when one exists) |
+| URL Configuration | **Site URL** | `https://tapforsurprise.com` (change to the custom domain when one exists) |
 | URL Configuration | **Redirect URLs** | The exact list below and nothing else |
 | Emails -> SMTP Settings | **Custom SMTP** | Required before real customers (see below) |
 | Rate Limits | Sign-ups / sign-ins / emails | Keep defaults; revisit after SMTP |
@@ -533,8 +533,8 @@ Menu names move between dashboard versions; look for the setting names in bold.
 **Redirect URLs (allow-list).** The app's callback paths are its existing pages:
 
 ```text
-https://giftinatap.vercel.app/account/verify-email
-https://giftinatap.vercel.app/account/reset-password
+https://tapforsurprise.com/account/verify-email
+https://tapforsurprise.com/account/reset-password
 https://giftinatap-*-aditya-s-projects-3023a27a.vercel.app/account/verify-email
 https://giftinatap-*-aditya-s-projects-3023a27a.vercel.app/account/reset-password
 http://localhost:3000/account/verify-email
@@ -600,7 +600,7 @@ Redeploy after changing variables (Deployments -> ... -> Redeploy); `NEXT_PUBLIC
 
 | Variable | Where the value comes from | Scope | Class | Needed |
 |---|---|---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | Your public address, e.g. `https://giftinatap.vercel.app` (no trailing slash) | **Production only** (leave unset in Preview so previews describe themselves correctly) | Public | Recommended |
+| `NEXT_PUBLIC_SITE_URL` | Your public address, e.g. `https://tapforsurprise.com` (no trailing slash) | **Production only** (leave unset in Preview so previews describe themselves correctly) | Public | Recommended |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase -> Project Settings -> **API Keys** / Connect dialog: *Project URL* (`https://<ref>.supabase.co`) | Production + Preview | Public | **Not yet** (set when the adapters ship) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Publishable key** `sb_publishable_...` (or the legacy `anon` JWT) from Settings -> API Keys | Production + Preview | Public by design (protected by RLS) | **Not yet** |
 | `SUPABASE_URL` | Same Project URL | Production + Preview | Server-only | Optional (falls back to the public URL) |
@@ -744,7 +744,7 @@ today is this audited, capped, service-role-only function, and nothing in this g
 ### 8.2 Scheduling steps (the database adapter now exists; schedule it only after the Preview test in `docs/v5.3-integration.md` section 9)
 
 1. Dashboard -> Integrations (or Database -> Extensions): enable **pg_cron**, **pg_net** and **Vault**.
-2. Dashboard -> Vault: add two secrets using the **Vault screen**, not SQL (a SQL statement would leave the secret in your query history): `giat_site_url` = `https://giftinatap.vercel.app` and `giat_cron_secret` = the same value as the Vercel `CRON_SECRET`.
+2. Dashboard -> Vault: add two secrets using the **Vault screen**, not SQL (a SQL statement would leave the secret in your query history): `giat_site_url` = `https://tapforsurprise.com` and `giat_cron_secret` = the same value as the Vercel `CRON_SECRET`.
 3. SQL Editor:
 
 ```sql
@@ -764,7 +764,7 @@ Manual check from PowerShell (the secret is read from a prompt, never typed in t
 ```powershell
 $s = Read-Host "CRON_SECRET" -AsSecureString
 $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
-try { Invoke-WebRequest -UseBasicParsing -Uri "https://giftinatap.vercel.app/api/cron/outbox" -Headers @{Authorization="Bearer $plain"} } catch { $_.Exception.Response.StatusCode.value__ }
+try { Invoke-WebRequest -UseBasicParsing -Uri "https://tapforsurprise.com/api/cron/outbox" -Headers @{Authorization="Bearer $plain"} } catch { $_.Exception.Response.StatusCode.value__ }
 # Expected with NEXT_PUBLIC_DATABASE_ENABLED=true: 200 and {"ok":true,"claimed":0,"sent":0,"failed":0}. Database flag off: 503 (not_configured). Without the header: 401.
 ```
 

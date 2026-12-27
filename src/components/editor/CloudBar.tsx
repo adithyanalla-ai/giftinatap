@@ -12,6 +12,7 @@ export function CloudBar({ cloud, localId, next = "/gifts" }: { cloud: ReturnTyp
     <div className="mx-auto max-w-[1500px] px-4 pb-2 text-xs sm:px-6" aria-live="polite">
       {state.kind === "signed-out" && <p className="text-charcoal/75"><Link href={`/account/sign-in?next=${encodeURIComponent(next)}`} data-testid="studio-signin" className="font-medium text-plum underline">Sign in to Save to Your Account</Link><span className="text-charcoal/60"> · until then your draft stays on this device.</span></p>}
       {cloud.note && state.kind === "synced" && <p role="status" className="text-charcoal/75">{cloud.note}</p>}
+      {state.kind === "pending" && <p data-testid="cloud-status" className="text-charcoal/75">Changes pending · saved on this device, saving to your account shortly…</p>}
       {state.kind === "syncing" && <p data-testid="cloud-status" className="text-charcoal/75">Saving to your account…</p>}
       {state.kind === "synced" && <p data-testid="cloud-status" className="text-charcoal/75">Saved to your account · {new Date(state.at).toLocaleTimeString()}</p>}
       {state.kind === "offline" && <p data-testid="cloud-status" className="text-amber-800" role="status">Offline — saved locally. <span className="text-charcoal/70">{state.text}</span></p>}
