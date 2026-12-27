@@ -43,7 +43,7 @@ export function MyFavouriteHuman({ content: c }: TemplateProps) {
           <div className="mx-auto max-w-md text-center">
             <p className="hand text-3xl text-[#ffb8a0]">chapter one</p>
             <h2 className="mb-6 font-heading text-3xl">{x(c, "galleryTitle", "How we got here")}</h2>
-            <ScrapbookViewer defaultOpen title={x(c, "galleryTitle", "How we got here")} sizeClass="max-w-[22rem]" durationMs={820}
+            <ScrapbookViewer defaultOpen dark title={x(c, "galleryTitle", "How we got here")} sizeClass="max-w-[22rem]" durationMs={820}
               pages={photos.map((p, k) => (
                 <div key={p.id} className="flex h-full flex-col items-center justify-center text-midnight">
                   <button type="button" onClick={() => lb.open(k)} className="polaroid block w-[82%] bg-[#fffdf9] p-2 pb-10 text-left shadow-object" style={{ rotate: `${k % 2 ? 2 : -2}deg` }}>

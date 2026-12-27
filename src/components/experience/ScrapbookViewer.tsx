@@ -15,7 +15,7 @@ import { PageLeaf, type LeafRect } from "./PageLeaf";
 const BOX: LeafRect = { x: 0, y: 0, w: 100, h: 100 };
 type Turn = { dir: 1 | -1; to: number; scroll: number };
 
-export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeClass = "max-w-[460px]", syncPage = null, defaultOpen = false, durationMs = 900 }: { pages: React.ReactNode[]; title: string; subtitle?: string; className?: string; sizeClass?: string; syncPage?: number | null; defaultOpen?: boolean; durationMs?: number }) {
+export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeClass = "max-w-[460px]", syncPage = null, defaultOpen = false, durationMs = 900, dark = false }: { pages: React.ReactNode[]; title: string; subtitle?: string; className?: string; sizeClass?: string; syncPage?: number | null; defaultOpen?: boolean; durationMs?: number; dark?: boolean }) {
   const reduced = usePrefersReducedMotion();
   const [opened, setOpened] = useState(defaultOpen);
   const [i, setI] = useState(0); // current page index
@@ -119,13 +119,13 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
       {opened && (
         <div className="mt-6 flex items-center justify-center gap-4" role="group" aria-label="Scrapbook pages">
           <button type="button" onClick={() => go(-1)} disabled={i === 0} className="btn btn-ghost !min-h-11 !px-5 !py-2 text-sm disabled:opacity-40">Previous</button>
-          <p className="min-w-[5rem] text-center text-sm text-charcoal/80" aria-live="polite">Page {(turn ? turn.to : i) + 1} of {n}</p>
+          <p className={`min-w-[5rem] text-center text-sm ${dark ? "text-ivory" : "text-charcoal/80"}`} aria-live="polite">Page {(turn ? turn.to : i) + 1} of {n}</p>
           <button type="button" onClick={() => go(1)} disabled={i === n - 1} className="btn btn-primary !min-h-11 !px-5 !py-2 text-sm disabled:opacity-40">Next</button>
         </div>
       )}
       {opened && (
-        <p className="mt-3 text-center text-xs text-charcoal/75">
-          <button type="button" onClick={() => { setOpened(false); setI(0); setTurn(null); }} className="underline underline-offset-4">Close the scrapbook</button> · swipe or use the arrow keys
+        <p className={`mt-3 text-center text-xs ${dark ? "text-ivory/90" : "text-charcoal/75"}`}>
+          {!defaultOpen && <><button type="button" onClick={() => { setOpened(false); setI(0); setTurn(null); }} className="underline underline-offset-4">Close the scrapbook</button> · </>}swipe or use the arrow keys
         </p>
       )}
     </div>

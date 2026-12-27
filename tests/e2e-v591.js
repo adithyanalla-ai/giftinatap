@@ -83,6 +83,16 @@ async function studioPart(w, h) {
   await p.context().close();
 }
 
+async function contrastPart() {
+  const AXE = require("fs").readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+  for (const [nm, fn] of [["home scrapbook", openHome], ["my-favourite-human gallery", openMfh]]) {
+    const p = await page(global.B, 390, 844); await fn(p); await p.evaluate(AXE);
+    const bad = await p.evaluate(() => axe.run(document.querySelector("[data-book]").parentElement, { runOnly: ["color-contrast"] }).then((r) => r.violations.flatMap((v) => v.nodes.map((n) => n.html.slice(0, 80)))));
+    ok(`${nm}: page controls meet text contrast on their background`, bad.length === 0, bad.join(" | "));
+    await p.context().close();
+  }
+}
+
 (async () => {
   global.B = await chromium.launch();
   console.log("== A. universal page-turn engine");
@@ -93,6 +103,7 @@ async function studioPart(w, h) {
     await p.getByRole("button", { name: "Next", exact: true }).click(); await p.waitForTimeout(80);
     ok(`${nm}: reduced motion changes page without a leaf`, (await leaves(p)) === 0 && (await label(p))[0] === 2); await p.context().close();
   }
+  console.log("== A2. contrast"); await contrastPart();
   console.log("== B. studio media management");
   for (const [w, h] of [[390, 844], [1280, 900]]) await studioPart(w, h);
   await global.B.close();
