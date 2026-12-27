@@ -19,7 +19,7 @@ export function LittleMemories({ content: c }: TemplateProps) {
   const titles = ["the first pages", "little things", "and then some", "more of us"];
   const pair = (idx: number[], tilt: [number, number]) => (
     <div className={`grid h-full content-center gap-3 ${idx.length > 1 ? "grid-cols-2 items-start" : "mx-auto w-[70%] grid-cols-1"}`}>
-      {idx.map((n, k) => <div key={photos[n]!.id} className={`emerge ${k === 1 ? "mt-[22%]" : ""}`} style={{ animationDelay: `${k * 160}ms` }}><PolaroidFrame photo={photos[n]!} note={notes[n % 3] || undefined} rotate={tilt[k]} onExpand={() => lb.open(n)} /></div>)}
+      {idx.map((n, k) => <div key={photos[n]!.id} className={k === 1 ? "mt-[22%]" : undefined}><PolaroidFrame photo={photos[n]!} note={notes[n % 3] || undefined} rotate={tilt[k]} onExpand={() => lb.open(n)} /></div>)}
     </div>
   );
 
