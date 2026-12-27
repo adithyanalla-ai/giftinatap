@@ -1,4 +1,5 @@
 import "server-only";
+import { enqueueEmail } from "@/lib/email/enqueue";
 import { adminSupabase } from "@/lib/supabase/admin";
 import { SUBMISSION_LABELS, type SubmissionType } from "./model";
 import type { OutboxRow, OutboxStore } from "./outbox";
@@ -33,6 +34,7 @@ export const supabaseSubmissionRepository: SubmissionRepository = {
     }
     const ob = await db.from("notification_outbox").insert({ enquiry_id: id, provider: "formspree" });
     if (ob.error && ob.error.code !== "23505") throw new Error("outbox insert failed"); // 23505: already queued by the first request
+    if (!duplicate && s.input.type !== "content-report") await enqueueEmail({ template: "support_ack", enquiryId: id!, dedupeKey: `support_ack:${id}` }); // idempotent; never blocks the enquiry
     return { id: id!, duplicate };
   },
   async recordDelivery() { /* delivery state is recorded by the worker through finish_notification */ },

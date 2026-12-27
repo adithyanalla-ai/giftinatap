@@ -1,5 +1,6 @@
 import { adminSupabase } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
+import { enqueueEmail } from "@/lib/email/enqueue";
 import { json } from "@/lib/server/http";
 
 export const runtime = "nodejs";
@@ -20,5 +21,6 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
   if (row.status !== "published") return json({ ok: false, code: "not_published", message: "This gift is not published." }, 409);
   const r = await admin.rpc("unpublish_gift", { p_gift: id, p_actor: who.user.id });
   if (r.error) return json({ ok: false, code: "failed", message: "We couldn't unpublish this gift. Please try again." }, 500);
+  await enqueueEmail({ template: "gift_unpublished", userId: who.user.id, dedupeKey: `unpublished:${id}:${Date.now()}`, payload: { giftName: "your gift" } });
   return json({ ok: true });
 }
