@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { FilterBar, ServerTable, type SRow } from "@/components/admin/ServerTable";
 import { Notice } from "@/components/shell/AppShell";
 import { Thumb } from "@/components/catalog/Thumb";
@@ -12,6 +12,9 @@ import { PAGE_SIZE, fmtIST as d, istRange, likeEscape, one, oneOf, parsePage, ra
 import { missingEnv, serverCapabilities } from "@/lib/server/env";
 import { systemStatus, type CapState } from "@/lib/server/system-status";
 import { adminSupabase } from "@/lib/supabase/admin";
+import { heartbeat } from "@/lib/server/heartbeat";
+import { mailerMode, missingSmtp, smtpSender, verifySmtp } from "@/lib/email/mailer";
+import { runTestSend, testConfig, type ClaimedRow } from "@/lib/email/test-send";
 import { TEMPLATES } from "@/lib/templates/registry";
 
 type Real = Extract<Awaited<ReturnType<typeof adminAccess>>, { mode: "real" }>;
@@ -33,6 +36,50 @@ async function toggleAvailability(form: FormData) {
   if (r.error) return;
   await adminSupabase()?.from("audit_logs").insert({ actor_id: a.user.id, action: `${table}.availability`, entity: table, entity_id: id, meta: { available: next } });
   revalidatePath("/admin/templates"); revalidatePath("/admin/packs");
+}
+
+
+/* ----- controlled email test (admin only; every step re-checks the role on the server and the database checks it again) ----- */
+async function prepareTestAction(form: FormData) {
+  "use server";
+  const a = await adminAccess(); const cfg = testConfig();
+  if (a.mode !== "real" || !a.roles.includes("admin") || !cfg.ready) return redirect("/admin/email?done=blocked");
+  const id = String(form.get("id") ?? ""); if (!UUID.test(id)) return redirect("/admin/email");
+  const r = await adminSupabase()?.rpc("email_test_prepare", { p_id: id, p_actor: a.user.id, p_allowed: cfg.recipient });
+  const row = (r?.data as { confirmation: string }[] | null)?.[0];
+  if (!row) return redirect("/admin/email?done=not_claimed");
+  redirect(`/admin/email?confirm=${id}&c=${row.confirmation}`);
+}
+async function sendTestAction(form: FormData) {
+  "use server";
+  const a = await adminAccess(); const cfg = testConfig();
+  const id = String(form.get("id") ?? ""), c = String(form.get("c") ?? "");
+  if (a.mode !== "real" || !a.roles.includes("admin")) return redirect("/admin/email?done=blocked");
+  if (String(form.get("phrase") ?? "").trim() !== "SEND" || !UUID.test(id) || !UUID.test(c)) return redirect(`/admin/email?confirm=${id}&c=${c}`);
+  const admin = adminSupabase(); if (!admin) return redirect("/admin/email?done=blocked");
+  const res = await runTestSend({
+    async claim(rid, conf, actor, allowed) { const r = await admin.rpc("email_test_claim", { p_id: rid, p_confirmation: conf, p_actor: actor, p_allowed: allowed }); return ((r.data as ClaimedRow[] | null) ?? [])[0] ?? null; },
+    async record(rid, x) { await admin.rpc("email_record_outcome", { p_id: rid, p_outcome: x.ok ? "accepted" : (x.outcome ?? "failed"), p_provider_id: x.ok ? x.providerId : null, p_accepted: x.ok ? (x.accepted ?? []) : null, p_rejected: x.rejected ?? null, p_response: x.response ?? null, p_error: x.ok ? null : x.error, p_via: "admin_test" }); },
+    send: smtpSender(),
+  }, cfg, { id, confirmation: c, actor: a.user.id });
+  revalidatePath("/admin/email");
+  redirect(`/admin/email?done=${res.state === "done" ? (res.outcome === "accepted" ? "smtp_accepted" : res.outcome === "rejected" ? "smtp_rejected" : res.outcome) : res.state}`);
+}
+async function confirmMailboxAction(form: FormData) {
+  "use server";
+  const a = await adminAccess();
+  if (a.mode !== "real" || !a.roles.includes("admin")) return redirect("/admin/email?done=blocked");
+  const id = String(form.get("id") ?? ""); if (!UUID.test(id)) return redirect("/admin/email");
+  await adminSupabase()?.rpc("email_confirm_mailbox", { p_id: id, p_actor: a.user.id });
+  revalidatePath("/admin/email"); redirect("/admin/email?done=confirmed");
+}
+async function verifySmtpAction() {
+  "use server";
+  const a = await adminAccess();
+  if (a.mode !== "real" || !a.roles.includes("admin")) return redirect("/admin/email?done=blocked");
+  const r = await verifySmtp(); const admin = adminSupabase();
+  if (admin) await heartbeat(admin, "smtp_verify", r.ok, "verify", {});
+  revalidatePath("/admin/email"); redirect(`/admin/email?done=${r.ok ? "verified" : "verify_failed"}`);
 }
 
 const ENQ_STATUS = ["new", "in_progress", "resolved", "spam"] as const;
@@ -320,6 +367,56 @@ export async function RealSection({ section, access, sp = {} }: { section: strin
     const rows: SRow[] = ((r.data ?? []) as Record<string, string | null>[]).map((x) => ({ w: d(x.created_at), a: s(x.action), e: `${s(x.entity)} ${short(x.entity_id)}`, c: x.actor_id ? customerLink(x.actor_id) : "system" }));
     return <div>{err(r.error)}<FilterBar action="/admin/audit" fields={[{ name: "action", label: "Event starts with", kind: "text", value: one(sp, "action") }, ...dateFields()]} /><ServerTable title="Audit log" cols={[{ key: "w", label: "When (IST)" }, { key: "a", label: "Event" }, { key: "e", label: "Target" }, { key: "c", label: "Actor" }]} rows={rows} empty="No audit entries match." total={r.count ?? null} page={page} basePath="/admin/audit" params={keep("action", "from", "to")} />{note("Entries are append-only: the database refuses edits and deletes. Event details are not displayed, so nothing sensitive can leak through this page.")}</div>;
   }
+  if (section === "email") {
+    if (!isAdmin) notFound();
+    const admin = adminSupabase();
+    const cfg = testConfig();
+    const mode = mailerMode();
+    const prepareId = UUID.test(one(sp, "confirm") ?? "") ? one(sp, "confirm")! : null;
+    const conf = UUID.test(one(sp, "c") ?? "") ? one(sp, "c")! : null;
+    const done = one(sp, "done");
+    const cand = admin ? await admin.rpc("email_test_candidates", { p_actor: access.user.id, p_allowed: cfg.recipient || null, p_limit: 25 }) : null;
+    const hb = await db.from("ops_heartbeats").select("job, ok, mode, at").in("job", ["email", "smtp_verify"]).order("at", { ascending: false }).limit(20);
+    const lastOf = (job: string, okOnly: boolean) => ((hb.data ?? []) as { job: string; ok: boolean; at: string }[]).find((h) => h.job === job && (!okOnly || h.ok));
+    const rows = ((cand?.data ?? []) as { id: string; template: string; status: string; delivery_state: string; attempts: number; created_at: string; recipient_masked: string; is_test_recipient: boolean; provider_message_id: string | null; last_error: string | null; mailbox_confirmed_at: string | null }[]);
+    const stages: [string, string][] = [
+      ["SMTP configured", mailerMode({ ...process.env, EMAIL_DRY_RUN: "false" }).mode === "smtp" ? "Settings present (values are never shown)" : `Not yet: ${missingSmtp().join(", ") || "EMAIL_ENABLED"}`],
+      ["Regular worker", mode.mode === "smtp" ? "LIVE SENDING" : mode.mode === "dry-run" ? "Dry-run: nothing is sent" : `Off (${mode.reason ?? ""})`],
+      ["Last worker pass (observed)", lastOf("email", true) ? `${d(lastOf("email", true)!.at)} (${(lastOf("email", true) as unknown as { mode: string }).mode})` : "None recorded yet"],
+      ["SMTP connection verified (observed)", lastOf("smtp_verify", true) ? d(lastOf("smtp_verify", true)!.at) : "Not verified yet"],
+      ["Controlled test send", cfg.ready ? `Enabled for one approved recipient` : `Disabled: ${cfg.why}`],
+    ];
+    return (
+      <div data-testid="email-admin">
+        <h1 className="text-3xl font-medium text-midnight">Email delivery</h1>
+        <p className="mt-2 text-sm text-charcoal/80">Each step below is a separate fact. <strong>Accepted</strong> means the mail server took the message; only you can confirm it reached a mailbox. Times are Asia/Kolkata.</p>
+        <ul className="mt-4 divide-y divide-plum/10 rounded-2xl border border-plum/15 bg-white text-sm">{stages.map(([k, v]) => <li key={k} className="flex flex-wrap justify-between gap-2 px-4 py-2.5"><strong>{k}</strong><span className="text-charcoal/85">{v}</span></li>)}</ul>
+        <form action={verifySmtpAction} className="mt-3"><button className="btn btn-ghost !min-h-10 text-sm" disabled={missingSmtp().length > 0} data-testid="smtp-verify">Verify SMTP connection (sends nothing)</button></form>
+        {done && <div className="mt-4" role="status" data-testid="email-result"><Notice tone={done === "smtp_accepted" || done === "verified" || done === "confirmed" ? "info" : "warn"} title="Result">{({ smtp_accepted: "The mail server accepted the message. Check the mailbox, then use “Mailbox received it”.", smtp_rejected: "The server permanently refused the message. It will not be retried.", failed: "Nothing was sent (connection or login problem). It can be tried again.", uncertain: "The outcome is unknown. It will NOT be retried automatically. Check the mailbox before doing anything else.", not_claimed: "Nothing was sent: the confirmation expired, was already used, or the row changed.", blocked: "Nothing was sent: the test path is not enabled.", verified: "SMTP connection verified. Nothing was sent.", verify_failed: "The SMTP connection could not be verified.", confirmed: "Recorded: you confirmed the mailbox received it." } as Record<string, string>)[done] ?? "Done."}</Notice></div>}
+        {prepareId && conf && (() => { const r = rows.find((x) => x.id === prepareId); return (
+          <form action={sendTestAction} className="mt-5 rounded-2xl border-2 border-plum/40 bg-lavender/30 p-4 text-sm" data-testid="email-confirm">
+            <h2 className="text-lg font-medium text-midnight">Confirm one real email</h2>
+            <p className="mt-1">This will send <strong>{r?.template ?? "this email"}</strong> to <strong>{r?.recipient_masked ?? "the approved test recipient"}</strong> through the real mail server, once. Nothing else is claimed or sent. The confirmation is valid for two minutes.</p>
+            <input type="hidden" name="id" value={prepareId} /><input type="hidden" name="c" value={conf} />
+            <label className="mt-3 block">Type <code>SEND</code> to confirm <input name="phrase" autoComplete="off" className="mt-1 block w-40 rounded-lg border border-plum/30 px-3 py-2" data-testid="email-phrase" /></label>
+            <div className="mt-3 flex gap-2"><button className="btn btn-primary !min-h-10 text-sm" data-testid="email-send">Send this one email</button><Link className="btn btn-ghost !min-h-10 text-sm" href="/admin/email">Cancel</Link></div>
+          </form>); })()}
+        <h2 className="mt-8 text-lg font-medium text-midnight">Recent queue (newest first)</h2>
+        <ul className="mt-2 divide-y divide-plum/10 rounded-2xl border border-plum/15 bg-white text-sm" data-testid="email-queue">
+          {rows.length === 0 && <li className="px-4 py-3 text-charcoal/80">The email queue is empty{cand?.error ? " (or migration 0010 has not been applied yet)" : ""}.</li>}
+          {rows.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-row={short(r.id)} data-state={r.delivery_state}>
+              <span className="min-w-0"><strong>{r.template}</strong> → {r.recipient_masked}{r.is_test_recipient ? " (approved test recipient)" : ""}<br /><span className="text-xs text-charcoal/75">{d(r.created_at)} · status {r.status} · delivery {r.delivery_state} · attempts {r.attempts}{r.provider_message_id ? ` · id ${r.provider_message_id.slice(0, 40)}` : ""}{r.last_error ? ` · ${r.last_error}` : ""}</span></span>
+              <span className="flex gap-2">
+                {cfg.ready && r.is_test_recipient && ["pending", "failed"].includes(r.status) && ["queued", "failed"].includes(r.delivery_state) && <form action={prepareTestAction}><input type="hidden" name="id" value={r.id} /><button className="btn btn-ghost !min-h-10 text-sm" data-testid="email-prepare">Test send…</button></form>}
+                {["smtp_accepted", "uncertain"].includes(r.delivery_state) && <form action={confirmMailboxAction}><input type="hidden" name="id" value={r.id} /><button className="btn btn-ghost !min-h-10 text-sm">Mailbox received it</button></form>}
+              </span>
+            </li>))}
+        </ul>
+      </div>
+    );
+  }
+
   if (section === "status") {
     if (!isAdmin) notFound();
     const caps = await systemStatus(db);

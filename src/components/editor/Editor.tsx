@@ -75,6 +75,10 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
   const [dialog, setDialog] = useState<null | "reset" | "delete">(null);
   const [step, setStep] = useState(0);
   const [drag, setDrag] = useState(false);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const [removed, setRemoved] = useState<{ idx: number; slot: PhotoSlot } | null>(null);
+  const [photoMsg, setPhotoMsg] = useState("");
   const urls = useRef<string[]>([]);
   const iframe = useRef<HTMLIFrameElement>(null);
   const frameReady = useRef(false);
@@ -96,6 +100,8 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
   const contentRef = useRef(content);
   const persistRef = useRef<(() => boolean) | null>(null);
   contentRef.current = content;
+  const draftIdRef = useRef(draftId);
+  draftIdRef.current = draftId;
 
   const steps = useMemo(() => {
     const groups = new Set(meta.fields.map(groupOf));
@@ -236,7 +242,7 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
   const [boothToLibrary, setBoothToLibrary] = useState(false);
   const boothRef = useRef(false); boothRef.current = boothToLibrary;
   const libraryOn = !!libraryDeps();
-  const update = (next: GiftContent) => { setContent(next); setDirty(true); };
+  const update = (next: GiftContent) => { contentRef.current = next; setContent(next); setDirty(true); };
   const onField = (f: FieldDef, v: string) => {
     const next = writeField(content, f.key, v);
     update(next);
@@ -276,10 +282,41 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
     const targets = [...free, ...rest];
     for (let k = 0; k < Math.min(list.length, targets.length); k++) await addFileToSlot(targets[k]!, list[k]!);
   };
+  /**
+   * Removing a photo is undoable for a short time. The spot is emptied immediately, but the stored copy (and the cloud copy) are only deleted
+   * once the undo window closes, so "Restore" brings back exactly what was there with nothing re-uploaded.
+   */
+  const pendingDelete = useRef<{ idx: number; slot: PhotoSlot; timer: number } | null>(null);
+  const finaliseRemoval = useCallback(async () => {
+    const p = pendingDelete.current; if (!p) return;
+    pendingDelete.current = null; window.clearTimeout(p.timer); setRemoved(null);
+    const id = draftIdRef.current;
+    if (id && !p.slot.assetId) { await deletePhoto(id, p.slot.id).catch(() => {}); void cloud.photoRemoved(id, p.slot.id); }
+  }, [cloud]);
   const removePhoto = async (idx: number) => {
-    const slot = content.photos[idx]; if (!slot) return;
-    if (draftId && !slot.assetId) { await deletePhoto(draftId, slot.id); void cloud.photoRemoved(draftId, slot.id); }
-    update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: undefined, assetId: undefined, noSample: true } : p)) });
+    const slot = contentRef.current.photos[idx]; if (!slot) return;
+    await finaliseRemoval();
+    const snapshot = { ...slot };
+    update({ ...contentRef.current, photos: contentRef.current.photos.map((p, i) => (i === idx ? { ...p, src: undefined, assetId: undefined, noSample: true } : p)) });
+    const timer = window.setTimeout(() => { void finaliseRemoval(); }, 20000);
+    pendingDelete.current = { idx, slot: snapshot, timer }; setRemoved({ idx, slot: snapshot });
+    setPhotoMsg(`Photo ${idx + 1} removed. You can restore it for a few seconds.`);
+  };
+  const restorePhoto = () => {
+    const p = pendingDelete.current; if (!p) return;
+    window.clearTimeout(p.timer); pendingDelete.current = null; setRemoved(null);
+    update({ ...contentRef.current, photos: contentRef.current.photos.map((s0) => (s0.id === p.slot.id ? { ...p.slot } : s0)) });
+    setPhotoMsg(`Photo restored.`);
+  };
+  // Finalise a pending removal only when the editor closes. (The callback changes identity on re-renders, so it is read through a ref.)
+  const finaliseRef = useRef(finaliseRemoval); finaliseRef.current = finaliseRemoval;
+  useEffect(() => () => { void finaliseRef.current(); }, []);
+  const reorderPhoto = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0) return;
+    const photos = [...contentRef.current.photos]; if (!photos[from] || to >= photos.length) return;
+    const [m] = photos.splice(from, 1); photos.splice(to, 0, m!);
+    update({ ...contentRef.current, photos });
+    setPhotoMsg(`Photo moved to position ${to + 1} of ${photos.length}.`);
   };
   /** Use an image from My Media in a photo spot (stored as a reference; the file is not copied). */
   const chooseLibraryImage = async (idx: number, a: MediaAsset) => {
@@ -291,11 +328,7 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
   };
   const showSampleArt = (idx: number) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, src: p.sampleSrc, noSample: false } : p)) });
   const patchPhoto = (idx: number, patch: Partial<PhotoSlot>) => update({ ...content, photos: content.photos.map((p, i) => (i === idx ? { ...p, ...patch } : p)) });
-  const movePhoto = (idx: number, d: -1 | 1) => {
-    const j = idx + d; if (j < 0 || j >= content.photos.length) return;
-    const photos = [...content.photos]; [photos[idx], photos[j]] = [photos[j]!, photos[idx]!];
-    update({ ...content, photos });
-  };
+  const movePhoto = (idx: number, d: -1 | 1) => { const j = idx + d; if (j >= 0 && j < contentRef.current.photos.length) reorderPhoto(idx, j); };
 
   /* ----- draft management ----- */
   const doReset = async () => {
@@ -408,13 +441,20 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
             {cur === "photos" && (
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-midnight">Photographs and captions</legend>
-                <p className="mb-3 text-xs text-charcoal/75">JPG, PNG or WebP up to 12 MB. Photos are resized and stay on this device until publishing is available. “Sample art” shows fictional demonstration artwork so you can see the design. It is never published.</p>
+                <p className="sr-only" role="status" aria-live="polite" data-testid="photo-status">{photoMsg}</p>
+                {removed && (
+                  <div role="status" data-testid="photo-undo" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-plum/20 bg-lavender/40 px-3 py-2 text-sm text-midnight">
+                    <span>Photo {removed.idx + 1} removed.</span>
+                    <button type="button" onClick={restorePhoto} className="btn btn-ghost !min-h-10 !px-4 !py-1.5 text-sm">Restore photo</button>
+                  </div>
+                )}
+                <p className="mb-3 text-xs text-charcoal/75">JPG, PNG or WebP up to 12 MB. Photos are resized and stay on this device until you save to your account. “Sample art” shows fictional demonstration artwork so you can see the design. It is never published.</p>
                 <label
                   onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
                   onDrop={(e) => { e.preventDefault(); setDrag(false); void addMany(e.dataTransfer.files); }}
                   className={`mb-3 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-5 text-center text-sm ${drag ? "border-plum bg-lavender/40" : "border-plum/30 bg-white"}`}>
                   <span className="font-medium text-plum">Choose photos or drop them here</span>
-                  <span className="mt-1 text-xs text-charcoal/75">Several at once fill the empty spots in order</span>
+                  <span className="mt-1 text-xs text-charcoal/75">Several at once fill the empty spots in order. Drag the ⠿ handle (or use the arrows) to reorder.</span>
                   <input type="file" multiple accept={PHOTO_RULES.types.join(",")} className="sr-only" aria-label="Add photos" onChange={(e) => { if (e.target.files) void addMany(e.target.files); e.target.value = ""; }} />
                 </label>
                 <label className="mb-3 flex min-h-11 items-center gap-3 text-sm">
@@ -428,12 +468,12 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
                     const sample = !!src && src === p.sampleSrc;
                     const origin = src || lib ? (sample ? "sample" : "local") : null;
                     return (
-                      <li key={p.id} className="rounded-2xl border border-plum/15 bg-white p-3">
+                      <li key={p.id} data-photo-item={i} onDragOver={(e) => { if (dragFrom !== null) { e.preventDefault(); setDragOver(i); } }} onDrop={(e) => { if (dragFrom !== null) { e.preventDefault(); e.stopPropagation(); reorderPhoto(dragFrom, i); setDragFrom(null); setDragOver(null); } }} className={`rounded-2xl border bg-white p-3 ${dragOver === i && dragFrom !== null && dragFrom !== i ? "border-plum ring-2 ring-plum/30" : "border-plum/15"} ${dragFrom === i ? "opacity-60" : ""}`}>
                         <div className="flex gap-3">
                           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-blush">
                             {src ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" }} />
+                              <img src={src} alt={`Photo ${i + 1} preview`} className="h-full w-full" style={{ objectFit: p.fit ?? "cover", objectPosition: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%", ...(p.zoom && p.zoom > 1 ? { transform: `scale(${p.zoom})`, transformOrigin: p.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 40%" } : {}) }} />
                             ) : <div className="flex h-full items-center justify-center text-center text-[0.65rem] text-plum/85">No photo</div>}
                             {sample && <span className="absolute inset-x-0 bottom-0 bg-midnight/70 py-0.5 text-center text-[0.55rem] uppercase tracking-wider text-ivory">Sample art</span>}
                           </div>
@@ -450,6 +490,7 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
                               {(src || lib) && <button type="button" onClick={() => void removePhoto(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Remove</button>}
                               {!src && !lib && p.sampleSrc && <button type="button" onClick={() => showSampleArt(i)} className="min-h-10 px-3 text-sm text-plum underline-offset-4 hover:underline">Show sample art</button>}
                               <span className="ml-auto flex gap-1">
+                                <span draggable aria-hidden data-drag-handle={i} title="Drag to reorder" onDragStart={(e) => { setDragFrom(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); }} onDragEnd={() => { setDragFrom(null); setDragOver(null); }} className="flex h-10 w-10 cursor-grab select-none items-center justify-center rounded-full border border-plum/20 text-plum active:cursor-grabbing">⠿</span>
                                 <button type="button" onClick={() => movePhoto(i, -1)} disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`} className="h-10 w-10 rounded-full border border-plum/20 text-plum disabled:opacity-30">↑</button>
                                 <button type="button" onClick={() => movePhoto(i, 1)} disabled={i === content.photos.length - 1} aria-label={`Move photo ${i + 1} later`} className="h-10 w-10 rounded-full border border-plum/20 text-plum disabled:opacity-30">↓</button>
                               </span>
@@ -469,9 +510,22 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
                               <input type="range" min={0} max={100} value={p.focus?.x ?? 50} onChange={(e) => patchPhoto(i, { focus: { x: Number(e.target.value), y: p.focus?.y ?? 40 } })} className="h-11 w-full accent-[var(--color-plum)]" /></label>
                             <label className="block"><span className="mb-1 block text-xs text-charcoal/80">Focus top to bottom</span>
                               <input type="range" min={0} max={100} value={p.focus?.y ?? 40} onChange={(e) => patchPhoto(i, { focus: { x: p.focus?.x ?? 50, y: Number(e.target.value) } })} className="h-11 w-full accent-[var(--color-plum)]" /></label>
+                            <label className="col-span-2 block"><span className="mb-1 flex justify-between text-xs text-charcoal/80"><span>Zoom (crop closer)</span><span>{Math.round((p.zoom ?? 1) * 100)}%</span></span>
+                              <input type="range" aria-label={`Zoom for photo ${i + 1}`} min={100} max={300} step={5} value={Math.round((p.zoom ?? 1) * 100)} onChange={(e) => patchPhoto(i, { zoom: Number(e.target.value) / 100 })} className="h-11 w-full accent-[var(--color-plum)]" />
+                              <span className="block text-[0.7rem] text-charcoal/70">Your original photo is never changed; this only chooses how it is shown.</span></label>
                           </div>
                         )}
-                        {photoErr[p.id] && <p role="alert" className="mt-2 text-sm text-red-600">{photoErr[p.id]}</p>}
+                        {cloud.progress[p.id] !== undefined && (
+                          <div className="mt-2 flex items-center gap-2 text-xs text-charcoal/80" data-testid={`upload-${i}`}>
+                            <progress className="h-2 flex-1" max={100} value={Math.round(cloud.progress[p.id]! * 100)} aria-label={`Upload progress for photo ${i + 1}`} />
+                            <span>{Math.round(cloud.progress[p.id]! * 100)}%</span>
+                            <button type="button" onClick={() => cloud.cancelPhoto(p.id)} className="min-h-10 px-2 text-plum underline">Cancel upload</button>
+                          </div>
+                        )}
+                        {(photoErr[p.id] || cloud.photoErr[p.id]) && (
+                          <p role="alert" className="mt-2 text-sm text-red-600">{photoErr[p.id] || cloud.photoErr[p.id]}
+                            {cloud.photoErr[p.id] && cloud.canRetry(p.id) && <button type="button" data-testid={`retry-${i}`} onClick={() => cloud.retryPhoto(p.id)} className="ml-2 min-h-10 font-medium text-plum underline">Retry upload</button>}</p>
+                        )}
                       </li>
                     );
                   })}

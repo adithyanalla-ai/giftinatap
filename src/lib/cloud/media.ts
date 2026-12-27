@@ -16,11 +16,11 @@ const token = () => { const b = new Uint8Array(6); crypto.getRandomValues(b); re
 /** `<owner>/<gift>/<slot>-<token>.<ext>`: the exact shape the database constraint `gift_media_path_owned` and the storage policy require. */
 export const mediaPath = (owner: string, gift: string, slot: string, mime: string) => `${owner}/${gift}/${slot.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || "slot"}-${token()}.${EXT[mime] ?? "webp"}`;
 
-export type Uploader = (path: string, blob: Blob, onProgress?: (fraction: number) => void) => Promise<void>;
+export type Uploader = (path: string, blob: Blob, onProgress?: (fraction: number) => void, signal?: AbortSignal) => Promise<void>;
 
 /** Real upload progress needs XHR (fetch has no upload progress). Authenticated with the customer's own access token. */
 export function xhrUploader(db: SupabaseClient, baseUrl: string, publishableKey: string): Uploader {
-  return async (path, blob, onProgress) => {
+  return async (path, blob, onProgress, signal) => {
     const { data } = await db.auth.getSession();
     const jwt = data.session?.access_token;
     if (!jwt) throw new CloudError("unauthenticated");
@@ -37,6 +37,8 @@ export function xhrUploader(db: SupabaseClient, baseUrl: string, publishableKey:
       x.onerror = () => reject(new CloudError("network"));
       x.ontimeout = () => reject(new CloudError("network"));
       x.timeout = 60_000;
+      x.onabort = () => reject(Object.assign(new Error("cancelled"), { name: "AbortError" }));
+      if (signal) { if (signal.aborted) return reject(Object.assign(new Error("cancelled"), { name: "AbortError" })); signal.addEventListener("abort", () => x.abort(), { once: true }); }
       x.send(blob);
     });
   };
@@ -52,13 +54,13 @@ export const removeObjects = (db: SupabaseClient) => async (paths: string[]) => 
  * Uploads (or replaces) one photo. Order matters for safety: upload the new object, then write the media row, then remove the old object.
  * If the row write fails the new object is removed again, so a failed attempt leaves nothing orphaned. Returns the new storage path.
  */
-export async function putCloudPhoto(db: SupabaseClient, upload: Uploader, giftId: string, slotId: string, blob: Blob, onProgress?: (f: number) => void): Promise<string> {
+export async function putCloudPhoto(db: SupabaseClient, upload: Uploader, giftId: string, slotId: string, blob: Blob, onProgress?: (f: number) => void, signal?: AbortSignal): Promise<string> {
   const bad = validateMedia(blob); if (bad) throw bad;
   const owner = await currentUserId(db);
   const path = mediaPath(owner, giftId, slotId, blob.type);
   const prior = await db.from("gift_media").select("id, storage_path").eq("gift_id", giftId).eq("slot_id", slotId).maybeSingle();
   if (prior.error) throw mapError(prior.error);
-  await upload(path, blob, onProgress);
+  await upload(path, blob, onProgress, signal);
   const row = { gift_id: giftId, owner_id: owner, slot_id: slotId, storage_path: path, bytes: blob.size, mime: blob.type };
   const w = prior.data ? await db.from("gift_media").update({ storage_path: path, bytes: blob.size, mime: blob.type }).eq("id", (prior.data as { id: string }).id) : await db.from("gift_media").insert(row);
   if (w.error) { await removeObjects(db)([path]).catch(() => {}); throw mapError(w.error); }

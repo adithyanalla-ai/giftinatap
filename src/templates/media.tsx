@@ -16,7 +16,8 @@ const pos = (p?: PhotoSlot) => (p?.focus ? `${p.focus.x}% ${p.focus.y}%` : "50% 
  */
 export function SmartImg({ src, alt, sizes = "(min-width:1024px) 50vw, 100vw", priority = false, slot, className = "", fit }: { src: string; alt: string; sizes?: string; priority?: boolean; slot?: PhotoSlot; className?: string; fit?: "cover" | "contain" }) {
   const f = fit ?? slot?.fit ?? "cover";
-  const style = { objectPosition: pos(slot) } as const;
+  const z = slot?.zoom && slot.zoom > 1 ? Math.min(3, slot.zoom) : 1;
+  const style = { objectPosition: pos(slot), ...(z > 1 ? { transform: `scale(${z})`, transformOrigin: pos(slot) } : {}) } as const;
   const cls = `${f === "cover" ? "object-cover" : "object-contain"} ${className}`;
   if (src.startsWith("/assets/")) return <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={cls} style={style} draggable={false} />;
   // eslint-disable-next-line @next/next/no-img-element

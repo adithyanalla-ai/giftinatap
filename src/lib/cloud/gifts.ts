@@ -21,7 +21,7 @@ export function toCloudContent(c: GiftContent, pathBySlot: Record<string, string
     ...c,
     photos: c.photos.map((p): PhotoSlot => {
       const path = pathBySlot[p.id] ?? p.path;
-      return { id: p.id, caption: p.caption, ...(p.fit ? { fit: p.fit } : {}), ...(p.focus ? { focus: p.focus } : {}), ...(p.noSample ? { noSample: true } : {}), ...(path ? { path } : {}), ...(p.assetId ? { assetId: p.assetId } : {}) };
+      return { id: p.id, caption: p.caption, ...(p.fit ? { fit: p.fit } : {}), ...(p.focus ? { focus: p.focus } : {}), ...(p.zoom && p.zoom > 1 ? { zoom: p.zoom } : {}), ...(p.noSample ? { noSample: true } : {}), ...(path ? { path } : {}), ...(p.assetId ? { assetId: p.assetId } : {}) };
     }),
     ...(c.media?.length ? { media: c.media.map(({ id, assetId, kind, chapter, title, posterAssetId }) => ({ id, assetId, kind, chapter, title, ...(posterAssetId ? { posterAssetId } : {}) })) } : { media: undefined }),
   };

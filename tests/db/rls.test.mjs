@@ -266,6 +266,9 @@ const expectGrants = {
   // 0009 (V5.9): outbox is admin-readable via RLS and written only by the server role; enquiry notes are admin-readable, server-insert-only
   "authenticated.email_outbox": "SELECT", "service_role.email_outbox": "INSERT,SELECT,UPDATE",
   "authenticated.enquiry_notes": "SELECT", "service_role.enquiry_notes": "INSERT,SELECT",
+  // 0010 (V5.9.1): the test-confirmation table is server-only; heartbeats are staff-readable (RLS) and server-written
+  "service_role.email_test_confirmations": "INSERT,SELECT,UPDATE",
+  "authenticated.ops_heartbeats": "SELECT", "service_role.ops_heartbeats": "INSERT,SELECT",
 };
 // information_schema lists table privileges only when held at table level (profiles UPDATE is column-level, so it is absent here)
 const M7 = ["media_settings", "account_quotas", "media_assets", "media_deletions", "gift_assets", "gift_version_assets"];
