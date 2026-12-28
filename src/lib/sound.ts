@@ -88,6 +88,18 @@ function ensureContext(): AudioContext | null {
   return ctx;
 }
 
+/** A hidden tab must not keep playing: the context is suspended while hidden and resumed on return, only if sound was on. */
+let visibilityHooked = false;
+function hookVisibility() {
+  if (visibilityHooked || typeof document === "undefined") return;
+  visibilityHooked = true;
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) { if (ctx.state === "running") void ctx.suspend(); }
+    else if (status === "on" && ctx.state === "suspended") void ctx.resume();
+  });
+}
+
 /** Resume with a timeout so a blocked context never leaves the UI waiting forever. */
 async function running(c: AudioContext): Promise<boolean> {
   if (c.state === "running") return true;
@@ -100,6 +112,7 @@ async function running(c: AudioContext): Promise<boolean> {
  * confirmation chime has been scheduled; otherwise "blocked" (browser refused) or "unsupported".
  */
 export async function enableSound(): Promise<SoundStatus> {
+  hookVisibility();
   const c = ensureContext();
   if (!c) { status = "unsupported"; note("unsupported"); emit(); return status; }
   if (!(await running(c))) { status = "blocked"; diag.blocked++; note("blocked"); emit(); return status; }
