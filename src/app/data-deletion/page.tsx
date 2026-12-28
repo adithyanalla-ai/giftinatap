@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Account and data deletion", alternates: { canonical: "/data-deletion" } };
+export const metadata: Metadata = { title: "Account and data deletion", description: "How to delete your Tap For Surprise account and the data connected to it.", alternates: { canonical: "/data-deletion" }, openGraph: { title: "Account and data deletion", description: "How to delete your Tap For Surprise account and the data connected to it.", url: "/data-deletion" } };
 export default function Page() {
   return (
     <LegalPage title="Account and data deletion">

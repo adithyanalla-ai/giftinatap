@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { siteConfig } from "@/lib/site-config";
 
-export const metadata: Metadata = { title: "Terms of Service", alternates: { canonical: "/terms" } };
+export const metadata: Metadata = { title: "Terms of Service", description: "The terms for using the Tap For Surprise website in its current form, including the sample experiences, accounts and gift links.", alternates: { canonical: "/terms" }, openGraph: { title: "Terms of Service", description: "The terms for using the Tap For Surprise website in its current form, including the sample experiences, accounts and gift links.", url: "/terms" } };
 
 export default function TermsPage() {
   return (

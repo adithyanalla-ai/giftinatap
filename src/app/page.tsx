@@ -1,3 +1,4 @@
+import { TrackOnce } from "@/components/TrackOnce";
 import { Nav } from "@/components/home/Nav";
 import { HomeWelcome } from "@/components/home/HomeWelcome";
 import { Hero } from "@/components/home/Hero";
@@ -16,6 +17,7 @@ import { siteConfig } from "@/lib/site-config";
 export default function HomePage() {
   return (
     <>
+      <TrackOnce event="home_view" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: siteConfig.name, url: siteConfig.url, description: siteConfig.description, image: `${siteConfig.url}/og.jpg` }).replace(/</g, "\\u003c") }}

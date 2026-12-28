@@ -43,7 +43,7 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
           <div className={`relative mt-3 w-full max-w-xs transition-all duration-700 ${opened ? "opacity-90" : ""}`}>
             <div className="rounded-[1.2rem] border border-gold/60 bg-[#fffaf4] px-6 pb-7 pt-8 shadow-object">
               <p className="text-[0.68rem] font-medium uppercase tracking-[0.28em] text-plum">For</p>
-              <p className="font-heading text-4xl text-plum">{c.recipientName || "Someone special"}</p>
+              <h1 className="font-heading text-4xl text-plum">{c.recipientName || "Someone special"}</h1>
               <p className="hand mt-1 text-xl text-charcoal/80">{x(c, "greeting", "I made you something.")}</p>
               <span aria-hidden className="mx-auto mt-4 grid h-12 w-12 place-items-center rounded-full bg-[#b94a6b] text-xl text-white shadow-md">♥</span>
             </div>

@@ -1,3 +1,4 @@
+import { TrackOnce } from "@/components/TrackOnce";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TEMPLATES, getTemplate } from "@/lib/templates/registry";
@@ -24,5 +25,5 @@ export default async function PreviewPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const t = getTemplate(slug);
   if (!t) notFound();
-  return <PreviewClient templateId={t.id} />;
+  return <><TrackOnce event="gift_preview" props={{ template: t.id }} id={t.id} /><PreviewClient templateId={t.id} /></>;
 }

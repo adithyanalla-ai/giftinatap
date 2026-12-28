@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/LegalPage";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
 import { siteConfig } from "@/lib/site-config";
 
-export const metadata: Metadata = { title: "Report content", alternates: { canonical: "/report" } };
+export const metadata: Metadata = { title: "Report content", description: "How to report a Tap For Surprise gift link that contains content that should not be there.", alternates: { canonical: "/report" }, openGraph: { title: "Report content", description: "How to report a Tap For Surprise gift link that contains content that should not be there.", url: "/report" } };
 export default function Page() {
   const email = siteConfig.contact.email;
   return (

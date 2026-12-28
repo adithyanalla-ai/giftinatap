@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { PENDING, policy } from "@/lib/policy";
 
-export const metadata: Metadata = { title: "Refund and cancellation policy", alternates: { canonical: "/refunds" } };
+export const metadata: Metadata = { title: "Refund and cancellation policy", description: "How cancellations and refunds are handled for Tap For Surprise digital gift experiences.", alternates: { canonical: "/refunds" }, openGraph: { title: "Refund and cancellation policy", description: "How cancellations and refunds are handled for Tap For Surprise digital gift experiences.", url: "/refunds" } };
 export default function Page() {
   return (
     <LegalPage title="Refund and cancellation policy">
