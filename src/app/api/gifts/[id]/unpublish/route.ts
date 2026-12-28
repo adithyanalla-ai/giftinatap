@@ -1,14 +1,15 @@
 import { adminSupabase } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
 import { enqueueEmail } from "@/lib/email/enqueue";
-import { json } from "@/lib/server/http";
+import { json, crossSiteRefused, crossSite } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Takes the gift's link offline (it can be republished later with the same link). Ownership is checked through the customer's session. */
-export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (crossSiteRefused(req)) return crossSite();
   const { id } = await ctx.params;
   if (!UUID.test(id)) return json({ ok: false, code: "bad_request", message: "That gift id is not valid." }, 400);
   const who = await currentUser();

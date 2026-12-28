@@ -2,7 +2,7 @@ import { adminSupabase } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
 import { publicCapabilities } from "@/lib/config";
 import { siteConfig } from "@/lib/site-config";
-import { json } from "@/lib/server/http";
+import { json, crossSiteRefused, crossSite } from "@/lib/server/http";
 import { enqueueEmail } from "@/lib/email/enqueue";
 import { assetProblem, badPhotoPaths, contentAssetRefs, newSlug } from "@/lib/server/publish";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
@@ -16,7 +16,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * through THEIR session (row-level security), and only then the protected database function runs with the server credential. No valid,
  * unused entitlement means no publish: this route never creates entitlements or orders and never takes a price from the client.
  */
-export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (crossSiteRefused(req)) return crossSite();
   const { id } = await ctx.params;
   if (!UUID.test(id)) return json({ ok: false, code: "bad_request", message: "That gift id is not valid." }, 400);
   if (!publicCapabilities().publishing) return json({ ok: false, code: "unavailable", message: "Publishing is not switched on yet. No link was created." }, 503);

@@ -1,6 +1,6 @@
 import { adminSupabase } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
-import { json, readJson } from "@/lib/server/http";
+import { json, readJson, crossSiteRefused, crossSite } from "@/lib/server/http";
 import { sweepLibrary } from "@/lib/server/media";
 
 export const runtime = "nodejs";
@@ -33,6 +33,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if (crossSiteRefused(req)) return crossSite();
   const who = await currentUser();
   if (!who) return json({ ok: false, code: "unauthenticated", message: "Please sign in again to delete your account." }, 401);
   const body = await readJson(req, 512);

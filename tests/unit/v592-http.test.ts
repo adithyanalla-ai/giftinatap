@@ -1,0 +1,12 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { crossSiteRefused } from "../../src/lib/server/http";
+const r = (h: Record<string, string>) => new Request("https://tapforsurprise.com/api/gifts/x/publish", { method: "POST", headers: h });
+test("same-origin browser requests are allowed", () => assert.equal(crossSiteRefused(r({ origin: "https://tapforsurprise.com", host: "tapforsurprise.com" })), false));
+test("a different site's Origin is refused", () => assert.equal(crossSiteRefused(r({ origin: "https://evil.example", host: "tapforsurprise.com" })), true));
+test("the opaque 'null' origin (sandboxed iframes, some redirects) is refused", () => assert.equal(crossSiteRefused(r({ origin: "null", host: "tapforsurprise.com" })), true));
+test("a malformed Origin is refused", () => assert.equal(crossSiteRefused(r({ origin: "not a url", host: "tapforsurprise.com" })), true));
+test("a lookalike host is refused", () => assert.equal(crossSiteRefused(r({ origin: "https://tapforsurprise.com.evil.example", host: "tapforsurprise.com" })), true));
+test("the browser's own cross-site label is honoured when no Origin is sent", () => assert.equal(crossSiteRefused(r({ "sec-fetch-site": "cross-site", host: "tapforsurprise.com" })), true));
+test("same-origin fetch metadata and header-less non-browser calls pass", () => { assert.equal(crossSiteRefused(r({ "sec-fetch-site": "same-origin", host: "tapforsurprise.com" })), false); assert.equal(crossSiteRefused(r({ host: "tapforsurprise.com" })), false); });
+test("behind the proxy the forwarded host is used", () => assert.equal(crossSiteRefused(r({ origin: "https://tapforsurprise.com", host: "internal:3000", "x-forwarded-host": "tapforsurprise.com" })), false));
