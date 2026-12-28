@@ -89,20 +89,20 @@ export async function systemStatus(db: SupabaseClient): Promise<Capability[]> {
   const job = (id: string, label: string, key: string, staleMin: number, what: string) => {
     if (!pc.database) return push(id, label, "disabled", "Database is off.");
     if (!hbRows) return push(id, label, "degraded", "Execution records are not available yet (migration 0010 not applied or not readable). Configuration is NOT evidence that the job runs.");
-    const ok = hbRows.find((h) => h.job === key && h.ok); const any = hbRows.find((h) => h.job === key);
+    const ok = hbRows.find((h) => h.job === key && h.ok); const any = hbRows.find((h) => h.job === key); const lastBad = hbRows.find((h) => h.job === key && !h.ok);
     if (!any) return push(id, label, "configured", `${what}: no execution has been recorded. Either the schedule has not run since migration 0010 was applied, or it is not configured.`);
     if (!ok) return push(id, label, "degraded", `${what}: the latest run (${fmtIST(any.at)}) reported a problem and none has succeeded since.`);
     const stale = Date.now() - new Date(ok.at).getTime() > staleMin * 60000;
-    push(id, label, stale ? "degraded" : "verified", `${what}: last successful run ${fmtIST(ok.at)} (${ago(ok.at)})${ok.mode ? `, mode ${ok.mode}` : ""}.${stale ? ` That is older than expected (${staleMin} min); check the scheduler.` : ""}`);
+    push(id, label, stale ? "degraded" : "verified", `${what}: last successful run ${fmtIST(ok.at)} (${ago(ok.at)})${ok.mode ? `, mode ${ok.mode}` : ""}.${lastBad ? ` Last failed run: ${fmtIST(lastBad.at)}${new Date(lastBad.at) > new Date(ok.at) ? " (more recent than the last success: investigate)" : ""}.` : ""}${stale ? ` That is older than expected (${staleMin} min); check the scheduler.` : ""}`);
   };
   job("email-worker", "Email worker (last successful execution)", "email", 20, "Runs every 5 minutes");
   job("enquiry-worker", "Enquiry worker (last successful execution)", "outbox", 20, "Runs every 5 minutes");
   job("media-report", "Media report (last execution)", "media_report", 36 * 60, "Runs daily, report-only unless cleanup is switched on");
-  const eq = pc.database ? await db.from("email_outbox").select("status, delivery_state") : null;
+  const eq = pc.database ? await db.from("email_outbox").select("status, delivery_state, attempts") : null;
   if (eq && !eq.error) {
-    const rows = (eq.data ?? []) as { status: string; delivery_state: string }[]; const n = (f: (r: { status: string; delivery_state: string }) => boolean) => rows.filter(f).length;
-    const waiting = n((r) => r.status === "pending" || r.status === "failed"), bad = n((r) => r.delivery_state === "smtp_rejected" || r.delivery_state === "uncertain" || r.status === "abandoned");
-    push("email-queue", "Email queue and failed deliveries", bad ? "degraded" : "reachable", `${waiting} waiting, ${n((r) => r.delivery_state === "smtp_accepted" || r.delivery_state === "mailbox_confirmed")} accepted by the mail server, ${n((r) => r.delivery_state === "mailbox_confirmed")} confirmed in a mailbox, ${bad} failed, rejected or uncertain (never retried automatically).${rows.length >= 1000 ? " Counts cover the first 1,000 rows." : ""}`);
+    const rows = (eq.data ?? []) as { status: string; delivery_state: string; attempts: number }[]; const n = (f: (r: { status: string; delivery_state: string; attempts: number }) => boolean) => rows.filter(f).length;
+    const waiting = n((r) => r.status === "pending" || r.status === "failed"), retryable = n((r) => r.status === "failed" && r.attempts < 6), uncertain = n((r) => r.delivery_state === "uncertain"), bad = n((r) => r.delivery_state === "smtp_rejected" || r.delivery_state === "uncertain" || r.status === "abandoned");
+    push("email-queue", "Email queue and failed deliveries", bad || uncertain ? "degraded" : "reachable", `${waiting} waiting, ${n((r) => r.delivery_state === "smtp_accepted" || r.delivery_state === "mailbox_confirmed")} accepted by the mail server, ${n((r) => r.delivery_state === "mailbox_confirmed")} confirmed in a mailbox, ${bad} failed, rejected or uncertain (never retried automatically): ${uncertain} uncertain (needs administrator review), ${retryable} failed and still retrying with backoff.${uncertain ? " ACTION: review them under Admin, Email delivery." : ""}${rows.length >= 1000 ? " Counts cover the first 1,000 rows." : ""}`);
   } else if (pc.database) push("email-queue", "Email queue and failed deliveries", "degraded", "The email queue could not be read (migration 0009 or 0010 may be missing).");
   const cron = !!(process.env.CRON_SECRET ?? "").trim();
   push("cron", "Scheduled jobs", cron ? "configured" : "disabled", cron ? "The shared secret for the job endpoints is set. Whether the scheduler actually calls them is visible in the Vercel dashboard, not from here." : "No job secret is set; the job endpoints refuse every call.");

@@ -73,6 +73,15 @@ async function confirmMailboxAction(form: FormData) {
   await adminSupabase()?.rpc("email_confirm_mailbox", { p_id: id, p_actor: a.user.id });
   revalidatePath("/admin/email"); redirect("/admin/email?done=confirmed");
 }
+async function requeueAction(form: FormData) {
+  "use server";
+  const a = await adminAccess();
+  if (a.mode !== "real" || !a.roles.includes("admin")) return redirect("/admin/email?done=blocked");
+  const id = String(form.get("id") ?? ""); if (!UUID.test(id)) return redirect("/admin/email");
+  if (String(form.get("phrase") ?? "").trim() !== "RESEND") return redirect("/admin/email?done=requeue_needs_phrase");
+  const r = await adminSupabase()?.rpc("email_admin_requeue", { p_id: id, p_actor: a.user.id, p_reason: String(form.get("reason") ?? "") });
+  revalidatePath("/admin/email"); redirect(`/admin/email?done=${r && !r.error ? "requeued" : "requeue_refused"}`);
+}
 async function verifySmtpAction() {
   "use server";
   const a = await adminAccess();
@@ -378,6 +387,8 @@ export async function RealSection({ section, access, sp = {} }: { section: strin
     const cand = admin ? await admin.rpc("email_test_candidates", { p_actor: access.user.id, p_allowed: cfg.recipient || null, p_limit: 25 }) : null;
     const hb = await db.from("ops_heartbeats").select("job, ok, mode, at").in("job", ["email", "smtp_verify"]).order("at", { ascending: false }).limit(20);
     const lastOf = (job: string, okOnly: boolean) => ((hb.data ?? []) as { job: string; ok: boolean; at: string }[]).find((h) => h.job === job && (!okOnly || h.ok));
+    const rv = admin ? await admin.rpc("email_review_queue", { p_actor: access.user.id, p_limit: 50 }) : null;
+    const review = ((rv?.data ?? []) as { id: string; template: string; delivery_state: string; attempts: number; last_error: string | null; last_attempt_at: string | null; recipient_masked: string; retryable: boolean }[]);
     const rows = ((cand?.data ?? []) as { id: string; template: string; status: string; delivery_state: string; attempts: number; created_at: string; recipient_masked: string; is_test_recipient: boolean; provider_message_id: string | null; last_error: string | null; mailbox_confirmed_at: string | null }[]);
     const stages: [string, string][] = [
       ["SMTP configured", mailerMode({ ...process.env, EMAIL_DRY_RUN: "false" }).mode === "smtp" ? "Settings present (values are never shown)" : `Not yet: ${missingSmtp().join(", ") || "EMAIL_ENABLED"}`],
@@ -401,6 +412,25 @@ export async function RealSection({ section, access, sp = {} }: { section: strin
             <label className="mt-3 block">Type <code>SEND</code> to confirm <input name="phrase" autoComplete="off" className="mt-1 block w-40 rounded-lg border border-plum/30 px-3 py-2" data-testid="email-phrase" /></label>
             <div className="mt-3 flex gap-2"><button className="btn btn-primary !min-h-10 text-sm" data-testid="email-send">Send this one email</button><Link className="btn btn-ghost !min-h-10 text-sm" href="/admin/email">Cancel</Link></div>
           </form>); })()}
+        {review.length > 0 && (
+          <section className="mt-8" aria-labelledby="review-h" data-testid="email-review">
+            <h2 id="review-h" className="text-lg font-medium text-midnight">Needs administrator review ({review.length})</h2>
+            <p className="mt-1 text-sm text-charcoal/80"><strong>Uncertain</strong> means the attempt was interrupted or timed out after the mail server may have taken the message, so it may already have been delivered. These are never resent automatically. Resending can deliver a duplicate: check with the recipient first, then give a written reason. <strong>Rejected</strong> and <strong>failed</strong> messages were not delivered.</p>
+            <ul className="mt-2 divide-y divide-plum/10 rounded-2xl border border-plum/15 bg-white text-sm">
+              {review.map((r) => (
+                <li key={r.id} className="px-4 py-3" data-state={r.delivery_state}>
+                  <strong>{r.template}</strong> → {r.recipient_masked} · <span className="rounded-full bg-lavender px-2 py-0.5 text-xs">{r.delivery_state}{r.retryable ? " · will retry automatically" : ""}</span>
+                  <div className="text-xs text-charcoal/75">{r.attempts} attempt(s){r.last_attempt_at ? ` · last ${d(r.last_attempt_at)}` : ""}{r.last_error ? ` · ${r.last_error}` : ""}</div>
+                  {!r.retryable && r.delivery_state !== "smtp_accepted" && r.delivery_state !== "mailbox_confirmed" && (
+                    <form action={requeueAction} className="mt-2 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={r.id} />
+                      <label className="text-xs">Reason (required)<input name="reason" minLength={10} required className="mt-1 block w-64 rounded-lg border border-plum/30 px-3 py-2 text-sm" /></label>
+                      <label className="text-xs">Type RESEND<input name="phrase" autoComplete="off" className="mt-1 block w-24 rounded-lg border border-plum/30 px-3 py-2 text-sm" /></label>
+                      <button className="btn btn-ghost !min-h-10 text-sm">Queue for resend</button>
+                    </form>)}
+                </li>))}
+            </ul>
+          </section>)}
         <h2 className="mt-8 text-lg font-medium text-midnight">Recent queue (newest first)</h2>
         <ul className="mt-2 divide-y divide-plum/10 rounded-2xl border border-plum/15 bg-white text-sm" data-testid="email-queue">
           {rows.length === 0 && <li className="px-4 py-3 text-charcoal/80">The email queue is empty{cand?.error ? " (or migration 0010 has not been applied yet)" : ""}.</li>}
