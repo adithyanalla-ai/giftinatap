@@ -23,6 +23,11 @@ function shell(title: string, bodyHtml: string, cta?: { label: string; href: str
 }
 
 export function renderEmail(template: EmailTemplate, p: P): Rendered {
+  const r = renderRaw(template, p);
+  return { ...r, subject: r.subject.replace(/[\r\n\u2028\u2029]+/g, " ").slice(0, 200) };
+}
+
+function renderRaw(template: EmailTemplate, p: P): Rendered {
   const gift = str(p, "giftName", "your gift");
   const link = str(p, "link");
   const open = str(p, "manageUrl", "https://tapforsurprise.com/gifts?tab=published");
