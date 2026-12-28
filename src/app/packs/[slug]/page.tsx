@@ -1,3 +1,4 @@
+import { TrackOnce } from "@/components/TrackOnce";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,6 +44,7 @@ export default async function PackPage({ params }: { params: Promise<{ slug: str
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <TrackOnce event="product_view" props={{ pack: pack.slug }} id={pack.slug} />
       <Nav />
       <main id="main" className="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
         <nav aria-label="Breadcrumb" className="text-sm text-charcoal/75"><Link href="/#packs" className="text-plum underline-offset-4 hover:underline">Gift packs</Link> <span aria-hidden>/</span> <span aria-current="page">{pack.name}</span></nav>

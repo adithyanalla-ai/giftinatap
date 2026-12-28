@@ -1,3 +1,4 @@
+import { ConsentBanner } from "@/components/ConsentBanner";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { siteConfig } from "@/lib/site-config";
@@ -105,7 +106,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <MotionGovernor /><AccountProvider>{children}</AccountProvider>
+        <MotionGovernor /><AccountProvider>{children}</AccountProvider><ConsentBanner />
       </body>
     </html>
   );

@@ -16,6 +16,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...availablePacks().map((p) => ({ url: `${siteConfig.url}/packs/${p.slug}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.8 })),
     { url: `${siteConfig.url}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     { url: `${siteConfig.url}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
-    ...["refunds", "contact", "report", "data-deletion"].map((p) => ({ url: `${siteConfig.url}/${p}`, lastModified: now, changeFrequency: "yearly" as const, priority: 0.2 })),
+    ...["refunds", "contact", "report", "data-deletion", "digital-delivery", "support-policy", "media-privacy", "cookies"].map((p) => ({ url: `${siteConfig.url}/${p}`, lastModified: now, changeFrequency: "yearly" as const, priority: 0.2 })),
   ];
 }

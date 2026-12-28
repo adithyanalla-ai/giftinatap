@@ -41,6 +41,10 @@ export function Footer() {
             <li><Link href="/contact" className="inline-block py-1 hover:text-gold">Support</Link></li>
             <li><Link href="/report" className="inline-block py-1 hover:text-gold">Report content</Link></li>
             <li><Link href="/data-deletion" className="inline-block py-1 hover:text-gold">Data deletion</Link></li>
+            <li><Link href="/digital-delivery" className="inline-block py-1 hover:text-gold">Digital delivery</Link></li>
+            <li><Link href="/media-privacy" className="inline-block py-1 hover:text-gold">Media privacy</Link></li>
+            <li><Link href="/support-policy" className="inline-block py-1 hover:text-gold">Support policy</Link></li>
+            <li><Link href="/cookies" className="inline-block py-1 hover:text-gold">Cookies and analytics</Link></li>
           </ul>
         </nav>
 
