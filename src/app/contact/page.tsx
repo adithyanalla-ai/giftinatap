@@ -4,7 +4,7 @@ import { PENDING, policy } from "@/lib/policy";
 import { ContactForms } from "@/components/forms/ContactForms";
 import { siteConfig } from "@/lib/site-config";
 
-export const metadata: Metadata = { title: "Contact and support", alternates: { canonical: "/contact" } };
+export const metadata: Metadata = { title: "Contact and support", description: "How to reach Tap For Surprise for questions about an experience, your account or a problem with a gift link. Send an enquiry from this page.", alternates: { canonical: "/contact" }, openGraph: { title: "Contact and support", description: "How to reach Tap For Surprise for questions about an experience, your account or a problem with a gift link. Send an enquiry from this page.", url: "/contact" } };
 export default function Page() {
   const { email, phone, instagram } = siteConfig.contact;
   return (

@@ -1,7 +1,7 @@
 import { adminSupabase } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
 import { publicCapabilities } from "@/lib/config";
-import { json } from "@/lib/server/http";
+import { json, crossSiteRefused, crossSite } from "@/lib/server/http";
 import { rateLimitedAt } from "@/lib/submissions/guard";
 import { LIBRARY_BUCKET, storageReader, verifyUpload, type AssetRow } from "@/lib/server/media";
 
@@ -14,7 +14,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * session (row-level security), so only the owner can verify their own upload. The server then reads the real object and, only if its
  * size and first bytes match, marks the row ready. A rejected upload is removed (object and row) so nothing unverified lingers.
  */
-export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (crossSiteRefused(req)) return crossSite();
   const { id } = await ctx.params;
   if (!UUID.test(id)) return json({ ok: false, code: "bad_request", message: "That media id is not valid." }, 400);
   if (!publicCapabilities().mediaLibrary) return json({ ok: false, code: "unavailable", message: "My Media is not switched on yet." }, 503);

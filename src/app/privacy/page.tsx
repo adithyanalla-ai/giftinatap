@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { siteConfig } from "@/lib/site-config";
 
-export const metadata: Metadata = { title: "Privacy Policy", alternates: { canonical: "/privacy" } };
+export const metadata: Metadata = { title: "Privacy Policy", description: "What information Tap For Surprise collects and why, and how to ask about or delete the data connected to your account.", alternates: { canonical: "/privacy" }, openGraph: { title: "Privacy Policy", description: "What information Tap For Surprise collects and why, and how to ask about or delete the data connected to your account.", url: "/privacy" } };
 
 export default function PrivacyPage() {
   const email = siteConfig.contact.email;

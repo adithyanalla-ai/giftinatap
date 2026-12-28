@@ -23,7 +23,8 @@ await db.query("insert into public.user_roles (user_id, role) values ($1,'admin'
 const APPROVED = "Owner.Test@example.invalid";
 const enq = async (userId, key) => (await svc(() => q("select public.enqueue_email('welcome', $1, null, $2, '{}') as id", [userId, key])))[0].id;
 
-ok("0010 is the newest migration and 0001-0009 are untouched files", files.at(-1).startsWith("0010_") && files.slice(0, 9).every((f, i) => f.startsWith(`000${i + 1}_`) || f.startsWith("0010")) || files.length === 10);
+import { execSync } from "node:child_process";
+ok("migrations 0001-0010 are present, in order, and unchanged since the V5.9.1 release commit", files.slice(0, 10).every((f, i) => f.startsWith(String(i + 1).padStart(4, "0") + "_")) && (() => { try { execSync("git diff --quiet 4523a27 -- " + files.slice(0, 10).map((f) => "supabase/migrations/" + f).join(" ")); return true; } catch { return false; } })());
 ok("existing rows default to the 'queued' delivery state", (await q("select column_default from information_schema.columns where table_name='email_outbox' and column_name='delivery_state'"))[0].column_default.includes("queued"));
 ok("mask_email hides the address", (await svc(() => q("select public.mask_email('Priya.Sharma@gmail.com') m")))[0].m === "P***@g***.com");
 
