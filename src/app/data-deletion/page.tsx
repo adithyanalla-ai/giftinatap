@@ -1,15 +1,25 @@
 import type { Metadata } from "next";
+import { LegalPage, Pending } from "@/components/LegalPage";
+import { siteConfig } from "@/lib/site-config";
+import { policy } from "@/lib/policy";
 import Link from "next/link";
-import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Account and data deletion", description: "How to delete your Tap For Surprise account and the data connected to it.", alternates: { canonical: "/data-deletion" }, openGraph: { title: "Account and data deletion", description: "How to delete your Tap For Surprise account and the data connected to it.", url: "/data-deletion" } };
+const TITLE = 'Account and data deletion';
+export const metadata: Metadata = { title: TITLE, description: 'How to delete your Tap For Surprise account and the photographs, messages and gifts connected to it, and what happens to published links.', alternates: { canonical: "/data-deletion" }, openGraph: { title: TITLE, description: 'How to delete your Tap For Surprise account and the photographs, messages and gifts connected to it, and what happens to published links.', url: "/data-deletion" } };
+
 export default function Page() {
+  const email = siteConfig.contact.email;
+  void policy; void Link; void Pending; void email;
   return (
-    <LegalPage title="Account and data deletion">
-      <h2>What exists today</h2>
-      <p>Everything you create is saved in your own browser. You can remove it yourself at any time from <Link className="text-plum underline" href="/account/settings">Account settings</Link> (“Remove all drafts from this device”) or by deleting a draft in <Link className="text-plum underline" href="/gifts">My gifts</Link>.</p>
-      <h2>After accounts and publishing are switched on</h2>
-      <p>Account deletion will remove your account and its gifts. How long backups or payment records are kept is a business and legal decision that has not been made yet, so no retention period is promised here.</p>
+    <LegalPage title={TITLE}>
+      <h2>Delete your account</h2>
+      <p>Signed-in customers can delete their account from <Link className="text-plum underline" href="/account/settings">Account settings</Link>. Deleting removes your account, your gifts, their uploaded media and the replies recorded on them. Published links stop working.</p>
+      <h2>Drafts kept only on your device</h2>
+      <p>Drafts saved in your browser can be removed from Account settings (“Remove all drafts from this browser”).</p>
+      <h2>Ask us to do it</h2>
+      <p>You can also write to {email} from the address on your account. We may ask you to confirm it is you.</p>
+      <h2>Backups and records</h2>
+      <Pending>How long backups, e-mail delivery logs and payment records are kept after deletion has not been decided. No period is promised here.</Pending>
     </LegalPage>
   );
 }

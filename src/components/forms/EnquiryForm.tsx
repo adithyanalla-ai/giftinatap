@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { useRef, useState } from "react";
 import { LIMITS, SUBMISSION_LABELS, validateSubmission, type FieldErrors, type SubmissionType } from "@/lib/submissions/model";
 
@@ -33,7 +34,7 @@ export function EnquiryForm({ type, templateId, packId, heading, intro, submitLa
     try {
       const res = await fetch("/api/submissions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(raw) });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; errors?: FieldErrors; code?: string };
-      if (res.ok && j.ok) { setPhase("success"); onDone?.(); }
+      if (res.ok && j.ok) { setPhase("success"); track("enquiry_submitted", { surface: "enquiry" }, String(Date.now())); onDone?.(); }
       else if (res.status === 422 && j.errors) { setErrors(j.errors); setPhase("idle"); }
       else if (j.code === "uncertain") { setServerMsg(j.message ?? ""); setPhase("uncertain"); }
       else { setServerMsg(j.message ?? "We couldn't send that. Please try again."); setPhase("error"); key.current = newKey(); }
