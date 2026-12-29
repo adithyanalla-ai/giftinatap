@@ -31,7 +31,8 @@ const age = (id, mins) => q("update public.email_outbox set locked_at = now() - 
 const reset = () => q("delete from public.email_outbox");
 let n = 0; const mk = async (u = A) => enq(u, `welcome:v592-${++n}`);
 
-ok("0011 is the newest migration and earlier files are untouched", files.at(-1).startsWith("0011_"));
+import { execSync } from "node:child_process";
+ok("migration 0011 exists and is unchanged since the V5.9.2 release commit", files.some((f) => f.startsWith("0011_")) && (() => { try { execSync("git diff --quiet e0dc836 -- supabase/migrations/0011_email_attempt_safety.sql"); return true; } catch { return false; } })());
 
 // ---- 1. exclusive claim ----
 await reset(); let id = await mk();

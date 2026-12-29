@@ -252,6 +252,7 @@ const grants = {};
 for (const r of await q("select table_name t, grantee g, privilege_type p from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon','authenticated','service_role')")) (grants[`${r.g}.${r.t}`] ??= []).push(r.p);
 const gset = (k) => (grants[k] || []).slice().sort().join(",");
 const expectGrants = {
+  "authenticated.payments": "SELECT", "authenticated.refunds": "SELECT", "authenticated.payment_events": "SELECT", // 0012 (RLS: owner / admin only)
   "anon.templates": "SELECT", "anon.products": "SELECT", "anon.pack_members": "SELECT",
   "authenticated.profiles": "SELECT", "authenticated.user_roles": "SELECT", "authenticated.gifts": "DELETE,SELECT",
   "authenticated.gift_media": "DELETE,INSERT,SELECT,UPDATE", "authenticated.gift_versions": "SELECT", "authenticated.responses": "SELECT",
@@ -278,7 +279,7 @@ ok("0005: the table-level grant matrix is exactly the audited one (no extra tabl
 const expect7 = { "authenticated.media_assets": "SELECT", "authenticated.gift_assets": "SELECT", "authenticated.gift_version_assets": "SELECT", "service_role.media_assets": "DELETE,SELECT,UPDATE", "service_role.gift_assets": "SELECT", "service_role.gift_version_assets": "SELECT", "service_role.media_deletions": "DELETE,INSERT,SELECT", "service_role.media_settings": "SELECT", "service_role.account_quotas": "SELECT" };
 const got7 = Object.fromEntries(Object.entries(grants).filter(([k]) => is7(k)).map(([k, v]) => [k, v.slice().sort().join(",")]));
 ok("0007: the table-level grant matrix for the media tables is exactly the audited one (anon has nothing; customers read only; writes go through functions)", JSON.stringify(Object.entries(got7).sort()) === JSON.stringify(Object.entries(expect7).sort()), JSON.stringify(got7));
-const SERVER_ONLY_NO_GRANT = ["payment_events"]; // Razorpay is deferred; its migration grants what the webhook needs
+const SERVER_ONLY_NO_GRANT = []; // V6.0 (0012) grants SELECT on payments/refunds/payment_events to authenticated (RLS-limited); they are verified in tests/db/v60.local.mjs
 const tablesNoGrant = (await q("select c.relname t from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not exists (select 1 from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = c.relname and g.grantee in ('anon','authenticated','service_role'))")).map((r) => r.t).filter((t) => !SERVER_ONLY_NO_GRANT.includes(t));
 ok("0005: every public table is reachable by at least one API role (a migration that adds a table without grants fails here)", tablesNoGrant.length === 0, tablesNoGrant.join(","));
 const colp = (await q("select table_name t, grantee g, privilege_type p, column_name c from information_schema.column_privileges where table_schema = 'public' and grantee = 'authenticated' and table_name in ('gifts','profiles') and privilege_type in ('INSERT','UPDATE') order by 1,3,4")).map((r) => `${r.t}.${r.p}.${r.c}`).join(" ");
