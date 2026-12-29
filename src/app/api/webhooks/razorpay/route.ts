@@ -1,19 +1,20 @@
-import { serverEnv, serverCapabilities } from "@/lib/server/env";
-import { verifyWebhookSignature } from "@/lib/server/payments";
-import { json, unavailable } from "@/lib/server/http";
+import { json } from "@/lib/server/http";
+import { handleWebhook } from "@/lib/server/commerce";
+import { payDeps } from "@/lib/server/pay-context";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 /**
- * Razorpay webhook. Needs the RAW body for signature verification, so it is read as text (never parsed first).
- * Until Supabase is connected the handler answers 503 so Razorpay retries later rather than losing the event.
- * Idempotency: once connected, upsert on `razorpay_event_id` (see supabase/migrations) so retries are safe.
+ * Razorpay webhook. Authenticated by the X-Razorpay-Signature HMAC over the RAW body (not by cookies or CSRF origin: Razorpay is not a browser).
+ * It answers 2xx only after the event was durably processed (or is a known duplicate / an event we deliberately ignore). Any failure answers 5xx so
+ * Razorpay retries, and the retry is safe because fulfilment is idempotent.
  */
 export async function POST(req: Request) {
-  const caps = serverCapabilities();
-  const secret = serverEnv().razorpayWebhookSecret;
-  if (!secret) return unavailable("webhook_unconfigured", "Webhook secret is not configured.");
+  const pd = payDeps(false);
+  if (!pd.ok) return pd.res;
   const raw = await req.text();
-  if (raw.length > 262_144) return json({ ok: false }, 413);
-  if (!verifyWebhookSignature(raw, req.headers.get("x-razorpay-signature") ?? "", secret)) return json({ ok: false, code: "bad_signature" }, 400);
-  if (!caps.database) return unavailable("database_unconfigured", "No database to record this event yet.");
-  return unavailable("not_implemented", "Event processing is connected in the Supabase setup step.");
+  if (raw.length > 262_144) return json({ ok: false, code: "too_large" }, 413);
+  const r = await handleWebhook(pd.deps, raw, req.headers.get("x-razorpay-signature"), req.headers.get("x-razorpay-event-id"));
+  return json(r.body, r.status);
 }
