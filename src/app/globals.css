@@ -454,3 +454,10 @@ section:not([aria-hidden="true"]) .emerge { animation: emerge 0.9s cubic-bezier(
 
 /* The turning leaf carries a snapshot of its page: freeze looping/entrance CSS animations inside it so the clone never restarts them (the leaf's own Web Animations are unaffected). */
 [data-page-leaf] *, [data-page-leaf] *::before, [data-page-leaf] *::after { animation: none !important; transition: none !important; }
+
+/* V6.0: a small, calm celebration after a server-verified payment. Disabled for people who prefer reduced motion. */
+@keyframes giat-pop { 0% { transform: scale(.96); opacity: 0 } 60% { transform: scale(1.015); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes giat-twinkle { 0%, 100% { opacity: .55; transform: rotate(0) scale(1) } 50% { opacity: 1; transform: rotate(18deg) scale(1.25) } }
+.giat-celebrate { animation: giat-pop .5s ease-out both }
+.giat-spark { display: inline-block; color: #6B3657; animation: giat-twinkle 1.6s ease-in-out 3 }
+@media (prefers-reduced-motion: reduce) { .giat-celebrate, .giat-spark { animation: none } }

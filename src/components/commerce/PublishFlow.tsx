@@ -6,7 +6,8 @@ import { useEffect, useMemo, useReducer, useState } from "react";
 import { CloudPublish } from "./CloudPublish";
 import { CheckoutSummary, type CheckoutState } from "./Checkout";
 import { Notice } from "@/components/shell/AppShell";
-import { CAPABILITY_LABELS, publicCapabilities } from "@/lib/config";
+import { CAPABILITY_LABELS, paymentsTestMode, publicCapabilities } from "@/lib/config";
+import { usePurchase } from "./usePurchase";
 import { initialPublish, publishReducer } from "@/lib/gifts/publish-machine";
 import { ownPhotos, validateContent } from "@/lib/gifts/validate";
 import { quoteFor } from "@/lib/pricing";
@@ -22,6 +23,7 @@ function PublishFlowInner({ meta, draftId }: { meta: TemplateMeta; draftId: stri
   const [content, setContent] = useState<GiftContent | null>(null);
   const [id, setId] = useState<string | null>(null);
   const caps = publicCapabilities();
+  const buy = usePurchase(meta.id, caps.payments);
 
   useEffect(() => {
     let live = true; let revoke = () => {};
@@ -40,7 +42,7 @@ function PublishFlowInner({ meta, draftId }: { meta: TemplateMeta; draftId: stri
   if (!content) return <div className="h-40 animate-pulse rounded-2xl bg-lavender/30" aria-busy />;
   const hasDraft = !!id;
   const idx = st.s === "editing" ? 2 : st.s === "validating" || st.s === "invalid" ? 2 : st.s === "review" ? 3 : st.s === "unavailable" || st.s === "awaiting_payment" || st.s === "paying" ? 5 : 6;
-  const co: CheckoutState = st.s === "paying" || st.s === "verifying" ? "processing" : st.s === "failed" ? "failed" : st.s === "unavailable" ? "unavailable" : st.s === "published" ? "success" : "idle";
+  const co: CheckoutState = caps.payments ? buy.state : st.s === "paying" || st.s === "verifying" ? "processing" : st.s === "failed" ? "failed" : st.s === "unavailable" ? "unavailable" : st.s === "published" ? "success" : "idle";
 
   const check = () => {
     dispatch({ t: "VALIDATE" });
@@ -89,8 +91,8 @@ function PublishFlowInner({ meta, draftId }: { meta: TemplateMeta; draftId: stri
           </dl>
         </section>
 
-        {caps.publishing && <CloudPublish templateId={meta.id} localId={id} ready={st.s === "review"} recipientName={content.recipientName} />}
-        {!caps.publishing && <CheckoutSummary template={meta} quote={quote} state={co} error={st.s === "failed" ? st.error : undefined} onPay={() => dispatch({ t: "PAY" })} onRetry={() => dispatch({ t: "RETRY" })} />}
+        {caps.publishing && <CloudPublish templateId={meta.id} localId={id} ready={st.s === "review"} recipientName={content.recipientName} refreshKey={buy.state === "success" ? 1 : 0} />}
+        {(!caps.publishing || caps.payments) && <CheckoutSummary template={meta} quote={quote} state={co} error={st.s === "failed" ? st.error : undefined} extras={caps.payments ? { message: buy.message, testMode: paymentsTestMode(), orderId: buy.orderId, onCheck: buy.check, next: caps.publishing ? undefined : { href: "/gifts", label: "Go to my gifts" }, signInHref: `/account/sign-in?next=/create/${meta.id}/publish` } : undefined} onPay={() => (caps.payments ? buy.pay() : dispatch({ t: "PAY" }))} onRetry={() => (caps.payments ? buy.pay() : dispatch({ t: "RETRY" }))} />}
 
         <section aria-labelledby="int-h" className="rounded-3xl border border-plum/15 bg-white p-5 sm:p-6">
           <h2 id="int-h" className="text-xl font-medium text-midnight">Want to hear when publishing opens?</h2>

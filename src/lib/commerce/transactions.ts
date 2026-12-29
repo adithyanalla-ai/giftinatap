@@ -5,6 +5,7 @@ export interface TxItem { product_id: string; unit_price_paise: number; products
 export interface Transaction {
   id: string; amount_paise: number; currency: string; payment_status: PaymentStatus; razorpay_payment_id: string | null; created_at: string;
   product_id: string | null; products: { name: string; kind: string } | null; order_items: TxItem[]; entitlements: TxEntitlement[];
+  is_test?: boolean; fulfilment_state?: string; refund_state?: string; provider_order_state?: string; review_reason?: string | null; razorpay_order_id?: string | null;
 }
 
 export const reference = (id: string) => id.slice(0, 8).toUpperCase();
@@ -65,3 +66,19 @@ export function filterTransactions(list: Transaction[], f: TxFilter): Transactio
   });
 }
 export const money = (paise: number, currency = "INR") => (currency === "INR" ? "₹" : `${currency} `) + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 });
+
+/** Where the customer continues after paying: a pack goes to its workspace, a single gift to its studio. Never invents a link for an unknown product. */
+export function continueHref(t: Pick<Transaction, "product_id" | "products">, packSlug?: (id: string) => string | undefined): string | null {
+  if (!t.product_id) return null;
+  if (t.products?.kind === "pack") { const slug = packSlug?.(t.product_id); return slug ? `/create/pack/${slug}` : null; }
+  return `/create/${t.product_id}`;
+}
+/** A calm, honest status line for an order that is not simply "paid and ready". */
+export function progressText(t: Pick<Transaction, "payment_status" | "fulfilment_state" | "refund_state" | "razorpay_order_id">): string | null {
+  if (t.payment_status === "pending") return t.razorpay_order_id ? "Payment not completed. If you were charged, press Check payment status." : "Payment not started.";
+  if (t.payment_status === "paid" && t.fulfilment_state && t.fulfilment_state !== "fulfilled") return t.fulfilment_state === "review" ? "Your payment is received. Our team is checking this order; you do not need to pay again." : "Your payment is received. Your gift credits are being prepared.";
+  if (t.refund_state === "pending") return "A refund is being processed.";
+  if (t.refund_state === "partial") return "Part of this payment has been refunded.";
+  if (t.refund_state === "failed") return "A refund could not be completed. Please contact support.";
+  return null;
+}

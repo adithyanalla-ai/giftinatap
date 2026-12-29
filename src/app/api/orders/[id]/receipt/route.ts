@@ -15,7 +15,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!who) return json({ ok: false, code: "unauthenticated", message: "Please sign in." }, 401);
   const b = businessDetails();
   if (!b) return json({ ok: false, code: "business_unconfirmed", message: "Receipts will be available once the business details are confirmed." }, 503);
-  const r = await who.db.from("orders").select("id, amount_paise, currency, payment_status, razorpay_payment_id, created_at, product_id, products(name, kind), order_items(product_id, unit_price_paise, products(name, kind))").eq("id", id).maybeSingle();
+  const r = await who.db.from("orders").select("id, is_test, amount_paise, currency, payment_status, razorpay_payment_id, created_at, product_id, products(name, kind), order_items(product_id, unit_price_paise, products(name, kind))").eq("id", id).maybeSingle();
   if (r.error) return json({ ok: false, code: "unavailable", message: "We couldn't load that order." }, 503);
   const t = r.data as unknown as Transaction | null;
   if (!t) return json({ ok: false, code: "not_found", message: "We couldn't find that order in your account." }, 404);
