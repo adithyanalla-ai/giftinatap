@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * LOCAL MOCK of the few Supabase Auth/REST endpoints the app calls. It is NOT Supabase: it exists so browser tests can exercise the real
  * Next.js server code (middleware, /api/me, adminAccess) and the real client code against predictable data.

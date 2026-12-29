@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * LOCAL MOCK of the V6.0 commerce database functions (migration 0012), for BROWSER tests only. It is a compact in-memory port, not the database:
  * the real SQL is exercised by tests/db/v60.local.mjs and tests/unit/v60-commerce.test.ts. Evidence class: mock integration.

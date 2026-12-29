@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * LOCAL MOCK of the few Razorpay REST endpoints the server calls (orders, payments, refunds) plus control endpoints for browser tests.
  * It is NOT Razorpay. Basic auth is required (any key id starting rzp_test_), amounts are integers in paise, ids look like Razorpay's.

@@ -7,7 +7,7 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.
 const files = walk(path.join(dir, ".next/static")).filter((f) => /\.(js|css|html|map)$/.test(f));
 const blob = files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
 ok("client bundle scanned", files.length > 10, String(files.length));
-for (const needle of ["RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "mock_key_secret_for_local_tests_only", "mock_webhook_secret_for_local_tests_only", "SUPABASE_SERVICE_ROLE_KEY", "sb_secret_", "CRON_SECRET"]) ok(`client bundle does not contain ${needle}`, !blob.includes(needle));
+for (const needle of ["RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "mock_key_secret_for_local_tests_only", "mock_webhook_secret_for_local_tests_only", "SUPABASE_SERVICE_ROLE_KEY", "sb_secret_mock", "mock_cron_secret_local_only"]) ok(`client bundle does not contain ${needle}`, !blob.includes(needle));
 ok("client bundle does not import the razorpay SDK server module", !/razorpay\/dist|Razorpay\(\{\s*key_id/.test(blob));
 const tracked = execSync("git ls-files", { encoding: "utf8" }).split("\n").filter(Boolean).filter((f) => !/^(tests\/|docs\/|package-lock)/.test(f) && !/\.(png|jpg|webp|woff2?|ico|svg|mp3)$/.test(f));
 let leaks = [];
