@@ -6,6 +6,7 @@
  * Every identity here is synthetic and the password is never checked beyond being non-empty.
  */
 const http = require("http");
+const commerce = require("./mock-commerce");
 const U = { cust: { id: "c0000000-0000-4000-8000-000000000001", email: "customer@mock.test", name: "Chitra Rao", roles: [] },
   dual: { id: "d0000000-0000-4000-8000-000000000002", email: "dual@mock.test", name: "Dev Menon", roles: ["admin"] },
   other: { id: "e0000000-0000-4000-8000-000000000003", email: "other@mock.test", name: "Olga Other", roles: [] },
@@ -27,7 +28,7 @@ const T = {
     { id: "b3000000-0000-4000-8000-000000000003", owner_id: U.other.id, amount_paise: 99900, currency: "INR", payment_status: "paid", razorpay_payment_id: "pay_OTHER", created_at: iso(50), product_id: null, products: null, order_items: [], entitlements: [] },
   ],
   entitlements: [{ id: "en1", owner_id: U.other.id, status: "unused", template_id: "royal-vows", gift_id: null }],
-  pack_workspaces: [], pack_workspace_gifts: [], user_roles: [],
+  pack_workspaces: [], pack_workspace_gifts: [], user_roles: [], payments: [], refunds: [], payment_events: [],
   gift_versions: [], gift_media: [], responses: [], email_outbox: [], gift_version_assets: [], media_assets: [], audit_logs: [],
 };
 const STORE = new Map(); // storage objects: path -> { type, buf }
@@ -98,6 +99,7 @@ http.createServer((req, res) => {
         if (fn === "unpublish_gift") { const g = T.gifts.find((x) => x.id === b.p_gift); if (!g || g.status !== "published") return send(res, 400, { code: "P0001", message: "gift is not published" }); g.status = "unpublished"; T.audit_logs.push({ action: "gift.unpublish", entity_id: g.id, actor_id: b.p_actor }); return send(res, 200, null); }
         if (fn === "enqueue_email") { const ex = T.email_outbox.find((x) => x.dedupe_key === b.p_dedupe); if (ex) return send(res, 200, null); const r = { id: uid(), template: b.p_template, recipient_user_id: b.p_user, enquiry_id: b.p_enquiry, dedupe_key: b.p_dedupe, payload: b.p_payload, status: "pending", created_at: new Date().toISOString() }; T.email_outbox.push(r); return send(res, 200, r.id); }
         if (fn === "record_heartbeat") return send(res, 200, null);
+        if (fn.startsWith("commerce_")) return commerce(fn, b, T, { uid, send, res });
       }
       const isAdmin = !state.revoked && u.roles.includes("admin");
       if (fn === "admin_customers_page") {

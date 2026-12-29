@@ -19,7 +19,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const who = await currentUser();
   if (!who) return json({ ok: false, code: "unauthenticated", message: "Please sign in." }, 401);
   const cols = "id, amount_paise, currency, payment_status, fulfilment_state, refund_state, provider_order_state, razorpay_order_id, paid_at, fulfilled_at, product_id, is_test, last_payment_failure";
-  let o = await who.db.from("orders").select(cols).eq("id", id).maybeSingle();
+  let o = await who.db.from("orders").select(cols).eq("id", id).eq("owner_id", who.user.id).maybeSingle();
   if (o.error) return json({ ok: false, code: "unavailable", message: "We couldn't load that order." }, 503);
   if (!o.data) return json({ ok: false, code: "not_found", message: "We couldn't find that order in your account." }, 404);
   let row = o.data as unknown as { payment_status: string; razorpay_order_id: string | null; fulfilment_state: string };
@@ -30,7 +30,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     if (pd.ok) {
       const s = await syncOrder(pd.deps, id, "checkout");
       refreshed = s.ok ? "ok" : "unreachable";
-      o = await who.db.from("orders").select(cols).eq("id", id).maybeSingle();
+      o = await who.db.from("orders").select(cols).eq("id", id).eq("owner_id", who.user.id).maybeSingle();
       if (o.data) row = o.data as unknown as typeof row;
     } else refreshed = "unreachable";
   }

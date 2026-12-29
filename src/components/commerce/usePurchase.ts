@@ -14,7 +14,7 @@ export function usePurchase(productId: string, enabled: boolean) {
   const [mode, setMode] = useState<"test" | "live" | null>(null);
   const busy = useRef(false), lastFailure = useRef<string | null>(null), polls = useRef(0);
   const key = PAY_STORE + productId;
-  const remember = (id: string | null) => { try { id ? sessionStorage.setItem(key, id) : sessionStorage.removeItem(key); } catch { /* private mode */ } };
+  const remember = useCallback((id: string | null) => { try { if (id) sessionStorage.setItem(key, id); else sessionStorage.removeItem(key); } catch { /* private mode */ } }, [key]);
 
   const apply = useCallback((st: Awaited<ReturnType<typeof orderStatus>>, finalise: boolean): boolean => {
     if (!st.ok) return false;
@@ -24,7 +24,7 @@ export function usePurchase(productId: string, enabled: boolean) {
     if (st.order.payment_status === "refunded") { setState("idle"); remember(null); return true; }
     if (finalise) setState("idle");
     return false;
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [remember]);
 
   useEffect(() => { // resume after a refresh or a closed tab
     if (!enabled) return;
@@ -32,7 +32,7 @@ export function usePurchase(productId: string, enabled: boolean) {
     if (!id) return;
     setOrderId(id);
     orderStatus(id, true).then((st) => { if (!st.ok) { if (st.status === 404) remember(null); return; } apply(st, false); });
-  }, [enabled, key, apply]);
+  }, [enabled, key, apply, remember]);
 
   useEffect(() => { // delayed confirmation: ask the server to check with the provider, a few times, then hand over to a manual button
     if (state !== "pending" || !orderId) return;
@@ -84,7 +84,7 @@ export function usePurchase(productId: string, enabled: boolean) {
       });
       setState("in_progress");
     } catch { release(); setState("failed"); setMessage("We couldn't open the secure payment window. You have not been charged."); }
-  }, [enabled, productId, apply]);
+  }, [enabled, productId, apply, remember]);
 
   return { state, message, orderId, mode, pay, check };
 }

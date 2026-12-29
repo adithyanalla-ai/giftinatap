@@ -33,7 +33,7 @@ export function loadCheckout(timeoutMs = 15_000): Promise<void> {
   loading = new Promise<void>((resolve, reject) => {
     const s = document.createElement("script"); s.src = CHECKOUT_SRC; s.async = true;
     const t = setTimeout(() => { s.remove(); loading = null; reject(new Error("timeout")); }, timeoutMs);
-    s.onload = () => { clearTimeout(t); w.Razorpay ? resolve() : (loading = null, reject(new Error("missing"))); };
+    s.onload = () => { clearTimeout(t); if (w.Razorpay) resolve(); else { loading = null; reject(new Error("missing")); } };
     s.onerror = () => { clearTimeout(t); s.remove(); loading = null; reject(new Error("blocked")); };
     document.head.appendChild(s);
   });
