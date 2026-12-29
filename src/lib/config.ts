@@ -38,3 +38,6 @@ export const CAPABILITY_LABELS: Record<keyof Capabilities, string> = {
 };
 
 export const unavailableCopy = (cap: keyof Capabilities) => `${CAPABILITY_LABELS[cap]} will be switched on after launch setup. Nothing is lost: your drafts stay on this device.`;
+
+/** True when the PUBLIC Razorpay key is a test key: the checkout shows a clear "Test mode" notice. (A public key id is not a secret.) */
+export const paymentsTestMode = (): boolean => (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? "").trim().startsWith("rzp_test_");

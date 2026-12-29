@@ -1,6 +1,6 @@
 /** Branded transactional email templates. Pure functions: payload in, {subject, html, text} out. Every dynamic value is HTML-escaped. */
-export type EmailTemplate = "welcome" | "gift_published" | "gift_unpublished" | "gift_republished" | "rsvp_received" | "support_ack" | "operational";
-export const EMAIL_TEMPLATES: EmailTemplate[] = ["welcome", "gift_published", "gift_unpublished", "gift_republished", "rsvp_received", "support_ack", "operational"];
+export type EmailTemplate = "welcome" | "gift_published" | "gift_unpublished" | "gift_republished" | "rsvp_received" | "support_ack" | "operational" | "purchase_receipt" | "refund_update";
+export const EMAIL_TEMPLATES: EmailTemplate[] = ["welcome", "gift_published", "gift_unpublished", "gift_republished", "rsvp_received", "support_ack", "operational", "purchase_receipt", "refund_update"];
 export interface Rendered { subject: string; html: string; text: string }
 type P = Record<string, unknown>;
 
@@ -47,6 +47,28 @@ function renderRaw(template: EmailTemplate, p: P): Rendered {
     }
     case "support_ack":
       return { subject: "We received your message", html: shell("Thank you, we have it", "<p>Your message reached the Tap For Surprise team. We will reply to this email address. You do not need to send it again.</p>"), text: "Your message reached the Tap For Surprise team. We will reply to this address." };
+    case "purchase_receipt": {
+      const product = str(p, "productName", "your purchase"), ref = str(p, "orderRef"), pay = str(p, "paymentRef");
+      const paise = typeof p.amountPaise === "number" && Number.isFinite(p.amountPaise) ? p.amountPaise : null;
+      const amount = paise === null ? "" : `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
+      const test = p.isTest === true ? "<p><strong>Test mode payment: no real money was charged and this is not a commercial purchase.</strong></p>" : "";
+      const pack = p.pack === true;
+      return {
+        subject: p.isTest === true ? `[Test] Payment received for ${product}` : `Payment received for ${product}`,
+        html: shell("Thank you, payment received", `${test}<p>We have received your payment for <strong>${esc(product)}</strong>${amount ? ` (${esc(amount)})` : ""}. ${pack ? "Your three gift credits are ready in your account." : "Your publish credit is ready in your account."}</p><p style="font-size:14px;color:#6b6478">Order reference ${esc(ref)}${pay ? ` · Payment ${esc(pay)}` : ""}. This message is your payment confirmation, not a tax invoice. Your receipt is available from your account.</p>`, { label: "Open my orders", href: "https://tapforsurprise.com/orders" }),
+        text: `${p.isTest === true ? "TEST MODE: no real money was charged.\n" : ""}Payment received for ${product}${amount ? ` (${amount})` : ""}. Order reference ${ref}. This is a payment confirmation, not a tax invoice. See your orders: https://tapforsurprise.com/orders`,
+      };
+    }
+    case "refund_update": {
+      const ref = str(p, "orderRef");
+      const paise = typeof p.amountPaise === "number" && Number.isFinite(p.amountPaise) ? p.amountPaise : null;
+      const amount = paise === null ? "" : `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
+      return {
+        subject: p.isTest === true ? "[Test] Your refund has been processed" : "Your refund has been processed",
+        html: shell("Your refund has been processed", `${p.isTest === true ? "<p><strong>Test mode: no real money moved.</strong></p>" : ""}<p>${amount ? `A refund of <strong>${esc(amount)}</strong> ` : "A refund "}for order ${esc(ref)} has been processed. Your bank or payment provider decides when it appears on your statement.</p>`, { label: "Open my orders", href: "https://tapforsurprise.com/orders" }),
+        text: `A refund${amount ? ` of ${amount}` : ""} for order ${ref} has been processed. Your bank decides when it appears on your statement.`,
+      };
+    }
     case "operational":
       return { subject: str(p, "subject", "A note about your account"), html: shell(str(p, "subject", "A note about your account"), `<p>${esc(str(p, "body"))}</p>`), text: str(p, "body") };
   }

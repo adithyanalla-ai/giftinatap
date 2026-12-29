@@ -14,7 +14,7 @@ import type { TemplateId } from "@/lib/templates/types";
  * Publishing from the customer's account. No payment happens here: the server publishes only when the account holds an available
  * publish credit (entitlement) for this experience, and says so plainly when it does not.
  */
-export function CloudPublish({ templateId, localId, ready, recipientName = "" }: { templateId: TemplateId; localId: string | null; ready: boolean; recipientName?: string }) {
+export function CloudPublish({ templateId, localId, ready, recipientName = "", refreshKey = 0 }: { templateId: TemplateId; localId: string | null; ready: boolean; recipientName?: string; refreshKey?: number }) {
   const [me, setMe] = useState<boolean | null>(null);
   const [credits, setCredits] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ export function CloudPublish({ templateId, localId, ready, recipientName = "" }:
       const r = await d.db.from("entitlements").select("id", { count: "exact", head: true }).eq("owner_id", s.userId).eq("template_id", templateId).in("status", ["unused", "attached"]).is("gift_id", null);
       setCredits(r.error ? null : r.count ?? 0);
     });
-  }, [templateId]);
+  }, [templateId, refreshKey]);
 
   const publish = async () => {
     const d = cloudDeps(); if (!d || !localId) return;

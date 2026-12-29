@@ -5,9 +5,11 @@ import { EmptyState } from "@/components/gifts/MyGifts";
 import { authService } from "@/lib/auth";
 import { cloudDeps } from "@/lib/cloud/client";
 import { getTemplate } from "@/lib/templates/registry";
-import { RECEIPT_REASON, entitlementText, filterTransactions, isPack, itemNames, money, quantity, receiptState, reference, refundText, statusLabel, type Transaction } from "@/lib/commerce/transactions";
+import { getPack } from "@/lib/catalog/packs";
+import { orderStatus } from "@/lib/commerce/purchase";
+import { RECEIPT_REASON, entitlementText, continueHref, filterTransactions, isPack, progressText, itemNames, money, quantity, receiptState, reference, refundText, statusLabel, type Transaction } from "@/lib/commerce/transactions";
 
-const SELECT = "id, amount_paise, currency, payment_status, razorpay_payment_id, created_at, product_id, products(name, kind), order_items(product_id, unit_price_paise, products(name, kind)), entitlements(id, status, template_id, slot, pack_id, gift_id)";
+const SELECT = "id, amount_paise, currency, payment_status, razorpay_payment_id, created_at, product_id, products(name, kind), order_items(product_id, unit_price_paise, products(name, kind)), entitlements(id, status, template_id, slot, pack_id, gift_id), is_test, fulfilment_state, refund_state, provider_order_state, review_reason, razorpay_order_id";
 
 /**
  * The customer's genuine transaction history, read through their own session (row-level security: they can only ever receive their own
@@ -19,6 +21,8 @@ export function TransactionHistory({ mode = "history" }: { mode?: "history" | "r
   const [biz, setBiz] = useState(false);
   const [f, setF] = useState({ q: "", status: "all", from: "", to: "" });
   const [open, setOpen] = useState<string | null>(null);
+  const [note, setNote] = useState<Record<string, string>>({});
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     const d = cloudDeps({ storage: false });
     if (!d) return;
@@ -29,7 +33,13 @@ export function TransactionHistory({ mode = "history" }: { mode?: "history" | "r
       if (r.error) return setState("error");
       setRows(r.data as unknown as Transaction[]); setState("ready");
     });
-  }, []);
+  }, [tick]);
+  const check = async (id: string) => {
+    setNote((n) => ({ ...n, [id]: "Checking with the payment provider…" }));
+    const r = await orderStatus(id, true);
+    if (!r.ok) return setNote((n) => ({ ...n, [id]: r.code === "rate_limited" ? r.message : "We couldn't check just now. Please try again in a moment." }));
+    setNote((n) => ({ ...n, [id]: r.order.payment_status === "paid" ? "Payment confirmed." : "No completed payment found yet." })); setTick((x) => x + 1);
+  };
   const shown = useMemo(() => filterTransactions(rows ?? [], f).filter((t) => mode === "history" || t.payment_status !== "pending" && t.payment_status !== "failed"), [rows, f, mode]);
   const here = mode === "receipts" ? "/account/receipts" : "/orders";
 
@@ -55,8 +65,15 @@ export function TransactionHistory({ mode = "history" }: { mode?: "history" | "r
               <li key={t.id} data-testid="transaction" className="rounded-2xl border border-plum/15 bg-white p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2"><strong>{tpl}{isPack(t) ? " (gift pack)" : ""}</strong><span className="rounded-full bg-lavender/50 px-3 py-0.5 text-xs text-plum">{statusLabel(t.payment_status)}</span></div>
                 <p className="mt-1 text-charcoal/80">{money(t.amount_paise, t.currency)} · {new Date(t.created_at).toLocaleDateString()} · order {reference(t.id)}{quantity(t) > 1 ? ` · ${quantity(t)} items` : ""}</p>
+                {progressText(t) && <p className="mt-1 text-charcoal/80" data-testid="tx-progress">{progressText(t)}</p>}
+                {t.is_test && <p className="mt-1 text-xs font-medium text-plum" data-testid="tx-test">Test mode payment: no real money, not a commercial purchase.</p>}
+                {note[t.id] && <p role="status" className="mt-1 text-xs text-plum">{note[t.id]}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <button type="button" aria-expanded={open === t.id} className="min-h-11 text-plum underline-offset-4 hover:underline" onClick={() => setOpen(open === t.id ? null : t.id)}>{open === t.id ? "Hide details" : "Order details"}</button>
+                  {t.payment_status === "pending" && t.razorpay_order_id && <button type="button" onClick={() => check(t.id)} className="min-h-11 text-plum underline-offset-4 hover:underline">Check payment status</button>}
+                  {t.payment_status === "pending" && continueHref(t, (id) => getPack(id)?.slug) && <Link className="inline-flex min-h-11 items-center text-plum underline-offset-4 hover:underline" href={t.products?.kind === "pack" ? `/create/pack/${getPack(t.product_id!)?.slug}/checkout` : `/create/${t.product_id}/publish`}>Pay now</Link>}
+                  {t.payment_status === "paid" && t.fulfilment_state === "fulfilled" && continueHref(t, (id) => getPack(id)?.slug) && <Link className="inline-flex min-h-11 items-center text-plum underline-offset-4 hover:underline" href={continueHref(t, (id) => getPack(id)?.slug)!}>Continue creating</Link>}
+                  <Link className="inline-flex min-h-11 items-center text-plum underline-offset-4 hover:underline" href="/contact">Contact support</Link>
                   {rc.available ? <a className="min-h-11 inline-flex items-center text-plum underline-offset-4 hover:underline" href={`/api/orders/${t.id}/receipt`} download>Download receipt</a> : <span className="text-xs text-charcoal/75">{RECEIPT_REASON[rc.reason]}</span>}
                 </div>
                 {open === t.id && (

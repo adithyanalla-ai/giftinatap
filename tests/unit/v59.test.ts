@@ -64,8 +64,8 @@ test("links in emails must be https (or localhost) and carry no credentials", ()
   assert.ok(safeLink("https://tapforsurprise.com/g/abc12345"));
   assert.ok(!renderEmail("gift_published", { link: "javascript:alert(1)" }).html.includes("javascript:"));
 });
-test("payment, invoice and refund emails do not exist yet (reserved for V6.0)", () => {
-  assert.ok(!EMAIL_TEMPLATES.some((t) => /pay|invoice|refund|receipt/i.test(t)));
+test("the only payment e-mails are the V6.0 purchase receipt and refund update; there is no invoice / tax-invoice template", () => {
+  assert.deepEqual(EMAIL_TEMPLATES.filter((t) => /pay|invoice|refund|receipt/i.test(t)).sort(), ["purchase_receipt", "refund_update"]);
 });
 
 test("the mailer is off unless explicitly enabled and fully configured; no secret is ever read from source", () => {

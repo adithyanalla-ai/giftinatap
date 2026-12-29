@@ -1,3 +1,4 @@
+import { paymentConfig } from "@/lib/server/razorpay";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicCapabilities } from "@/lib/config";
@@ -70,7 +71,18 @@ export async function systemStatus(db: SupabaseClient): Promise<Capability[]> {
   push("media", "Media library", !pc.mediaLibrary ? "disabled" : ms === null ? "degraded" : "reachable", !pc.mediaLibrary ? "My Media is switched off." : ms === null ? "Settings could not be read. Migration 0007 may be missing." : "Library settings answered.");
 
   push("publishing", "Publishing", pc.publishing ? "configured" : "disabled", pc.publishing ? "Switched on. The paid-entitlement rule is enforced in the database." : "Switched off. Public share links are not being created.");
-  push("payments", "Payments", pc.payments || sc.payments ? "configured" : "disabled", pc.payments || sc.payments ? `Settings present (${sc.mode} mode). No payment has been exercised by this page.` : "Switched off. No payment can be taken.");
+  {
+    const cfg = paymentConfig();
+    const tbl = pc.database ? await cnt(db, "payments") : null;
+    const ev = pc.database ? await db.from("payment_events").select("received_at, status").order("received_at", { ascending: false }).limit(1) : null;
+    const lastEv = (ev?.data as { received_at: string; status: string }[] | null)?.[0];
+    const keysOk = paymentConfig(process.env, false);
+    if (!(pc.payments || sc.payments)) push("payments", "Payments", "disabled", "Switched off. No payment can be taken.");
+    else if (!cfg.ok) push("payments", "Payments", "degraded", `Switched on but not usable: ${cfg.reason.replace(/_/g, " ")}. Nothing can be charged until this is fixed.`);
+    else if (tbl === null) push("payments", "Payments", "degraded", "Payment settings are valid, but the payment tables could not be read. Migration 0012 may not be applied.");
+    else push("payments", "Payments", "configured", `Valid ${cfg.mode.toUpperCase()}-mode settings (public and server key match, webhook secret present, tables present). ${lastEv ? `Last webhook ${lastEv.status} at ${lastEv.received_at}.` : "No webhook received yet."} No live payment has been verified by this page.`);
+    void keysOk;
+  }
 
   const env = serverEnv();
   const wait = pc.database ? await cnt(db, "notification_outbox", (q) => (q as unknown as { in: (a: string, b: string[]) => unknown }).in("status", ["pending", "failed"])) : null;
