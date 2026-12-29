@@ -100,6 +100,7 @@ create policy payment_events_admin_read on public.payment_events for select usin
 revoke all on public.payments, public.refunds from public, anon, authenticated, service_role;
 revoke all on public.payment_events from public, anon, authenticated, service_role;
 grant select on public.payments, public.refunds, public.payment_events to authenticated;   -- RLS above decides which rows
+grant select on public.payments, public.refunds, public.payment_events to service_role;     -- read only; writes happen only inside the functions below
 
 -- ---------- 7. functions ----------
 -- 7.1 Open (or reuse) the customer's unpaid order. The price is checked against the catalogue table: a mismatch with the code table is refused.
@@ -244,7 +245,8 @@ end $$;
 create or replace function public.commerce_flag_order(p_order uuid, p_reason text) returns void
   language plpgsql security definer set search_path = public as $$
 begin
-  update public.orders set fulfilment_state = 'review', review_reason = left(p_reason, 120), updated_at = now() where id = p_order and fulfilment_state <> 'fulfilled';
+  -- a fulfilled order keeps its fulfilment state (the customer keeps what they bought); only the review reason is recorded for the administrator
+  update public.orders set fulfilment_state = case when fulfilment_state = 'fulfilled' then fulfilment_state else 'review' end, review_reason = left(p_reason, 120), updated_at = now() where id = p_order;
   insert into public.audit_logs (actor_id, action, entity, entity_id, meta) values (null, 'order.flagged', 'order', p_order::text, jsonb_build_object('reason', left(p_reason, 120)));
 end $$;
 
@@ -423,7 +425,7 @@ grant execute on function public.commerce_reconcile_candidates(interval, integer
 --   select proname, has_function_privilege('anon', p.oid, 'execute') anon, has_function_privilege('authenticated', p.oid, 'execute') authed, has_function_privilege('service_role', p.oid, 'execute') svc
 --     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname='public' and proname like 'commerce\_%' order by 1;                              -- anon=false, authed=false, svc=true for all 13 rows
 --   select has_table_privilege('authenticated','public.payments','select'), has_table_privilege('authenticated','public.payments','insert');                        -- true, false
---   select has_table_privilege('service_role','public.payments','insert'), has_table_privilege('service_role','public.orders','update');                           -- false, false
+--   select has_table_privilege('service_role','public.payments','select'), has_table_privilege('service_role','public.payments','insert'), has_table_privilege('service_role','public.orders','update');  -- true, false, false
 --   select tablename, rowsecurity from pg_tables where schemaname='public' and tablename in ('payments','refunds','payment_events');                               -- all true
 -- ROLLBACK (only before any payment exists; afterwards it destroys payment evidence, so it is NOT recommended once real money has moved):
 --   drop function if exists public.commerce_reconcile_candidates(interval, integer), public.commerce_admin_summary(uuid), public.commerce_apply_refund(text, text, text, integer, text),

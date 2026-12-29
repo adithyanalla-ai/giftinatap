@@ -50,7 +50,7 @@ export async function beginCheckout(d: Deps, userId: string, productId: unknown,
     if (/request key already used/.test(m)) return fail(409, "key_reused", "Please try again.");
     return fail(503, "unavailable", "We couldn't start the payment. Nothing was charged. Please try again.");
   }
-  const o = (open.data as { order_id: string; razorpay_order_id: string | null; amount_paise: number; provider_order_state: string }[])[0];
+  const o = (open.data as { order_id: string; reused: boolean; razorpay_order_id: string | null; amount_paise: number; provider_order_state: string }[])[0];
   if (!o || o.amount_paise !== price.paise) return fail(503, "unavailable", "We couldn't start the payment. Nothing was charged. Please try again.");
   let rzpId = o.razorpay_order_id;
 
@@ -68,12 +68,19 @@ export async function beginCheckout(d: Deps, userId: string, productId: unknown,
   } else {
     // No provider order yet. If an earlier attempt's outcome is unknown (timeout), look it up by receipt before creating another.
     try {
-      const found = o.provider_order_state === "ambiguous" ? await d.gw.findOrderByReceipt(o.order_id) : null;
+      // An unknown earlier outcome, or a second request racing the first: look for an order Razorpay already holds for this receipt before creating one.
+      const found = o.provider_order_state === "ambiguous" || o.reused ? await d.gw.findOrderByReceipt(o.order_id) : null;
       const ro = found ?? (await d.gw.createOrder({ amountPaise: price.paise, receipt: o.order_id, notes: { app: "tapforsurprise", ref: o.order_id.slice(0, 8), product: price.id } }));
       rzpId = ro.id;
       if (ro.amount !== price.paise || ro.currency !== "INR") throw new GatewayError(true, null, "provider_mismatch");
       const att = await d.admin.rpc("commerce_attach_provider_order", { p_order: o.order_id, p_rzp_order: rzpId });
-      if (att.error) { log("attach", att.error.code); return fail(503, "unavailable", "We couldn't start the payment. Nothing was charged. Please try again."); }
+      if (att.error) {
+        // A concurrent request attached its own Razorpay order first: use that one (ours stays unpaid and unused).
+        const cur = await d.admin.from("orders").select("razorpay_order_id").eq("id", o.order_id).maybeSingle();
+        const stored = (cur.data as { razorpay_order_id: string | null } | null)?.razorpay_order_id;
+        if (!stored) { log("attach", att.error.code); return fail(503, "unavailable", "We couldn't start the payment. Nothing was charged. Please try again."); }
+        rzpId = stored;
+      }
     } catch (e) {
       const ge = e instanceof GatewayError ? e : new GatewayError(false, null, "unknown");
       await d.admin.rpc("commerce_provider_outcome", { p_order: o.order_id, p_state: ge.definite ? "failed" : "ambiguous", p_error: ge.code });

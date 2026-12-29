@@ -252,7 +252,7 @@ const grants = {};
 for (const r of await q("select table_name t, grantee g, privilege_type p from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon','authenticated','service_role')")) (grants[`${r.g}.${r.t}`] ??= []).push(r.p);
 const gset = (k) => (grants[k] || []).slice().sort().join(",");
 const expectGrants = {
-  "authenticated.payments": "SELECT", "authenticated.refunds": "SELECT", "authenticated.payment_events": "SELECT", // 0012 (RLS: owner / admin only)
+  "authenticated.payments": "SELECT", "authenticated.refunds": "SELECT", "authenticated.payment_events": "SELECT", "service_role.payments": "SELECT", "service_role.refunds": "SELECT", "service_role.payment_events": "SELECT", // 0012 (RLS: owner / admin only)
   "anon.templates": "SELECT", "anon.products": "SELECT", "anon.pack_members": "SELECT",
   "authenticated.profiles": "SELECT", "authenticated.user_roles": "SELECT", "authenticated.gifts": "DELETE,SELECT",
   "authenticated.gift_media": "DELETE,INSERT,SELECT,UPDATE", "authenticated.gift_versions": "SELECT", "authenticated.responses": "SELECT",
@@ -300,7 +300,7 @@ ok("0005: the server can resolve a published gift by slug from its snapshot", (a
 ok("0005: the server holds no UPDATE/DELETE on gifts, snapshots, orders, entitlements or payment events (snapshots stay immutable; payment status cannot be written)", (await Promise.all([
   "update public.gifts set name = 'x'", "delete from public.gifts", "update public.gift_versions set content = '{}'::jsonb", "delete from public.gift_versions",
   "update public.orders set payment_status = 'paid'", "insert into public.orders (owner_id, amount_paise, payment_status) values ('" + A + "', 1, 'paid')",
-  "update public.entitlements set status = 'consumed'", "insert into public.payment_events (razorpay_event_id, event) values ('x','y')", "select 1 from public.payment_events", "update public.user_roles set role = 'admin'",
+  "update public.entitlements set status = 'consumed'", "insert into public.payment_events (razorpay_event_id, event) values ('x','y')", "update public.payment_events set status = 'processed'", "delete from public.payment_events", "update public.payments set status = 'captured'", "delete from public.payments", "update public.refunds set status = 'processed'", "delete from public.refunds", // V6.0 (0012): the server may READ payment tables; every write is still only through the SECURITY DEFINER functions "update public.user_roles set role = 'admin'",
 ].map((sql) => denied(() => as(null, "service_role", () => db.query(sql)))))).every(Boolean));
 ok("0005: the server can record an RSVP, an enquiry and an outbox row", await (async () => { try { await as(null, "service_role", () => db.query("insert into public.responses (gift_id, kind, payload) values ($1,'rsvp','{\"name\":\"G\"}')", [gProbe])); return true; } catch (e) { console.log("   ", e.message); return false; } })());
 ok("0005: an administrator reads support data and edits the catalogue through the role policy; a customer cannot", (await as(ADMIN, "authenticated", () => q("select count(*)::int c from public.profiles")))[0].c >= 2 && (await as(ADMIN, "authenticated", () => q("update public.templates set name = name where id = 'little-memories' returning id"))).length === 1 && (await as(A, "authenticated", () => q("update public.templates set name = 'hacked' returning id"))).length === 0);
