@@ -45,3 +45,19 @@ See `docs/v5.8-customer-cloud-admin-operations.md` for the full table. Summary:
 | `EMAIL_ENABLED`, `EMAIL_DRY_RUN`, `EMAIL_TEST_ENABLED`, `MEDIA_CLEANUP_ENABLED` | Server | production intent: `true`, `true`, `false`, `false` | Feature flags; dry-run means nothing leaves the system |
 | `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, SMTP credentials | Server, **secret** | none | Never `NEXT_PUBLIC_`, never in chat or commits |
 Preview deployments should use their own (staging) Supabase keys and `EMAIL_DRY_RUN=true`. `tests/unit/env-docs.test.ts` fails if a variable read in `src/` is missing from `.env.example`.
+
+
+## V6.0 Razorpay variables (Preview vs Production)
+
+| Variable | Preview (staging) | Production (before launch) | Production (after owner approval) |
+|---|---|---|---|
+| `NEXT_PUBLIC_PAYMENTS_ENABLED` | `true` only while testing | `false` | `true` |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | `rzp_test_…` | empty | `rzp_live_…` |
+| `RAZORPAY_KEY_ID` | same test key id | empty | same live key id |
+| `RAZORPAY_KEY_SECRET` | test secret (server only) | empty | live secret (server only) |
+| `RAZORPAY_WEBHOOK_SECRET` | secret of the *test* webhook | empty | secret of the *live* webhook |
+| `RAZORPAY_LIVE_ENABLED` | never | never | `true` (explicit second switch) |
+| `RAZORPAY_TEST_TESTER_EMAILS` | optional | optional (lets named testers use test keys on Production) | remove |
+| `NEXT_PUBLIC_PUBLISHING_ENABLED` | as needed | `false` | only after approval |
+
+`NEXT_PUBLIC_*` values are compiled into the browser bundle at build time: change them, then redeploy. `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` must never carry the `NEXT_PUBLIC_` prefix. Do not set `RAZORPAY_API_BASE_URL` on Vercel (it exists only for local mocks). A Preview deployment that points at the production Supabase project is **not** an isolated staging environment; see `docs/v6.0-owner-checklist.md`.

@@ -79,7 +79,10 @@ export function usePurchase(productId: string, enabled: boolean) {
           else if (v.state === "failed") { setState("failed"); setMessage("The payment did not go through. You were not charged for a failed attempt."); }
           else { setState("pending"); setMessage("Your payment is being confirmed. This usually takes a few seconds."); }
         },
-        onDismiss: () => { setState((s) => { if (s === "verifying" || s === "success" || s === "pending") return s; release(); if (lastFailure.current) { setMessage(lastFailure.current); return "failed"; } setMessage("Payment cancelled. You have not been charged. Your draft is safe."); return "cancelled"; }); },
+        onDismiss: () => { setState((s) => { if (s === "verifying" || s === "success" || s === "pending") return s; release(); if (lastFailure.current) { setMessage(lastFailure.current); return "failed"; } setMessage("Payment cancelled. You have not been charged. Your draft is safe."); return "cancelled"; });
+          // a window closed right after paying (or a lost callback) must not look like a cancellation: ask the server what really happened
+          void orderStatus(o.orderId, true).then((st) => { if (st.ok && st.order.payment_status === "paid") apply(st, false); });
+        },
         onFailed: (m) => { lastFailure.current = m; },
       });
       setState("in_progress");
