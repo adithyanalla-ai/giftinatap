@@ -84,7 +84,7 @@ export function MediaLibrary() {
           </div>
           <div className="flex flex-wrap gap-2 text-sm">
             <label className="sr-only" htmlFor="media-search">Search your media</label>
-            <input id="media-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" className="h-11 rounded-xl border border-plum/25 px-3 text-base" />
+            <input id="media-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" className="h-11 w-full min-w-0 rounded-xl sm:w-auto border border-plum/25 px-3 text-base" />
             <label className="sr-only" htmlFor="media-sort">Sort</label>
             <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-xl border border-plum/25 bg-white">
               {(["grid", "list"] as const).map((v) => <button key={v} type="button" data-testid={`view-${v}`} aria-pressed={view === v} aria-label={v === "grid" ? "Grid view" : "List view"} onClick={() => setView(v)} className={`inline-flex h-11 w-11 items-center justify-center ${view === v ? "bg-lavender/60 text-plum" : "text-charcoal/70"}`}><Icon name={v} className="h-5 w-5" /></button>)}
