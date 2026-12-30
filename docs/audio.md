@@ -1,14 +1,11 @@
-# Audio (V6.0.1: music removed)
+# Audio: removed entirely (V6.0.1)
 
-**As of V6.0.1 the product has no music of any kind.** No background music, no music library, no music selection or upload, no song
-recommendations, no external music URLs, no volume control, no voice/audio uploads. See `docs/v6.0.1-music-removal.md`.
+**Tap For Surprise is a silent product.** The application plays no music, no sound effects, no ambient sound and no recordings, and it
+offers no audio controls (no speaker icon, mute/unmute, volume, enable-sound prompt, audio settings, Add Music or Upload Audio).
+Nothing in the application creates a Web Audio context, an `Audio` object or an `<audio>` element. Every animation, scene transition and
+interaction runs on timers and CSS and does not wait for any audio event. Customer videos are always muted. See `docs/v6.0.1-music-removal.md`.
 
-What remains is a set of **short, optional sound effects** (chimes, paper, door, balloon pop and so on). They are **synthesised in code**
-with the Web Audio API (`src/lib/sound.ts`): oscillators and filtered noise. There are no recordings, samples, sound libraries, melodies
-or audio files, so nothing needs a licence. Effects are off until the visitor turns them on; every experience is complete without them.
-
-The sections below are kept as history. Anything that mentions music, the Music and volume panel, `playMusic`, a volume slider or
-`giat:volume` describes behaviour that **no longer exists**.
+Everything below this line is **historical** (V5.x): it describes audio behaviour that no longer exists.
 
 ---
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, pose } from "@/components/character/Character";
@@ -26,10 +25,10 @@ export function LittleBirthdaySurprise({ content: c }: TemplateProps) {
   const [out, setOut] = useState(false);
   const reduced = usePrefersReducedMotion();
   const [curtains, setCurtains] = useState<"closed" | "opening" | "open">("closed");
-  const drawCurtains = () => { if (curtains !== "closed") return; sfx("curtain"); window.setTimeout(() => sfx("chime"), 1700); setCurtains(reduced ? "open" : "opening"); if (!reduced) window.setTimeout(() => { setCurtains("open"); setBurst((b) => b + 1); }, 2100); else setBurst((b) => b + 1); };
+  const drawCurtains = () => { if (curtains !== "closed") return; setCurtains(reduced ? "open" : "opening"); if (!reduced) window.setTimeout(() => { setCurtains("open"); setBurst((b) => b + 1); }, 2100); else setBurst((b) => b + 1); };
   const to = c.recipientName || "you";
   const age = x(c, "age");
-  const openGift = (i: number) => { sfx("giftOpen"); setOpened((s) => new Set(s).add(i)); setBurst((b) => b + 1); };
+  const openGift = (i: number) => { setOpened((s) => new Set(s).add(i)); setBurst((b) => b + 1); };
   return (
     <div className="relative isolate min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "#fbe9dc" }}>
       <Confetti burst={burst} />

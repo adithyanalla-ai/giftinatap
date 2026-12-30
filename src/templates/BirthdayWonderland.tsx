@@ -8,7 +8,6 @@ import { Burst } from "@/components/experience/Burst";
 import { CandleWish } from "@/components/experience/CandleWish";
 import { PolaroidFrame } from "@/components/experience/PolaroidFrame";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
-import { chime, sfx } from "@/lib/sound";
 import { useScene } from "@/components/experience/useScene";
 import { formatLongDate } from "@/lib/format";
 import { BALLOON_SPRITES } from "@/lib/assets";
@@ -43,13 +42,13 @@ export function BirthdayWonderland({ content: c }: TemplateProps) {
   const list = wishes.length ? wishes : ["Happy birthday!"];
   const name = c.recipientName || "you";
   const done = found.length === list.length;
-  const scene = useScene({ anticipate: 260, opening: 1900, reduced, onPhase: (p) => { if (p === "opening") { setBurst((b) => b + 1); sfx("giftOpen"); chime([523, 659, 784]); } } });
+  const scene = useScene({ anticipate: 260, opening: 1900, reduced, onPhase: (p) => { if (p === "opening") { setBurst((b) => b + 1); } } });
   const open = scene.phase === "opening" || scene.phase === "revealed";
   const shaking = scene.phase === "anticipating";
 
   const unwrap = scene.start;
   const pop = useCallback((i: number) => {
-    sfx("balloonPop");
+    
     setState((s) => (s[i] && s[i] !== "idle" ? s : { ...s, [i]: "popping" }));
     timers.current.push(window.setTimeout(() => {
       setState((s) => ({ ...s, [i]: "gone" }));

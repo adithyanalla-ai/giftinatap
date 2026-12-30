@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { TemplateRenderer } from "@/templates/TemplateRenderer";
-import { ActionBar, ActionBarSpacer } from "@/components/preview/ActionBar";
 import { sanitizeGiftContent } from "@/lib/media/policy";
 import { RsvpProvider, accentVars } from "@/templates/shared";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
@@ -17,9 +16,7 @@ export function RecipientView({ templateId, content: raw, rsvpSlug }: { template
   return (
     <main id="main" style={accentVars(content.accent)}>
       <RsvpProvider value={rsvpSlug ? { slug: rsvpSlug } : null}><TemplateRenderer templateId={templateId} content={content} /></RsvpProvider>
-      <ActionBarSpacer />
-      {/* Recipients get optional short sound effects only. No music, no creator controls, no purchase actions. */}
-      <ActionBar label="Sound effects" />
+      {/* Recipients see the gift only: silent, no creator controls, no purchase actions. */}
     </main>
   );
 }

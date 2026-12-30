@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Art, Sprite } from "@/components/ui/Art";
@@ -84,7 +83,7 @@ export function GiftBoxStage() {
       setWobble(true);
       return;
     }
-    sfx("giftOpen");
+    
     setArmed(true);
     clearTimers();
     if (reduced) {

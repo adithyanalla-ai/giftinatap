@@ -3,7 +3,6 @@
 import { Backdrop } from "@/components/scene/Backdrop";
 import { StationeryLetter } from "@/components/scene/Stationery";
 
-import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import { Bubble, Floaters } from "@/components/character/Floaters";
 import { Character, Portrait, pose } from "@/components/character/Character";
@@ -26,7 +25,7 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
   const dates = lines(x(c, "photoDates"), 12);
   const to = c.recipientName || "you";
   const question = x(c, "question", "Will you be mine?");
-  const yes = () => { sfx("yes"); setAnswer("yes"); setBurst((b) => b + 1); };
+  const yes = () => { setAnswer("yes"); setBurst((b) => b + 1); };
 
   return (
     <div className="relative isolate min-h-[100dvh] text-midnight" style={{ ...accentVars(c.accent), background: "#f9e1ea" }}>
@@ -49,7 +48,7 @@ export function WillYouBeMine({ content: c }: TemplateProps) {
             </div>
           </div>
           {!opened ? (
-            <button type="button" data-intro-gate onClick={() => { sfx("envelope"); setOpened(true); }} className="btn btn-gold mt-6" aria-label={`Tap to open the letter for ${to}`}>Tap to open</button>
+            <button type="button" data-intro-gate onClick={() => { setOpened(true); }} className="btn btn-gold mt-6" aria-label={`Tap to open the letter for ${to}`}>Tap to open</button>
           ) : (
             <p className="note-in mt-6 text-sm text-charcoal/80" role="status">Scroll down. It is only just beginning.</p>
           )}

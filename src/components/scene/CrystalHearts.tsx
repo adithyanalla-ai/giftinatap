@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { sfx } from "@/lib/sound";
 import { HEARTS } from "@/lib/v5";
 
 /**
@@ -17,7 +16,7 @@ export function CrystalHearts({ items, onAll, dark = true }: { items: string[]; 
   useEffect(() => { if (!done.current && n > 0 && found.size === n) { done.current = true; onAll?.(); } }, [found, n, onAll]);
   if (n === 0) return null;
   const size = n <= 4 ? "w-[7.5rem] sm:w-36" : n <= 9 ? "w-[5.6rem] sm:w-28" : n <= 16 ? "w-[4.4rem] sm:w-24" : "w-[3.6rem] sm:w-20";
-  const tap = (i: number) => { sfx(found.size + 1 >= n && !found.has(i) ? "confetti" : "heart"); setOpen(i); setFound((f) => new Set(f).add(i)); };
+  const tap = (i: number) => { setOpen(i); setFound((f) => new Set(f).add(i)); };
   const pct = Math.round((found.size / n) * 100);
   return (
     <div className="mx-auto max-w-3xl text-center">

@@ -38,7 +38,7 @@ async function signIn(p, base, email, next) {
   await p.goto(BASE, { waitUntil: "networkidle" });
   const links = await p.locator("header nav a").allInnerTexts();
   ok("A home: primary links Explore Gifts, Gift Packs, Occasions, How It Works", ["Explore Gifts", "Gift Packs", "Occasions", "How It Works"].every((l) => links.some((x) => x.includes(l))), JSON.stringify(links));
-  ok("A home: sound control and Create a Gift present", await p.getByTestId("nav-sound").count() === 1 && await p.locator("header").getByRole("link", { name: "Create a Gift" }).count() >= 1);
+  ok("A home: no sound control; Create a Gift present", await p.getByTestId("nav-sound").count() === 0 && await p.locator("header").getByRole("link", { name: "Create a Gift" }).count() >= 1);
   // Accounts are not configured in this build, so the header must fail safe: Log in is still offered and leads to an honest page.
   await p.getByTestId("login-link").waitFor({ state: "visible", timeout: 8000 }).catch(() => {}); // the header shows a neutral placeholder until the session check settles
   ok("A home: Log in is visible in the header", await p.getByTestId("login-link").isVisible());

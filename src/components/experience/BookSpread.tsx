@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sfx } from "@/lib/sound";
 import { v5 } from "@/lib/v5";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { PageLeaf, type LeafRect } from "./PageLeaf";
@@ -56,7 +55,7 @@ export function BookSpread({ pages, title, subtitle }: { pages: React.ReactNode[
     if (turn) return;
     const next = at + d;
     if (next < 0 || next >= total) return;
-    sfx("pageTurn");
+    
     if (reduced) { setI(next); return; }
     const src = wide ? (d === 1 ? rightRef.current : leftRef.current) : singleRef.current;
     setTurn({ dir: d, to: next, scroll: src?.scrollTop ?? 0 });
@@ -74,7 +73,7 @@ export function BookSpread({ pages, title, subtitle }: { pages: React.ReactNode[
     return () => el.removeEventListener("keydown", key);
   }, [opened, go]);
 
-  const open = () => { sfx("pageTurn"); setOpened(true); if (!reduced) { setOpening(true); window.setTimeout(() => setOpening(false), 900); } };
+  const open = () => { setOpened(true); if (!reduced) { setOpening(true); window.setTimeout(() => setOpening(false), 900); } };
   const pageBox = "overflow-y-auto overflow-x-hidden no-scrollbar p-[3%]";
   const fade = reduced ? "book-fade 160ms ease-out both" : undefined;
   const pg = (n: number) => pages[n] ?? BLANK;

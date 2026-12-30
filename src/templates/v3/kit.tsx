@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { sfx, type Sfx } from "@/lib/sound";
 import { ScrollScene } from "@/components/scroll";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { Lightbox, SampleTag, SmartImg, isSample, useLightbox } from "@/templates/media";
@@ -82,7 +81,7 @@ export function TapHearts({ items, noun = "reason", tone = "light", onAll, glyph
     if (!done.current && n > 0 && found.size === n) { done.current = true; onAll?.(); }
   }, [found, n, onAll]);
   if (n === 0) return null;
-  const tap = (i: number) => { sfx(found.size + 1 >= n && !found.has(i) ? "confetti" : "heart"); setOpen(i); setFound((f) => new Set(f).add(i)); };
+  const tap = (i: number) => { setOpen(i); setFound((f) => new Set(f).add(i)); };
   const pct = Math.round((found.size / n) * 100);
   return (
     <div className="mx-auto max-w-3xl text-center">
@@ -162,8 +161,8 @@ export function FlipCards({ items, tone = "light" }: { items: { a: string; b: st
 }
 
 /** Timers that are always cleared on unmount, for stepped character moments. */
-/** Steps through `total` poses. `fx` plays once at pose index `fxAt` so the sound lands with the action, not before it. */
-export function useStepper(total: number, ms = 420, fx?: Sfx, fxAt = 1) {
+/** Steps through `total` poses (purely visual; V6.0.2 removed all audio). */
+export function useStepper(total: number, ms = 420) {
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
   const t = useRef<number[]>([]);
@@ -172,10 +171,10 @@ export function useStepper(total: number, ms = 420, fx?: Sfx, fxAt = 1) {
   const play = () => {
     if (running) return;
     t.current.forEach((x) => window.clearTimeout(x)); t.current = [];
-    if (reduced) { setStep(total - 1); if (fx) sfx(fx); return; }
+    if (reduced) { setStep(total - 1); return; }
     setRunning(true); setStep(0);
-    if (fx && fxAt <= 0) sfx(fx);
-    for (let i = 1; i < total; i++) t.current.push(window.setTimeout(() => { setStep(i); if (fx && i === fxAt) sfx(fx); if (i === total - 1) setRunning(false); }, i * ms));
+    
+    for (let i = 1; i < total; i++) t.current.push(window.setTimeout(() => { setStep(i); if (i === total - 1) setRunning(false); }, i * ms));
   };
   const reset = () => { t.current.forEach((x) => window.clearTimeout(x)); t.current = []; setStep(0); setRunning(false); };
   return { step, running, play, reset, done: step === total - 1 && !running };

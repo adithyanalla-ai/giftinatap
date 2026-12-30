@@ -1,6 +1,5 @@
 "use client";
 
-import { sfx } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { useScene } from "@/components/experience/useScene";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
@@ -16,13 +15,13 @@ import { Lightbox, SampleTag, SmartImg, isSample, useLightbox, usePhotos } from 
 export function SecretCelebration({ content: c }: TemplateProps) {
   const reduced = usePrefersReducedMotion();
   const [revealed, setRevealed] = useState(false); // chest open
-  const scene = useScene({ anticipate: 260, opening: 2700, reduced, onPhase: (p) => { if (p === "revealed") { setRevealed(true); setBurst((b) => b + 1); sfx("confetti"); }  } });
+  const scene = useScene({ anticipate: 260, opening: 2700, reduced, onPhase: (p) => { if (p === "revealed") { setRevealed(true); setBurst((b) => b + 1); }  } });
   const broken = scene.phase === "opening" || scene.phase === "revealed";
   const [lidOpen, setLidOpen] = useState(false);
   const chestState = scene.phase === "revealed" || lidOpen ? "open" : scene.phase === "opening" ? "opening" : scene.phase === "anticipating" ? "anticipating" : "locked";
   const lidTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(lidTimer.current), []);
-  const unlock = () => { sfx("key"); window.setTimeout(() => sfx("chest"), 1750); scene.start(); if (!reduced) lidTimer.current = window.setTimeout(() => setLidOpen(true), 260 + 1750); };
+  const unlock = () => { scene.start(); if (!reduced) lidTimer.current = window.setTimeout(() => setLidOpen(true), 260 + 1750); };
   const [burst, setBurst] = useState(0);
   const [finale, setFinale] = useState(false);
   const lb = useLightbox();
@@ -149,7 +148,7 @@ export function SecretCelebration({ content: c }: TemplateProps) {
           {/* 7. Final surprise */}
           <section className="px-6 pb-24 pt-10 text-center">
             {!finale ? (
-              <button type="button" onClick={() => { sfx("confetti"); setFinale(true); setBurst((b) => b + 1); }} className="btn btn-gold">One last surprise</button>
+              <button type="button" onClick={() => { setFinale(true); setBurst((b) => b + 1); }} className="btn btn-gold">One last surprise</button>
             ) : (
               <div className="note-in mx-auto max-w-md" role="status">
                 {surprise && (
