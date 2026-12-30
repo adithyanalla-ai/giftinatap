@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeGiftContent } from "@/lib/media/policy";
 import { getViewer, isClaimable, isMine } from "./owner";
 import type { GiftContent, PhotoSlot, TemplateId } from "@/lib/templates/types";
 
@@ -40,11 +41,14 @@ export interface DraftMeta {
 export interface StoredDraft { content: GiftContent; updatedAt: number; meta: DraftMeta; /** A guest draft opened by a signed-in customer, who has not yet chosen to keep it in their account. */ claimable?: boolean }
 
 /** Photos are stored by reference only (their bytes live in IndexedDB); sample art is never persisted. */
-export const stripSrc = (content: GiftContent): GiftContent => ({
+export const stripSrc = (content0: GiftContent): GiftContent => {
+  const content = sanitizeGiftContent(content0);
+  return {
   ...content,
   photos: content.photos.map(({ id, caption, fit, focus, noSample, assetId }) => ({ id, caption, ...(fit ? { fit } : {}), ...(focus ? { focus } : {}), ...(noSample ? { noSample } : {}), ...(assetId ? { assetId } : {}) })),
   ...(content.media?.length ? { media: content.media.map(({ id, assetId, kind, chapter, title, posterAssetId }) => ({ id, assetId, kind, chapter, title, ...(posterAssetId ? { posterAssetId } : {}) })) } : { media: undefined }),
-});
+  };
+};
 
 const ls = () => { try { return window.localStorage; } catch { return null; } };
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 12) : String(Date.now().toString(36) + Math.random().toString(36).slice(2, 8)));
@@ -115,7 +119,7 @@ export function getDraft(id: string): StoredDraft | null {
   if (!mine && !claimable) return null;   // someone else's draft (or the viewer is not known yet): treated as not found
   try {
     const content = JSON.parse(l.getItem(BODY_PREFIX + id) ?? "") as GiftContent;
-    return content ? { content, updatedAt: meta.updatedAt, meta, ...(claimable ? { claimable: true } : {}) } : null;
+    return content ? { content: sanitizeGiftContent(content), updatedAt: meta.updatedAt, meta, ...(claimable ? { claimable: true } : {}) } : null;
   } catch { return null; }
 }
 

@@ -4,11 +4,11 @@ import { chaptersFor } from "@/lib/media/chapters";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
 /**
- * The customer's own videos and voice messages, shown as labelled moments after the gift's story. Optional: a gift with no media renders
+ * The customer's own short videos (silent), shown as labelled moments after the gift's story. Optional: a gift with no media renders
  * exactly as before. Items without a resolved address (not yet resolved, revoked, expired) show an honest "isn't available" state.
  */
 export function PersonalMedia({ templateId, content }: { templateId: TemplateId; content: GiftContent }) {
-  const items = content.media ?? [];
+  const items = (content.media ?? []).filter((m) => m.kind === "video"); // legacy audio attachments are never shown or played
   if (!items.length) return null;
   const groups = chaptersFor(templateId).map((c) => ({ c, items: items.filter((m) => m.chapter === c.id) })).filter((g) => g.items.length);
   if (!groups.length) return null;

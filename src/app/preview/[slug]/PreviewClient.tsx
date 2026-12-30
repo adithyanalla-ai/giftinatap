@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { PhotoboothProvider, type BoothApi } from "@/components/photobooth/context";
 import { ActionBar, ActionBarSpacer } from "@/components/preview/ActionBar";
-import { disposeAudio, enableSound, disableSound, sceneFor, soundStatus } from "@/lib/sound";
+import { disposeAudio, enableSound, disableSound, soundStatus } from "@/lib/sound";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { TemplateRenderer } from "@/templates/TemplateRenderer";
 import { accentVars } from "@/templates/shared";
 import { getTemplate, cloneSample, withSamplePhotos } from "@/lib/templates/registry";
+import { sanitizeGiftContent } from "@/lib/media/policy";
 import { getDraft, hydratePhotos, latestDraftFor } from "@/lib/storage/drafts";
 import { useAccount } from "@/components/account/AccountProvider";
 import { useResolvedMedia } from "@/components/media/useResolvedMedia";
@@ -26,13 +27,13 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   const { status: accountStatus } = useAccount();
   const mode = draftParam ? "draft" : "sample";
   const embed = params.get("embed") === "1";
-  const [content, setContent] = useState<GiftContent>(() => (mode === "sample" ? withSamplePhotos(cloneSample(meta)) : cloneSample(meta)));
+  const [content, setContentRaw] = useState<GiftContent>(() => (mode === "sample" ? withSamplePhotos(cloneSample(meta)) : cloneSample(meta)));
+  // V6.0.1: old music settings and audio attachments in a saved draft are dropped here, so nothing downstream can ever play them.
+  const setContent = useCallback((c: GiftContent) => setContentRaw(sanitizeGiftContent(c)), []);
   const [ready, setReady] = useState(mode === "sample");
   const revoke = useRef<() => void>(() => {});
   // A saved draft can point at My Media items; the owner's signed-in session resolves them for display only (the studio frame already sends resolved content).
   const { display } = useResolvedMedia(content, mode === "draft" && !embed);
-  const [audioOn, setAudioOn] = useState(false);
-  const audio = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     if (mode !== "draft") return;
@@ -76,16 +77,6 @@ function Inner({ templateId }: { templateId: TemplateId }) {
     window.parent.postMessage({ type: "giat:ready" }, window.location.origin);
     return () => window.removeEventListener("message", onMsg);
   }, [embed]);
-
-  const toggleAudio = () => {
-    const a = audio.current;
-    if (!a) return;
-    if (a.paused) a.play().then(() => setAudioOn(true)).catch(() => setAudioOn(false));
-    else {
-      a.pause();
-      setAudioOn(false);
-    }
-  };
 
   // Gated scenes (envelope, seal, doors, gift) have nothing to scroll until they are opened. Say so, once, instead of
   // leaving the reader scrolling a page that does not move; and let them open it from the nudge.
@@ -147,7 +138,6 @@ function Inner({ templateId }: { templateId: TemplateId }) {
           {mode === "draft" ? "Back to editing" : "Exit"}
         </Link>
       )}
-      {content.musicUrl && <audio ref={audio} src={content.musicUrl} loop preload="none" />}
       <div aria-busy={!ready}>
         {ready ? <PhotoboothProvider value={booth}><TemplateRenderer templateId={templateId} content={embed ? content : display} /></PhotoboothProvider> : null}
       </div>
@@ -160,8 +150,7 @@ function Inner({ templateId }: { templateId: TemplateId }) {
       {!embed && (
         <>
           <ActionBarSpacer />
-          <ActionBar scene={sceneFor(templateId)}>
-            {content.musicUrl && <button type="button" onClick={toggleAudio} aria-pressed={audioOn} className="inline-flex min-h-11 items-center rounded-full border border-plum/40 bg-white px-4 text-sm font-medium text-plum">{audioOn ? "Pause music" : "Play music"}</button>}
+          <ActionBar>
             {mode === "sample" ? (
               <Link href={`/create/${templateId}`} data-testid="make-this-mine" className="btn btn-primary whitespace-nowrap !min-h-11 !px-5 !py-2 text-sm">Make This Mine</Link>
             ) : (

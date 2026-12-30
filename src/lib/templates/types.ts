@@ -59,7 +59,6 @@ export interface GiftContent {
   location: string;
   message: string;
   accent: AccentId;
-  musicUrl: string;
   /** Template specific text fields (partner names, schedule lines, notes…). */
   extras: Record<string, string>;
   photos: PhotoSlot[];
@@ -104,7 +103,6 @@ export interface TemplateMeta {
   /** Number of editable photo slots. */
   photoSlots: number;
   supportsAccent: boolean;
-  supportsMusic: boolean;
   fields: FieldDef[];
   sample: GiftContent;
 }

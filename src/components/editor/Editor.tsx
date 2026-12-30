@@ -48,7 +48,7 @@ const groupOf = (f: FieldDef): Group => {
   if (f.kind === "textarea" || f.key === "message") return "messages";
   return "experience";
 };
-const STEP_LABEL: Record<StepId, string> = { details: "Details", messages: "Messages", photos: "Photographs", experience: "This experience", style: "Style and music", review: "Preview and publish" };
+const STEP_LABEL: Record<StepId, string> = { details: "Details", messages: "Messages", photos: "Photographs", experience: "This experience", style: "Style", review: "Preview and publish" };
 
 function EditorInner({ meta }: { meta: TemplateMeta }) {
   const router = useRouter();
@@ -110,7 +110,7 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
     if (groups.has("messages")) s.push("messages");
     if (meta.photoSlots > 0) s.push("photos");
     if (groups.has("experience")) s.push("experience");
-    if (meta.supportsAccent || meta.supportsMusic) s.push("style");
+    if (meta.supportsAccent) s.push("style");
     s.push("review");
     return s;
   }, [meta]);
@@ -559,14 +559,6 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
                     <p className="mt-1 text-xs text-charcoal/75">Some templates use their own palette and apply the accent lightly.</p>
                   </fieldset>
                 )}
-                {meta.supportsMusic && (
-                  <div>
-                    <label htmlFor="music" className="mb-1 block text-sm font-medium text-midnight">Background music link (optional)</label>
-                    <input id="music" type="url" value={content.musicUrl} placeholder="https://…/your-song.mp3" onChange={(e) => update({ ...content, musicUrl: e.target.value })} onBlur={() => setErrors((e) => ({ ...e, musicUrl: validateContent(meta, content).musicUrl ?? "" }))} aria-invalid={!!errors.musicUrl} className={input} />
-                    <p className="mt-1 text-xs text-charcoal/75">Only use audio you created or are licensed to use. It never plays by itself: visitors press play.</p>
-                    {errors.musicUrl && <p role="alert" className="mt-1 text-sm text-red-600">{errors.musicUrl}</p>}
-                  </div>
-                )}
               </>
             )}
 
@@ -577,7 +569,7 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
                   <li className="flex gap-2"><span aria-hidden>{own ? "✓" : "•"}</span><span>{own} of {meta.photoSlots} of your own photos added. Sample art is never published.</span></li>
                 </ul>
                 {attachProblems.length > 0 && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{attachProblems[0]}</p>}
-                {(content.media?.length ?? 0) > 0 && <p className="text-sm">✓ {content.media!.length} video or voice item{content.media!.length > 1 ? "s" : ""} from My Media. Only items you include are shared with the recipient.</p>}
+                {(content.media?.length ?? 0) > 0 && <p className="text-sm">✓ {content.media!.length} video{content.media!.length > 1 ? "s" : ""} from My Media (played without sound). Only items you include are shared with the recipient.</p>}
                 {missing > 0 && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{missing} field{missing > 1 ? "s" : ""} need attention before this can be published.</p>}
                 <div className="flex flex-wrap gap-3">
                   <Link href={`/preview/${meta.slug}?draft=${draftId ?? "1"}`} onClick={() => persist()} className="btn btn-ghost">Full-screen preview</Link>

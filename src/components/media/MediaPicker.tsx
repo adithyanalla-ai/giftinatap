@@ -1,23 +1,21 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ALL_ACCEPT, KIND_LIMITS, type MediaKind } from "@/lib/media/limits";
+import { ALL_ACCEPT, KIND_LIMITS, type UploadKind } from "@/lib/media/limits";
 import type { MediaAsset } from "@/lib/cloud/library";
 import { MediaCard } from "./MediaCard";
-import { VoiceRecorder } from "./VoiceRecorder";
 import { useMediaLibrary } from "./useMediaLibrary";
 
 /**
  * Choose existing media or add new media without leaving the studio. `kinds` limits what can be chosen, so an unsupported type can never
  * be picked for an incompatible field; only READY items are selectable.
  */
-export function MediaPicker({ open, kinds, title, onPick, onClose }: { open: boolean; kinds: readonly MediaKind[]; title: string; onPick: (a: MediaAsset) => void; onClose: () => void }) {
+export function MediaPicker({ open, kinds, title, onPick, onClose }: { open: boolean; kinds: readonly UploadKind[]; title: string; onPick: (a: MediaAsset) => void; onClose: () => void }) {
   const L = useMediaLibrary();
   const ref = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState("");
-  const [saving, setSaving] = useState(false);
   useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
   const accept = kinds.map((k) => KIND_LIMITS[k].accept).join(",") || ALL_ACCEPT;
-  const list = useMemo(() => L.assets.filter((a) => kinds.includes(a.kind) && a.status === "ready" && (!q.trim() || a.name.toLowerCase().includes(q.trim().toLowerCase()))), [L.assets, kinds, q]);
+  const list = useMemo(() => L.assets.filter((a) => kinds.includes(a.kind as UploadKind) && a.status === "ready" && (!q.trim() || a.name.toLowerCase().includes(q.trim().toLowerCase()))), [L.assets, kinds, q]);
   const add = async (files: File[] | Blob[], o: Parameters<typeof L.upload>[1] = {}) => { const a = await L.upload(files, o); if (a[0]) onPick(a[0]); };
   return (
     <dialog ref={ref} aria-labelledby="mp-t" onCancel={(e) => { e.preventDefault(); onClose(); }} className="m-auto max-h-[90vh] w-[min(94vw,56rem)] overflow-y-auto rounded-3xl bg-ivory p-5 text-midnight shadow-object backdrop:bg-midnight/60 sm:p-6">
@@ -35,7 +33,6 @@ export function MediaPicker({ open, kinds, title, onPick, onClose }: { open: boo
             <label className="sr-only" htmlFor="mp-q">Search</label>
             <input id="mp-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" className="h-11 rounded-xl border border-plum/25 px-3 text-base" />
           </div>
-          {kinds.includes("audio") && <div className="mt-4"><VoiceRecorder busy={saving} onSave={async (b, s) => { setSaving(true); try { await add([b], { name: `Voice message ${new Date().toLocaleDateString()}`, source: "recording", durationSeconds: s }); } finally { setSaving(false); } }} /></div>}
           {L.queue.filter((i) => i.status === "error").map((i) => <p key={i.key} role="alert" className="mt-2 text-sm text-[#9b2c3f]">{i.name}: {i.error}</p>)}
           {L.queue.some((i) => i.status === "uploading" || i.status === "verifying") && <p role="status" className="mt-2 text-sm text-charcoal/80">Uploading…</p>}
           {list.length === 0 ? <p className="mt-4 text-sm text-charcoal/80">Nothing suitable in your library yet. Upload something above.</p> : (

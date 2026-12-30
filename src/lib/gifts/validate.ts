@@ -15,7 +15,6 @@ export function validateContent(meta: TemplateMeta, c: GiftContent): Problems {
     // control characters never belong in personal text
     else if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v)) e[f.key] = "This text contains characters that cannot be used.";
   }
-  if (c.musicUrl && !/^https:\/\/\S+\.(mp3|m4a|ogg|wav)(\?\S*)?$/i.test(c.musicUrl)) e.musicUrl = "Use a direct https link to an audio file you are licensed to use (mp3, m4a, ogg or wav).";
   return e;
 }
 

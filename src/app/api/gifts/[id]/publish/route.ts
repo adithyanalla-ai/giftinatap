@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/supabase/server";
 import { publicCapabilities } from "@/lib/config";
 import { siteConfig } from "@/lib/site-config";
 import { json, crossSiteRefused, crossSite } from "@/lib/server/http";
+import { hasRemovedAudio, sanitizeGiftContent } from "@/lib/media/policy";
 import { enqueueEmail } from "@/lib/email/enqueue";
 import { assetProblem, badPhotoPaths, contentAssetRefs, newSlug } from "@/lib/server/publish";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
@@ -37,6 +38,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (media.error) return json({ ok: false, code: "unavailable", message: "We couldn't check the photographs. Please try again." }, 503);
   const bad = badPhotoPaths(who.user.id, id, gift.content, (media.data ?? []).map((m: { storage_path: string }) => m.storage_path));
   if (bad.length) return json({ ok: false, code: "bad_media", message: "A photograph on this gift is not properly uploaded. Re-add it in the studio and try again." }, 422);
+
+  // V6.0.1: music and audio attachments saved by an older draft are removed before anything is published (the snapshot is taken from this row).
+  if (hasRemovedAudio(gift.content)) {
+    gift.content = sanitizeGiftContent(gift.content);
+    const up = await who.db.from("gifts").update({ content: gift.content }).eq("id", id).eq("owner_id", who.user.id);
+    if (up.error) return json({ ok: false, code: "unavailable", message: "We couldn't prepare this gift for publishing. Please try again." }, 503);
+  }
 
   // Library media (V5.4): each referenced item must be the customer's own, verified and of the right kind for where it is used.
   const refs = contentAssetRefs(gift.content);

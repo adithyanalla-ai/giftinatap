@@ -22,12 +22,10 @@ export function sniff(b: Uint8Array): Sniffed {
   return null;
 }
 
-/** Families each declared MIME type may legitimately contain. (An .m4a is often labelled audio/mp4; a recording may be a webm audio-only file.) */
+/** Families each declared MIME type may legitimately contain. */
 const ALLOWED: Record<string, readonly string[]> = {
   "image/jpeg": ["jpeg"], "image/png": ["png"], "image/webp": ["webp"],
-  "video/mp4": ["mp4", "m4a"], "video/webm": ["webm"],
-  "audio/mpeg": ["mp3"], "audio/mp4": ["m4a", "mp4"], "audio/x-m4a": ["m4a", "mp4"],
-  "audio/wav": ["wav"], "audio/x-wav": ["wav"], "audio/wave": ["wav"], "audio/webm": ["webm"], "audio/ogg": ["ogg"],
+  "video/mp4": ["mp4"], "video/webm": ["webm"],
 };
 
 /** The single validation used in the browser (before upload) and on the server (after upload, on the real object). */

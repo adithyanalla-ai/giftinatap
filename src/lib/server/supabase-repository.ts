@@ -5,6 +5,7 @@ import type { RecipientResult } from "@/lib/gifts/types";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 import type { MediaAttachment } from "@/lib/media/chapters";
 import { contentAssetRefs } from "@/lib/server/publish";
+import { sanitizeGiftContent } from "@/lib/media/policy";
 
 const BUCKET = "gift-media";
 const SIGNED_SECONDS = 3600;
@@ -48,7 +49,7 @@ export const supabaseRepository: GiftRepository = {
     }
     // Library media: ONLY assets recorded for THIS published version may be served (gift_version_assets, written when the snapshot was
     // created), so a recipient can never reach anything else in the customer's library, and an asset the sender did not include has no route.
-    const refs = contentAssetRefs(ver.content);
+    const refs = contentAssetRefs(sanitizeGiftContent(ver.content));
     const served = new Map<string, { kind: string; mime: string; path: string; seconds: number | null }>();
     if (refs.all.length) {
       const va = await admin.from("gift_version_assets").select("asset_id").eq("version_id", gift.published_version_id).in("asset_id", refs.all);
@@ -71,12 +72,12 @@ export const supabaseRepository: GiftRepository = {
       if (lib && lib.kind === "image") return { ...rest, src: lib.path };
       return path && urls[path] ? { ...rest, src: urls[path] } : { ...rest, src: undefined }; // a path that fails the prefix check is dropped, never served
     });
-    const media: MediaAttachment[] = (ver.content.media ?? []).map((m) => {
+    const media: MediaAttachment[] = (ver.content.media ?? []).filter((m) => m.kind === "video").map((m) => { // V6.0.1: legacy audio attachments in older snapshots are never served
       const a = served.get(m.assetId); const poster = m.posterAssetId ? served.get(m.posterAssetId) : undefined;
       const good = !!a && a.kind === m.kind;   // the asset must still be the kind the sender attached
       return { id: m.id, assetId: "", kind: m.kind, chapter: m.chapter, title: m.title, ...(good ? { src: a!.path, mime: a!.mime, ...(a!.seconds ? { durationSeconds: a!.seconds } : {}) } : {}), ...(good && poster?.kind === "image" ? { posterSrc: poster.path } : {}) };
     });
-    const { media: _drop, ...restContent } = ver.content; void _drop;
+    const { media: _drop, ...restContent } = sanitizeGiftContent(ver.content); void _drop; // also drops a legacy musicUrl
     return { ok: true, gift: { templateId: ver.template_id, content: { ...restContent, photos, ...(media.length ? { media } : {}) } } };
   },
 };

@@ -31,7 +31,7 @@ export const unconfiguredRepository: GiftRepository = {
 
 /* ------------------------- fixtures (never production) ------------------------- */
 
-const fx = (over: Partial<GiftContent>): GiftContent => ({ recipientName: "", senderName: "", occasion: "", eventDate: "", eventTime: "", location: "", message: "", accent: "plum", musicUrl: "", extras: {}, photos: [], ...over });
+const fx = (over: Partial<GiftContent>): GiftContent => ({ recipientName: "", senderName: "", occasion: "", eventDate: "", eventTime: "", location: "", message: "", accent: "plum", extras: {}, photos: [], ...over });
 export const FIXTURE_SLUGS = {
   published: "fixturepub0001",
   unpublished: "fixtureoff0001",

@@ -8,13 +8,12 @@ import { ALL_ACCEPT, KIND_LIMITS, formatBytes, type MediaKind } from "@/lib/medi
 import type { MediaAsset } from "@/lib/cloud/library";
 import { Icon } from "@/components/ui/Icon";
 import { MediaCard } from "./MediaCard";
-import { VoiceRecorder } from "./VoiceRecorder";
 import { useMediaLibrary } from "./useMediaLibrary";
 import { brand } from "@/lib/brand";
 
 type Filter = "all" | MediaKind;
 type Sort = "new" | "old" | "name" | "big";
-const FILTERS: { id: Filter; label: string }[] = [{ id: "all", label: "All" }, { id: "image", label: "Images" }, { id: "video", label: "Videos" }, { id: "audio", label: "Audio" }];
+const FILTERS: { id: Filter; label: string }[] = [{ id: "all", label: "All" }, { id: "image", label: "Images" }, { id: "video", label: "Videos" }];
 
 /** My Media: the customer's private library. Everything shown is read through their own session; nothing here can see another account's media. */
 export function MediaLibrary() {
@@ -58,13 +57,12 @@ export function MediaLibrary() {
       <section aria-label="Add media" className="mt-5">
         <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); onFiles(e.dataTransfer.files); }}
           className={`rounded-3xl border-2 border-dashed p-6 text-center ${drag ? "border-plum bg-lavender/40" : "border-plum/25 bg-white/60"}`}>
-          <label className="btn btn-primary inline-flex cursor-pointer">Upload images, videos or audio
+          <label className="btn btn-primary inline-flex cursor-pointer">Upload images or videos
             <input type="file" multiple accept={ALL_ACCEPT} className="sr-only" aria-label="Upload media" onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
           </label>
-          <p className="mt-3 text-xs text-charcoal/75">or drop files here · {KIND_LIMITS.image.label} · {KIND_LIMITS.video.label} · MP3, M4A or WAV up to 10 MB</p>
-          <p className="mx-auto mt-2 max-w-xl text-xs text-charcoal/75">Add only photos, video and audio you own or are licensed to use. {brand.brandName} does not supply music. Files are private to your account until you publish a gift that includes them.</p>
+          <p className="mt-3 text-xs text-charcoal/75">or drop files here · {KIND_LIMITS.image.label} · {KIND_LIMITS.video.label} </p>
+          <p className="mx-auto mt-2 max-w-xl text-xs text-charcoal/75">Add only photos and videos you own or are licensed to use. Videos play without sound. Audio files and voice recordings are not accepted. Files are private to your account until you publish a gift that includes them.</p>
         </div>
-        <div className="mt-4"><VoiceRecorder busy={saving} onSave={async (b, s) => { setSaving(true); try { await L.upload([b], { name: `Voice message ${new Date().toLocaleDateString()}`, source: "recording", durationSeconds: s }); } finally { setSaving(false); } }} /></div>
         {L.queue.length > 0 && (
           <ul className="mt-4 space-y-2" aria-label="Uploads" data-testid="upload-queue">
             {L.queue.map((i) => (
@@ -98,7 +96,7 @@ export function MediaLibrary() {
         </div>
         <p role="status" className="mt-2 min-h-5 text-sm text-plum">{L.msg}</p>
         {L.assets.length === 0 ? (
-          <div className="mt-2"><EmptyState title="Your library is empty" body="Upload a photo, a short video or a voice message once, then reuse it in any of your gifts." /></div>
+          <div className="mt-2"><EmptyState title="Your library is empty" body="Upload a photo or a short video once, then reuse it in any of your gifts." /></div>
         ) : shown.length === 0 ? <p className="mt-3 rounded-2xl border border-dashed border-plum/25 bg-white/60 p-5 text-sm text-charcoal/80">Nothing matches that filter.</p> : (
           <ul className={view === "grid" ? "mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "mt-2 space-y-3"} aria-label="Media items">
             {shown.map((a) => <MediaCard key={a.id} view={view} canDownload a={a} url={L.urls[a.path]} usedIn={L.inUse[a.id]?.gifts} published={L.inUse[a.id]?.published}

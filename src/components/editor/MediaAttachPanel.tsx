@@ -14,7 +14,7 @@ interface Props {
 }
 
 /**
- * Optional personal video and voice messages for the places a template offers. Nothing here is required; a gift without any of this is
+ * Optional personal videos (no audio, V6.0.1) for the places a template offers. Nothing here is required; a gift without any of this is
  * complete. Each place only accepts the kinds of media it supports, and the choice is made from My Media (existing or newly added).
  */
 export function MediaAttachPanel({ templateId, media, display, onChange }: Props) {
@@ -37,8 +37,8 @@ export function MediaAttachPanel({ templateId, media, display, onChange }: Props
 
   return (
     <fieldset className="mt-8" data-testid="media-attach">
-      <legend className="mb-1 text-sm font-medium text-midnight">Videos and voice messages (optional)</legend>
-      <p className="mb-3 text-xs text-charcoal/75">Add your own video or voice. It only plays when the person opens it, and it is never required. Up to {MAX_MEDIA_PER_GIFT} items per gift. Choose from My Media or add a new one.</p>
+      <legend className="mb-1 text-sm font-medium text-midnight">Personal videos (optional)</legend>
+      <p className="mb-3 text-xs text-charcoal/75">Add your own short video. It plays without sound and only when the person opens it, and it is never required. Up to {MAX_MEDIA_PER_GIFT} items per gift. Choose from My Media or add a new one.</p>
       {chapters.map((c) => {
         const items = media.filter((m) => m.chapter === c.id);
         return (
@@ -67,7 +67,7 @@ export function MediaAttachPanel({ templateId, media, display, onChange }: Props
                 );
               })}
             </ul>
-            <button type="button" onClick={() => { setMsg(""); setChapter(c.id); }} className="btn btn-ghost mt-2 !min-h-10 !px-4 !py-1.5 text-sm">{items.length ? "Add another" : c.kinds.includes("video") ? "Add video or voice" : "Add voice message"}</button>
+            <button type="button" onClick={() => { setMsg(""); setChapter(c.id); }} className="btn btn-ghost mt-2 !min-h-10 !px-4 !py-1.5 text-sm">{items.length ? "Add another" : "Add a video"}</button>
           </div>
         );
       })}
