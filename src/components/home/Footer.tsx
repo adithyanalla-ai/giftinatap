@@ -31,7 +31,9 @@ export function Footer() {
         <nav aria-label="Explore">
           <h2 className="font-body text-xs font-medium uppercase tracking-[0.2em] text-gold">Explore</h2>
           <ul className="mt-4 space-y-2 text-[0.95rem] text-ivory/80">
-            <li><Link href="/#collection" className="inline-block py-1 hover:text-gold">Explore Gifts</Link></li>
+            <li><Link href="/create" className="inline-block py-1 hover:text-gold">Explore Gifts</Link></li>
+            <li><Link href="/packs" className="inline-block py-1 hover:text-gold">Gift packs</Link></li>
+            <li><Link href="/about" className="inline-block py-1 hover:text-gold">About us</Link></li>
             <li><Link href="/#how-it-works" className="inline-block py-1 hover:text-gold">How It Works</Link></li>
             <li><Link href="/#faq" className="inline-block py-1 hover:text-gold">FAQ</Link></li>
             <li><Link href="/gifts" className="inline-block py-1 hover:text-gold">My gifts</Link></li>

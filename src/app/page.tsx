@@ -2,6 +2,7 @@ import { TrackOnce } from "@/components/TrackOnce";
 import { Nav } from "@/components/home/Nav";
 import { HomeWelcome } from "@/components/home/HomeWelcome";
 import { Hero } from "@/components/home/Hero";
+import { ProductsServices } from "@/components/home/ProductsServices";
 import { Boutique } from "@/components/home/Boutique";
 import { Packs } from "@/components/home/Packs";
 import { BirthdayWorld } from "@/components/home/BirthdayWorld";
@@ -30,6 +31,7 @@ export default function HomePage() {
       <main id="main">
         <Hero />
         <HomeWelcome />
+        <ProductsServices />
         <Boutique />
         <Packs />
         <BirthdayWorld />
