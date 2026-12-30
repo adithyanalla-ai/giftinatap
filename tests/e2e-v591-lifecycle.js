@@ -27,7 +27,7 @@ async function signIn(p, email) {
   await p.locator('form button[type="submit"]').click(); await p.waitForLoadState("networkidle"); await p.waitForTimeout(1200);
 }
 const newCtx = async (b, w = 1280, h = 900) => { const c = await b.newContext({ viewport: { width: w, height: h } }); const p = await c.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(String(e).slice(0, 160))); return { c, p }; };
-const full = (name, photos = []) => ({ recipientName: name, senderName: "Ravi", occasion: "Wedding", eventDate: "2027-02-14", eventTime: "18:30", location: "Hyderabad", message: "Join us", accent: "plum", musicUrl: "", extras: { partner1: name, partner2: "Devika" }, photos });
+const full = (name, photos = []) => ({ recipientName: name, senderName: "Ravi", occasion: "Wedding", eventDate: "2027-02-14", eventTime: "18:30", location: "Hyderabad", message: "Join us", accent: "plum", extras: { partner1: name, partner2: "Devika" }, photos });
 const grant = (user, template) => jf(`/__mock/grant?user=${user}&template=${template}`);
 
 (async () => {

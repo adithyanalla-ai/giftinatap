@@ -1,3 +1,17 @@
+# Audio (V6.0.1: music removed)
+
+**As of V6.0.1 the product has no music of any kind.** No background music, no music library, no music selection or upload, no song
+recommendations, no external music URLs, no volume control, no voice/audio uploads. See `docs/v6.0.1-music-removal.md`.
+
+What remains is a set of **short, optional sound effects** (chimes, paper, door, balloon pop and so on). They are **synthesised in code**
+with the Web Audio API (`src/lib/sound.ts`): oscillators and filtered noise. There are no recordings, samples, sound libraries, melodies
+or audio files, so nothing needs a licence. Effects are off until the visitor turns them on; every experience is complete without them.
+
+The sections below are kept as history. Anything that mentions music, the Music and volume panel, `playMusic`, a volume slider or
+`giat:volume` describes behaviour that **no longer exists**.
+
+---
+
 # Optional audio
 
 Sound is **muted by default**; the nav toggle (`SoundToggle`) enables it for the session only.

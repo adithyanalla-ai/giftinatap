@@ -38,6 +38,8 @@ const state = { revoked: false, hits: [] };
 const PROFILES = {}; // per-user profile edits (display_name, full_name); starts from the synthetic names
 let seq = 0; const uid = () => `9${String(++seq).padStart(7, "0")}-0000-4000-8000-${String(Date.now()).slice(-12).padStart(12, "0")}`;
 let lastTick = 0; const tick = () => { lastTick = Math.max(Date.now(), lastTick + 1); return new Date(lastTick).toISOString(); };
+// MOCKED mirror of migration 0013 trigger gifts_strip_audio: legacy music/audio is dropped on every write.
+const stripAudio = (c) => { if (!c || typeof c !== "object") return c; const o = { ...c }; delete o.musicUrl; if (Array.isArray(o.media)) { const v = o.media.filter((m) => m && m.kind === "video"); if (v.length) o.media = v; else delete o.media; } return o; };
 const send = (res, code, body, extra = {}) => { res.writeHead(code, { "content-type": "application/json", ...extra }); res.end(body === undefined ? "" : JSON.stringify(body)); };
 const userOf = (req) => { const m = /Bearer mock\.([0-9a-f-]+)/.exec(req.headers.authorization || ""); return m ? byId[m[1]] : null; };
 const session = (u) => ({ access_token: `mock.${u.id}`, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: `refresh.${u.id}`, user: { id: u.id, aud: "authenticated", role: "authenticated", email: u.email, email_confirmed_at: iso(1000), app_metadata: {}, user_metadata: {}, created_at: iso(2000) } });
@@ -84,6 +86,7 @@ http.createServer((req, res) => {
       const u = userOf(req) || (svc ? { id: "svc", email: "service", roles: [] } : null); if (!u) return send(res, 401, { message: "JWT required" });
       const fn = p.slice(13); let b = {}; try { b = JSON.parse(raw || "{}"); } catch {}
       state.hits.push({ table: `rpc:${fn}`, q: "", who: u.email });
+      if (fn === "my_media_usage") return send(res, 200, { used: 0, quota: 524288000, library_bytes: 0, gift_photo_bytes: 0, assets: 0, max_assets: 200, by_kind: {} });   // MOCK: empty library
       if (svc) {
         if (fn === "publish_gift_with_entitlement") {
           const g = T.gifts.find((x) => x.id === b.p_gift); const e = T.entitlements.find((x) => x.id === b.p_entitlement);
@@ -140,6 +143,7 @@ http.createServer((req, res) => {
         for (const it of items) {
           if ("owner_id" in it && !admin && it.owner_id !== u.id) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
           if (table === "gifts") {
+            if (it.content) it.content = stripAudio(it.content);
             if (it.client_draft_id && T.gifts.some((g) => g.owner_id === it.owner_id && g.client_draft_id === it.client_draft_id)) return err409("gifts_client_draft_uidx");
             made.push(Object.assign({ id: uid(), slug: null, status: "draft", expires_at: null, published_at: null, client_draft_id: null, created_at: new Date().toISOString(), updated_at: tick() }, it)); T.gifts.push(made[made.length - 1]);
           } else if (table === "pack_workspaces") {
@@ -161,6 +165,7 @@ http.createServer((req, res) => {
         return send(res, 201, one ? made[0] : made);
       }
       if (req.method === "PATCH" && body) {
+        if (table === "gifts" && body.content) body.content = stripAudio(body.content);
         const hit = rows.filter((r) => match(r) && own(r));
         if (table === "gifts" && !admin && (body.status === "published" || "slug" in body || "published_version_id" in body)) return send(res, 403, { code: "42501", message: "permission denied for column" });
         for (const r of hit) { if (table === "gifts" && r.status === "published" && body.content) continue; Object.assign(r, body); if (table === "gifts" || table === "pack_workspaces") r.updated_at = tick(); if (table === "profiles") PROFILES[r.id] = { display_name: r.display_name, full_name: r.full_name ?? null }; }

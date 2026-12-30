@@ -127,3 +127,8 @@ test("Razorpay code is untouched by V6.0.1", () => {
   const pay = changed.filter((f) => /^src\/(lib\/server\/(razorpay|commerce|pay-context|receipt)|app\/api\/(orders|payments|webhooks|cron|admin\/payments))/.test(f) || /0012_razorpay/.test(f) || /^src\/components\/commerce\/(Checkout|usePurchase)/.test(f) || /^src\/lib\/commerce\//.test(f));
   assert.deepEqual(pay, []);
 });
+
+test("no user-facing message invites MP3, M4A, WAV or audio uploads", () => {
+  const hits = SRC.filter((f) => /(use|accepts?|upload)[^"`\n]{0,80}\b(MP3|M4A|WAV)\b/i.test(text(f)) || /,\s*or MP3/i.test(text(f)));
+  assert.deepEqual(hits, []);
+});
