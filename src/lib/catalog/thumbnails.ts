@@ -19,6 +19,6 @@ const ALT: Record<TemplateId, string> = {
 };
 
 export function thumbnailFor(id: TemplateId): Thumbnail {
-  const b = `/thumbnails/${id}`;
+  const b = `/api/preview-image/${id}`; // watermarked rendition served from private storage (V6.0.2)
   return { src: `${b}-800.webp`, srcSet: `${b}-480.webp 480w, ${b}-800.webp 800w, ${b}-1200.webp 1200w`, width: 1200, height: 900, alt: ALT[id] };
 }

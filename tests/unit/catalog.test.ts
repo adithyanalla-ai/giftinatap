@@ -21,8 +21,8 @@ test("individual prices match the approved table, in integer paise, none below â
 });
 test("every template has a thumbnail whose files exist", () => {
   for (const t of TEMPLATES) {
-    assert.match(t.thumbnail.src, new RegExp(`/thumbnails/${t.id}-800\\.webp`));
-    for (const w of [480, 800, 1200]) assert.ok(existsSync(`public/thumbnails/${t.id}-${w}.webp`), `${t.id} ${w}`);
+    assert.match(t.thumbnail.src, new RegExp(`/api/preview-image/${t.id}-800\\.webp`));
+    for (const w of [480, 800, 1200]) assert.ok(existsSync(`protected-assets/thumbnails/${t.id}-${w}.webp`), `${t.id} ${w}`);
     assert.ok(t.thumbnail.alt.length > 20);
   }
 });

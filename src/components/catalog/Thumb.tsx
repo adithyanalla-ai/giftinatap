@@ -12,6 +12,8 @@ export function Thumb({ template, sizes, priority = false, className = "", alt }
       width={t.width}
       height={t.height}
       alt={alt ?? t.alt}
+      data-protect=""
+      draggable={false}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
       className={`block aspect-[4/3] h-auto w-full object-cover ${className}`}

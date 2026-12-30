@@ -36,7 +36,7 @@ const PACKS = [
   for (const c of await cards.all()) await c.scrollIntoViewIfNeeded();
   await p.waitForTimeout(800);
   const thumbs = await cards.evaluateAll((els) => els.map((e) => { const i = e.querySelector("img"); const r = i.getBoundingClientRect(); return { id: e.dataset.template, src: i.currentSrc || i.src, ok: i.complete && i.naturalWidth > 0, ratio: +(r.width / r.height).toFixed(2) }; }));
-  ok("thumbnails: each card shows its own thumbnail, loaded", thumbs.every((t) => t.src.includes(`/thumbnails/${t.id}-`) && t.ok), JSON.stringify(thumbs.filter((t) => !t.ok || !t.src.includes(t.id))));
+  ok("thumbnails: each card shows its own thumbnail, loaded", thumbs.every((t) => t.src.includes(`/api/preview-image/${t.id}-`) && t.ok), JSON.stringify(thumbs.filter((t) => !t.ok || !t.src.includes(t.id))));
   ok("thumbnails: all 4:3", thumbs.every((t) => t.ratio === 1.33), JSON.stringify(thumbs.map((t) => t.ratio)));
   ok("thumbnails: twelve distinct images", new Set(thumbs.map((t) => t.id)).size === 12 && new Set(thumbs.map((t) => t.src)).size === 12);
   ok("cards: old phone mockup, quick preview, play and carousel overlays are gone", await p.locator('#collection button:has-text("Quick Preview"), #collection button:has-text("Play"), #collection [role="tablist"], #collection [aria-label*="preview image"], #collection .device-phone').count() === 0);
@@ -72,7 +72,7 @@ const PACKS = [
     ok(`pack page ${id}: renders three included experiences with previews`, r.status() === 200 && items.length === 3 && await p.locator('[data-testid="pack-item"] a:has-text("Preview")').count() === 3, JSON.stringify(items));
     ok(`pack page ${id}: price, value, saving`, (await p.locator('[data-testid="pack-price"]').textContent()) === price && (await p.locator('[data-testid="pack-value"]').textContent()) === value && (await p.locator('[data-testid="pack-saving"]').textContent()).startsWith(saving));
     const meta = await p.evaluate(() => ({ t: document.title, d: document.querySelector('meta[name="description"]')?.content, c: document.querySelector('link[rel="canonical"]')?.href, og: document.querySelector('meta[property="og:image"]')?.content, ld: document.querySelector('script[type="application/ld+json"]')?.textContent }));
-    ok(`pack page ${id}: unique title, description, canonical, og:image, product data`, meta.t.includes(name) && meta.d.includes(price) && /\/packs\//.test(meta.c) && /thumbnails/.test(meta.og) && JSON.parse(meta.ld).offers.price === String(Number(price.slice(1))) + ".00" && !/aggregateRating|review/i.test(meta.ld));
+    ok(`pack page ${id}: unique title, description, canonical, og:image, product data`, meta.t.includes(name) && meta.d.includes(price) && /\/packs\//.test(meta.c) && /preview-image/.test(meta.og) && JSON.parse(meta.ld).offers.price === String(Number(price.slice(1))) + ".00" && !/aggregateRating|review/i.test(meta.ld));
     ok(`pack page ${id}: says gifts are separate and nothing is purchased`, /separate interactive gifts/.test(await p.locator("main").innerText()) && /not switched on/.test(await p.locator("main").innerText()));
   }
   p = await page(b); const bad = await p.goto(`${BASE}/packs/does-not-exist`);
@@ -252,9 +252,9 @@ const PACKS = [
   ok("responsive 320: prices and actions are visible on pack cards", await p.locator('[data-testid="pack-card"]').first().getByRole("link", { name: /Personalise Pack/ }).isVisible() && await p.locator('[data-testid="pack-price"]').first().isVisible());
 
   // ---- Assets ----
-  for (const slug of Object.values(IDS)) for (const w of [480, 800, 1200]) { if (!fs.existsSync(`public/thumbnails/${slug}-${w}.webp`)) ok(`asset exists ${slug}-${w}`, false); }
+  for (const slug of Object.values(IDS)) for (const w of [480, 800, 1200]) { if (!fs.existsSync(`protected-assets/thumbnails/${slug}-${w}.webp`)) ok(`asset exists ${slug}-${w}`, false); }
   ok("assets: original thumbnails retained", fs.readdirSync("assets-source/thumbnails").filter((f) => f.endsWith(".png")).length === 12);
-  const big = fs.readdirSync("public/thumbnails").filter((f) => fs.statSync("public/thumbnails/" + f).size > 260_000);
+  const big = fs.readdirSync("protected-assets/thumbnails").filter((f) => fs.statSync("protected-assets/thumbnails/" + f).size > 260_000);
   ok("assets: optimised thumbnails are light (< 260 KB each)", big.length === 0, big.join(","));
 
   await b.close();

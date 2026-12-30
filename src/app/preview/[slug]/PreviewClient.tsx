@@ -12,6 +12,7 @@ import { sanitizeGiftContent } from "@/lib/media/policy";
 import { getDraft, hydratePhotos, latestDraftFor } from "@/lib/storage/drafts";
 import { useAccount } from "@/components/account/AccountProvider";
 import { useResolvedMedia } from "@/components/media/useResolvedMedia";
+import { PreviewWatermark } from "@/components/protection/PreviewWatermark";
 import type { GiftContent, TemplateId } from "@/lib/templates/types";
 
 export interface PreviewMessage {
@@ -129,7 +130,8 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   const exit = mode === "draft" ? `/create/${templateId}${draftParam && draftParam !== "1" ? `?d=${draftParam}` : ""}` : "/#collection";
 
   return (
-    <div style={accentVars(content.accent)}>
+    <div style={accentVars(content.accent)} {...(mode === "sample" && !embed ? { "data-protect": "", "data-protect-keys": "" } : {})}>
+      {mode === "sample" && !embed && <PreviewWatermark />}
       {!embed && (
         <Link href={exit} aria-label={mode === "draft" ? "Back to editing" : "Exit sample and return to the collection"} className={`${pill} left-3 top-3`}>
           <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 4l-6 6 6 6" /></svg>

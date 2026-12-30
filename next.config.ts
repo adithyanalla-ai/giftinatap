@@ -10,6 +10,8 @@ const config: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   poweredByHeader: false,
+  // Private originals for the watermarked preview route live outside /public and must be bundled with that serverless function.
+  outputFileTracingIncludes: { "/api/preview-image/[name]": ["./protected-assets/thumbnails/**"] },
 };
 
 export default config;
