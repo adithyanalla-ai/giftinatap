@@ -4,8 +4,10 @@
  * Optional sound. Muted by default; nothing plays until the visitor presses a sound button.
  * Everything is synthesised with Web Audio (no audio files, no licensing, no network).
  *
- * Graph:   effects  -> sfxBus  \
- *          music    -> musicBus -> master (volume / mute) -> compressor -> analyser -> destination
+ * V6.0.1: there is NO music in this module. It only produces short, synthesised interaction effects (page turn, door, envelope, chime,
+ * pop...). Every effect is generated from oscillators and filtered noise in code: no recordings, no samples, no melodies, no files.
+ *
+ * Graph:   effects  -> sfxBus -> master (mute) -> compressor -> analyser -> destination
  *
  * Root cause of the old "Sound does nothing" report: effects peaked at 0.04-0.08 (about -25 dBFS) and
  * then went through a 0.7 master, chime() and whoosh() bypassed the volume control entirely, and the
@@ -13,23 +15,19 @@
  *  - levels are set so a single effect is clearly audible at default volume,
  *  - every sound goes through one master so Mute and Volume affect everything,
  *  - enableSound() resolves only after the context is running, and reports "blocked" otherwise.
- * Only the volume is remembered (sessionStorage); "on" is never inherited from another page or preview.
+ * Nothing is remembered; "on" is never inherited from another page or preview.
  */
-const VOL_KEY = "giat:volume";
+/** Fixed effects level. There is deliberately no volume control: effects are short and quiet, and sound is opt-in. */
+const LEVEL = 0.8;
 
 export type SoundStatus = "off" | "on" | "blocked" | "unsupported";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let sfxBus: GainNode | null = null;
-let musicBus: GainNode | null = null;
 let analyser: AnalyserNode | null = null;
 let status: SoundStatus = "off";
 let everOn = false;
-let music: { nodes: AudioNode[]; stops: (() => void)[]; gain: GainNode; scene: string; timer: number } | null = null;
-let playing = false;
-/** True while a customer's own video/audio is playing. Ambience is ducked to silence and effects are held so nothing overlaps personal media. */
-let personalActive = false;
 const listeners = new Set<() => void>();
 const lastPlayed = new Map<string, number>();
 const emit = () => listeners.forEach((l) => l());
@@ -57,17 +55,8 @@ export function soundStatus(): SoundStatus { return status; }
 export function soundMuted(): boolean { return status === "off" && everOn; }
 export function subscribeSound(cb: () => void) { listeners.add(cb); return () => { listeners.delete(cb); }; }
 
-export function volume(): number {
-  try { const v = parseFloat(sessionStorage.getItem(VOL_KEY) ?? "0.8"); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8; } catch { return 0.8; }
-}
 function applyMaster() {
-  if (master && ctx) master.gain.setTargetAtTime(prefOn() ? volume() : 0, ctx.currentTime, 0.03);
-}
-export function setVolume(v: number) {
-  const c = Math.min(1, Math.max(0, v));
-  try { sessionStorage.setItem(VOL_KEY, String(c)); } catch { /* ignore */ }
-  applyMaster();
-  emit();
+  if (master && ctx) master.gain.setTargetAtTime(prefOn() ? LEVEL : 0, ctx.currentTime, 0.03);
 }
 
 function ensureContext(): AudioContext | null {
@@ -78,12 +67,11 @@ function ensureContext(): AudioContext | null {
   ctx = new AC();
   diag.contexts++;
   master = ctx.createGain();
-  master.gain.value = prefOn() ? volume() : 0;
+  master.gain.value = prefOn() ? LEVEL : 0;
   const comp = ctx.createDynamicsCompressor(); // keeps layered effects from clipping
   analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
   sfxBus = ctx.createGain(); sfxBus.gain.value = 1;
-  musicBus = ctx.createGain(); musicBus.gain.value = 0.5; // ambience sits under the effects
-  sfxBus.connect(master); musicBus.connect(master);
+  sfxBus.connect(master);
   master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
   return ctx;
 }
@@ -122,7 +110,6 @@ export async function enableSound(): Promise<SoundStatus> {
 }
 export function disableSound() {
   status = "off";
-  stopMusic(0.15);
   applyMaster(); note("muted"); emit();
 }
 /** Toggle helper for simple buttons. */
@@ -130,7 +117,7 @@ export function setSound(on: boolean) { if (on) void enableSound(); else disable
 
 /** Runs `fn` only when sound is on and the context is running. De-duplicates rapid repeats of the same effect. */
 function play(name: string, fn: (c: AudioContext) => void, minGap = 90): boolean {
-  if (!soundOn() || personalActive) return false;
+  if (!soundOn()) return false;
   const c = ensureContext(); if (!c) return false;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? -1e9) < minGap) return false;
@@ -212,74 +199,8 @@ export function sfx(name: Sfx) {
   });
 }
 
-/** Distinct, original ambience per experience family. Each is a quiet pad plus a sparse pentatonic bell line. */
-const SCENES: Record<string, { pad: number[]; line: number[]; every: number }> = {
-  warm: { pad: [261.6, 329.6, 392], line: [523, 587, 659, 784, 880], every: 2400 },
-  tender: { pad: [220, 277.2, 329.6], line: [440, 494, 554, 659, 740], every: 3000 },
-  starry: { pad: [196, 246.9, 293.7], line: [392, 440, 494, 587, 659], every: 3200 },
-  bright: { pad: [293.7, 370, 440], line: [587, 659, 740, 880, 988], every: 1800 },
-  birthday: { pad: [261.6, 329.6, 392], line: [523, 659, 784, 1047], every: 1500 },
-  wedding: { pad: [174.6, 220, 261.6], line: [349, 440, 523, 587, 698], every: 2800 },
-  romantic: { pad: [196, 246.9, 311], line: [392, 466, 523, 622, 784], every: 2800 },
-  friendship: { pad: [293.7, 370, 440], line: [587, 659, 784, 880, 988], every: 1700 },
-  memory: { pad: [220, 261.6, 329.6], line: [440, 523, 587, 659, 784], every: 3400 },
-};
-export function musicPlaying() { return playing; }
-export function personalMediaActive() { return personalActive; }
-/** Called by the media player: while personal media plays, the ambient bed fades to silence and effects are held; both resume when it stops. */
-export function setPersonalMediaActive(active: boolean) {
-  if (personalActive === active) return;
-  personalActive = active;
-  if (musicBus && ctx) musicBus.gain.setTargetAtTime(active ? 0.0001 : 0.5, ctx.currentTime, 0.2);
-  note(active ? "personal-media:start" : "personal-media:stop"); emit();
-}
-export function musicScene() { return music?.scene ?? null; }
-
-/** Starts the quiet generated ambience. Only call from a user gesture. Fades in; replaces any current scene. */
-export function playMusic(scene = "warm") {
-  if (!soundOn()) return;
-  const c = ensureContext(); if (!c) return;
-  if (c.state !== "running") void c.resume();
-  stopMusic(0.4);
-  const sc = SCENES[scene] ?? SCENES.warm!;
-  const gain = c.createGain(); gain.gain.setValueAtTime(0.0001, c.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.16, c.currentTime + 2.2);
-  gain.connect(musicBus!);
-  const nodes: AudioNode[] = [gain]; const stops: (() => void)[] = [];
-  sc.pad.forEach((f, i) => {
-    const o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
-    o.type = "sine"; o.frequency.value = f; lfo.frequency.value = 0.12 + i * 0.05; lg.gain.value = 1.5;
-    lfo.connect(lg).connect(o.frequency); o.connect(gain); o.start(); lfo.start();
-    nodes.push(o, lfo, lg); stops.push(() => { try { o.stop(); lfo.stop(); } catch { /* already stopped */ } });
-  });
-  let n = 0;
-  const timer = window.setInterval(() => {
-    if (!playing || !ctx || ctx.state !== "running") return;
-    const f = sc.line[(n++ * 3 + (n % 2)) % sc.line.length]!;
-    tone(ctx, f, 0, 2.2, 0.1, "sine", undefined, musicBus);
-  }, sc.every);
-  music = { nodes, stops, gain, scene, timer }; playing = true; note("music:" + scene); emit();
-}
-/** Fades the music out and releases its nodes. */
-export function stopMusic(fade = 0.8) {
-  const m = music; if (!m || !ctx) { playing = false; return; }
-  music = null; playing = false;
-  window.clearInterval(m.timer);
-  m.gain.gain.cancelScheduledValues(ctx.currentTime);
-  m.gain.gain.setValueAtTime(Math.max(m.gain.gain.value, 0.0001), ctx.currentTime);
-  m.gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + fade);
-  setTimeout(() => { m.stops.forEach((f) => f()); m.nodes.forEach((n) => { try { n.disconnect(); } catch { /* ignore */ } }); }, fade * 1000 + 80);
-  note("music:stop"); emit();
-}
-/** Call when leaving a page/scene: stops music and suspends the context so nothing lingers. */
+/** Releases the audio context when leaving a page so nothing lingers. */
 export function disposeAudio() {
-  stopMusic(0.3);
-  if (ctx) setTimeout(() => { if (!playing && ctx && ctx.state === "running") void ctx.suspend(); }, 500);
+  if (ctx) setTimeout(() => { if (ctx && ctx.state === "running") void ctx.suspend(); }, 300);
   note("dispose");
 }
-/** Maps an experience to its ambience family. */
-export const sceneFor = (templateId: string): string =>
-  ({ "birthday-wonderland": "birthday", "little-birthday-surprise": "birthday", "secret-celebration": "bright",
-     "royal-vows": "wedding", "sacred-beginnings": "wedding", "under-the-stars": "romantic", "will-you-be-mine": "romantic",
-     "my-favourite-human": "romantic", "partners-in-crime": "friendship", "little-memories": "memory",
-     "sorry-my-favourite-person": "tender", "reasons-youre-special": "tender" } as Record<string, string>)[templateId] ?? "warm";

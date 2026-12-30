@@ -28,8 +28,8 @@ const KNOWN: [RegExp, string][] = [
   [/media item limit reached/i, "Your library has reached its item limit. Delete something you no longer need first."],
   [/attached to a gift/i, "This media is used in one of your gifts. Remove it from the gift first."],
   [/part of a published gift/i, "This media is part of a published gift. Unpublish that gift first."],
-  [/same kind of media/i, "A replacement must be the same kind of media (image, video or audio)."],
-  [/media is not available/i, "A video, recording or image in this gift isn't available any more. Re-add it from My Media."],
+  [/same kind of media/i, "A replacement must be the same kind of media (image or video)."],
+  [/media is not available/i, "A video or image in this gift isn't available any more. Re-add it from My Media."],
 ];
 export function mapMediaError(e: unknown): CloudError {
   if (e instanceof CloudError) return e;
@@ -105,7 +105,7 @@ async function verifyOnServer(id: string): Promise<void> {
 export async function precheck(blob: Blob, fileName: string): Promise<{ mime: string; kind: MediaKind }> {
   const mime = candidateMime(fileName, blob.type);
   const kind = kindOfMime(mime);
-  if (!kind) throw new CloudError("type", "That file type isn't supported. Use JPEG, PNG or WebP images, MP4 or WebM video, or MP3, M4A or WAV audio.");
+  if (!kind) throw new CloudError("type", "That file type isn't supported. Use JPEG, PNG or WebP images, or MP4 or WebM video. Audio and voice recordings aren't supported.");
   if (blob.size > KIND_LIMITS[kind].maxBytes) throw new CloudError("too_large", tooLargeMessage(kind));
   const head = new Uint8Array(await blob.slice(0, 64).arrayBuffer());
   const v = validateMediaFile({ declaredMime: mime, bytes: blob.size, head });
@@ -142,7 +142,7 @@ export async function uploadAsset(d: LibraryDeps, file: Blob & { name?: string }
 /** Replace the file behind an existing item (same id, so gifts that use it keep working). Refused by the database while it is live in a published gift. */
 export async function replaceAssetFile(d: LibraryDeps, asset: MediaAsset, file: Blob & { name?: string }, onProgress?: (f: number) => void): Promise<MediaAsset> {
   const { mime, kind } = await precheck(file, (file as File).name ?? "replacement");
-  if (kind !== asset.kind) throw new CloudError("invalid", "A replacement must be the same kind of media (image, video or audio).");
+  if (kind !== asset.kind) throw new CloudError("invalid", "A replacement must be the same kind of media (image or video).");
   const owner = await currentUserId(d.db);
   const path = libraryPath(owner, asset.id, mime, true);
   const { error } = await d.db.rpc("replace_media_asset", { p_asset: asset.id, p_path: path, p_mime: mime, p_bytes: file.size, p_duration: null });

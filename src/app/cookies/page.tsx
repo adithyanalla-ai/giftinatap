@@ -13,7 +13,7 @@ export default function Page() {
   return (
     <LegalPage title={TITLE}>
       <h2>Needed to work</h2>
-      <p>Signing in uses a session cookie. The site also keeps small items in your browser to remember drafts, sound and volume, and your choice below.</p>
+      <p>Signing in uses a session cookie. The site also keeps small items in your browser to remember drafts and your choice below.</p>
       <h2>Optional measurement</h2>
       <p>Optional, privacy-conscious measurement is <strong>off</strong> unless the business switches it on <em>and</em> you accept it. If used, it records only simple events (for example that a page or gift type was viewed) and never names, messages, photographs, e-mail addresses or private gift links. You can change your mind at any time with the buttons below.</p>
       <ConsentSettings />

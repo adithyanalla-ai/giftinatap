@@ -161,11 +161,11 @@ function makePng(w, h) { const crcT = []; for (let n = 0; n < 256; n++) { let c 
   await p.goto(`${BASE}/preview/partners-in-crime`, { waitUntil: "networkidle" });
   let a = await audio(p);
   ok("sound: nothing is created or playing before the visitor asks", a.contexts === 0 || a.state !== "running", JSON.stringify(a));
-  ok("sound: control says Enable sound while off", (await p.getByTestId("bar-sound").textContent()).trim() === "Enable sound" && (await p.getByTestId("bar-sound").getAttribute("aria-pressed")) === "false");
+  ok("sound: control says Enable sound while off", (await p.getByTestId("bar-sound").textContent()).trim() === "Enable sound effects" && (await p.getByTestId("bar-sound").getAttribute("aria-pressed")) === "false");
   await p.getByTestId("bar-sound").click(); await p.waitForTimeout(900);
   a = await audio(p);
   ok("sound: AudioContext is running after the click and 'enabled' is logged", a.state === "running" && a.events.includes("enabled"), JSON.stringify(a));
-  ok("sound: control now reads Sound on (pressed)", (await p.getByTestId("bar-sound").textContent()).trim() === "Sound on" && (await p.getByTestId("bar-sound").getAttribute("aria-pressed")) === "true");
+  ok("sound: control now reads Effects on (pressed)", (await p.getByTestId("bar-sound").textContent()).trim() === "Effects on" && (await p.getByTestId("bar-sound").getAttribute("aria-pressed")) === "true");
   ok("sound: a confirmation chime is played on enabling", a.events.includes("confirm"));
   const peak = await p.evaluate(async () => { let m = 0; for (let i = 0; i < 30; i++) { m = Math.max(m, window.__giatAudio.level()); await new Promise((r) => setTimeout(r, 20)); } return m; });
   // trigger a longer effect to sample the master output while it sounds
@@ -181,23 +181,19 @@ function makePng(w, h) { const crcT = []; for (let n = 0; n < 256; n++) { let c 
   for (let i = 0; i < 4; i++) await p.evaluate(() => document.querySelector("[data-testid=audio-controls]")); // noop spacer
   await p.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Share a snack|Start over/.test(x.textContent)); b.click(); b.click(); b.click(); });
   ok("sound: the same effect fired three times in one tick plays at most once", (await audio(p)).events.filter((e) => e === "sfx:crunch").length - before <= 1);
-  // music + volume
-  await p.getByRole("button", { name: "Music and volume" }).click(); await p.getByTestId("music-toggle").click(); await p.waitForTimeout(400);
-  ok("sound: music starts only from an explicit press, in the friendship scene", (await audio(p)).events.includes("music:friendship"));
-  const pl = await p.evaluate(() => document.querySelector("[data-testid=music-toggle]").getAttribute("aria-pressed")); ok("sound: music button reflects playing state", pl === "true");
-  await p.getByTestId("volume").fill("0.2"); ok("sound: volume slider updates and is remembered", (await p.evaluate(() => sessionStorage.getItem("giat:volume"))) === "0.2");
-  await p.getByTestId("music-toggle").click(); await p.waitForTimeout(300);
-  ok("sound: pausing music stops it", (await audio(p)).events.includes("music:stop"));
+  // V6.0.1: no music or volume controls exist
+  ok("sound: no music button, no Music and volume expander, no volume slider", (await p.getByTestId("music-toggle").count()) === 0 && (await p.getByTestId("volume").count()) === 0 && (await p.getByRole("button", { name: /music/i }).count()) === 0);
+  ok("sound: no music scene was ever started", !(await audio(p)).events.some((e) => /^music:/.test(e)));
   // mute silences everything
   await p.getByTestId("bar-sound").click(); await p.waitForTimeout(300);
   const mutedAt = (await audio(p)).events.length;
-  ok("sound: control reads Muted after muting", (await p.getByTestId("bar-sound").textContent()).trim() === "Muted");
+  ok("sound: control reads Effects off after muting", (await p.getByTestId("bar-sound").textContent()).trim() === "Effects off");
   await p.getByRole("button", { name: /Start over|Share a snack/ }).click().catch(() => {}); await p.getByRole("button", { name: /High five|Again/ }).first().click().catch(() => {});
   ok("sound: no effect plays while muted", (await audio(p)).events.slice(mutedAt).every((e) => !e.startsWith("sfx:")));
   ok("sound: no audio files were requested (procedural audio, no missing assets)", !reqs.some((u) => /\.(mp3|wav|ogg|m4a|aac|flac)(\?|$)/i.test(u)));
   ok("sound: a single AudioContext was used", (await audio(p)).contexts === 1);
   await p.getByTestId("bar-sound").click(); await p.waitForTimeout(300);
-  ok("sound: unmuting works again", (await p.getByTestId("bar-sound").textContent()).trim() === "Sound on");
+  ok("sound: unmuting works again", (await p.getByTestId("bar-sound").textContent()).trim() === "Effects on");
   await p.getByRole("link", { name: /Exit/ }).click(); await p.waitForURL(/\/#collection|\/$/, { timeout: 8000 }); await p.waitForTimeout(900);
   a = await audio(p);
   ok("sound: leaving the preview releases audio (dispose logged, context suspended)", a.events.includes("dispose") && a.state !== "running", JSON.stringify({ s: a.state, d: a.events.includes("dispose") }));

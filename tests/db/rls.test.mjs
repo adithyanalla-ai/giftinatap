@@ -47,7 +47,7 @@ const as = async (uid, role, fn) => {
   try { return await fn(); } finally { await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false);"); }
 };
 const q = async (sql, params) => (await db.query(sql, params)).rows;
-const denied = async (fn) => { try { await fn(); return false; } catch (e) { return /permission denied|row-level security|violates|append-only|not available|belongs|different experience|is for|not a pack|keeps its link|not found|not paid|not published|reason of at least|limit \(3\) reached|quota|too many|not ready|attached to a gift|part of a published|same kind|media|invalid input/i.test(e.message) ? e.message : (console.log("   (unexpected error)", e.message), false); } };
+const denied = async (fn) => { try { await fn(); return false; } catch (e) { return /permission denied|row-level security|audio files are not accepted|violates|append-only|not available|belongs|different experience|is for|not a pack|keeps its link|not found|not paid|not published|reason of at least|limit \(3\) reached|quota|too many|not ready|attached to a gift|part of a published|same kind|media|invalid input/i.test(e.message) ? e.message : (console.log("   (unexpected error)", e.message), false); } };
 
 const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-222222222222", ADMIN = "33333333-3333-3333-3333-333333333333";
 for (const [id, n] of [[A, "a"], [B, "b"], [ADMIN, "admin"]]) await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [id, `${n}@example.invalid`, JSON.stringify({ display_name: `User ${n}` })]);
@@ -336,7 +336,7 @@ ok("0007: a kind that does not match the type, an svg, html, and over-size files
   asset(A, { kind: "video", mime: "image/png" }), asset(A, { kind: "image", mime: "image/svg+xml" }), asset(A, { kind: "image", bytes: 5242881 }),
   asset(A, { kind: "video", mime: "video/mp4", bytes: 26214401 }), asset(A, { kind: "audio", mime: "audio/mpeg", bytes: 10485761 }), asset(A, { kind: "image", mime: "text/html" }),
 ].map((x) => denied(() => addAsset(x))))).every(Boolean));
-ok("0007: limits at the edge are accepted (image 5 MiB, audio 10 MiB, video 25 MiB)", await (async () => { try { await addAsset(asset(C, { bytes: 5242880 })); await addAsset(asset(C, { kind: "audio", mime: "audio/mpeg", bytes: 10485760 })); await addAsset(asset(C, { kind: "video", mime: "video/webm", bytes: 26214400 })); return true; } catch (e) { console.log(e.message); return false; } })());
+ok("0007 (as amended by 0013 / V6.0.1): limits at the edge are accepted (image 5 MiB, video 25 MiB); audio is no longer accepted at all", await (async () => { try { await addAsset(asset(C, { bytes: 5242880 })); await addAsset(asset(C, { kind: "video", mime: "video/webm", bytes: 26214400 })); const refused = await denied(() => addAsset(asset(C, { kind: "audio", mime: "audio/mpeg", bytes: 10485760 }))); return !!refused; } catch (e) { console.log(e.message); return false; } })());
 { const x = uid();
   const attempts = [
     () => rawInsert(A, x, `${A}/${x}.jpg`, "ready"),
@@ -369,13 +369,13 @@ const withAssets = (ids) => JSON.stringify({ k: 1, media: ids.map((i) => ({ id: 
 const setContent = (owner, g, json) => as(owner, "authenticated", () => db.query("update public.gifts set content = $2::jsonb where id = $1", [g, json]));
 ok("0007: a gift cannot reference media that is not ready, not hers, malformed, or non-existent", (await Promise.all([
   () => setContent(A, gMedia, withAssets([a1.id])), () => setContent(A, gMedia, withAssets([b1.id])),
-  () => setContent(A, gMedia, JSON.stringify({ media: [{ assetId: "not-a-uuid" }] })), () => setContent(A, gMedia, withAssets([uid()])),
+  () => setContent(A, gMedia, JSON.stringify({ media: [{ assetId: "not-a-uuid", kind: "video" }] })), () => setContent(A, gMedia, withAssets([uid()])),
 ].map((f) => denied(f)))).every(Boolean));
 await ready(a1.id); await ready(b1.id);
 ok("0007: another customer's ready media still cannot be attached to my gift", !!(await denied(() => setContent(A, gMedia, withAssets([b1.id])))));
 await setContent(A, gMedia, withAssets([a1.id]));
 ok("0007: a ready, owned asset attaches and the association is recorded; others cannot see it", (await q("select count(*)::int c from public.gift_assets where gift_id = $1 and asset_id = $2", [gMedia, a1.id]))[0].c === 1 && (await as(B, "authenticated", () => q("select 1 from public.gift_assets"))).length === 0);
-ok("0007: photos[].assetId references are recognised too", await (async () => { const a2 = asset(A); await addAsset(a2); await ready(a2.id); await setContent(A, gMedia, JSON.stringify({ photos: [{ id: "p1", assetId: a2.id }], media: [{ id: "m1", assetId: a1.id }] })); const n = (await q("select count(*)::int c from public.gift_assets where gift_id = $1", [gMedia]))[0].c; await setContent(A, gMedia, withAssets([a1.id])); return n === 2; })());
+ok("0007: photos[].assetId references are recognised too", await (async () => { const a2 = asset(A); await addAsset(a2); await ready(a2.id); await setContent(A, gMedia, JSON.stringify({ photos: [{ id: "p1", assetId: a2.id }], media: [{ id: "m1", assetId: a1.id, kind: "video" }] })); const n = (await q("select count(*)::int c from public.gift_assets where gift_id = $1", [gMedia]))[0].c; await setContent(A, gMedia, withAssets([a1.id])); return n === 2; })());
 ok("0007: deleting an asset that is attached to a gift is refused; so is deleting someone else's", !!(await denied(() => as(A, "authenticated", () => db.query("select public.delete_media_asset($1)", [a1.id])))) && !!(await denied(() => as(B, "authenticated", () => db.query("select public.delete_media_asset($1)", [a1.id])))));
 
 // publishing with media

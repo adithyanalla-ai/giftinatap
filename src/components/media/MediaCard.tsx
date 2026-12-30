@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { formatBytes, formatDuration } from "@/lib/media/limits";
 import type { MediaAsset } from "@/lib/cloud/library";
 
-const KIND_LABEL = { image: "Image", video: "Video", audio: "Audio" } as const;
+const KIND_LABEL = { image: "Image", video: "Video", audio: "Audio (not used)" } as const;
 
 /** One library item: lazy preview (never autoplays), name, size, where it is used. Actions are optional so the picker can reuse the card. */
 export function MediaPreview({ a, url }: { a: MediaAsset; url?: string }) {
@@ -15,7 +15,8 @@ export function MediaPreview({ a, url }: { a: MediaAsset; url?: string }) {
     return <img src={url} alt={a.name} loading="lazy" decoding="async" className="aspect-video w-full bg-lavender/20 object-cover" />;
   }
   if (a.kind === "video") return <video src={url} preload="none" controls playsInline controlsList="nodownload" aria-label={`Preview of ${a.name}`} className="aspect-video w-full bg-midnight object-contain" />;
-  return <div className="grid aspect-video place-items-center bg-lavender/30 p-3"><audio src={url} preload="none" controls aria-label={`Preview of ${a.name}`} className="w-full" /></div>;
+  // V6.0.1: audio uploaded before the launch is kept private and never played; it can only be deleted.
+  return <div className="grid aspect-video place-items-center bg-lavender/30 p-3 text-center text-sm text-charcoal/75" data-testid="legacy-audio">Audio isn&apos;t supported any more. This file is kept private and is not used in any gift. You can delete it.</div>;
 }
 
 export function MediaCard({ a, url, usedIn, published, onRename, onDelete, onReplace, onPick, view = "grid", canDownload = false }: {

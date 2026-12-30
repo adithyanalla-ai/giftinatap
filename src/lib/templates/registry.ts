@@ -61,7 +61,6 @@ const base = (over: Partial<GiftContent>): GiftContent => ({
   location: "",
   message: "",
   accent: "plum",
-  musicUrl: "",
   extras: {},
   photos: [],
   ...over,
@@ -85,7 +84,6 @@ const RAW: Omit<TemplateMeta, "thumbnail">[] = [
     coverBg: "#F4D8E6",
     photoSlots: 4,
     supportsAccent: true,
-    supportsMusic: true,
     fields: [
       RECIPIENT,
       SENDER,
@@ -140,7 +138,6 @@ const RAW: Omit<TemplateMeta, "thumbnail">[] = [
     coverBg: "#F7E6D8",
     photoSlots: 4,
     supportsAccent: true,
-    supportsMusic: true,
     fields: [
       { key: "extras.partner1", label: "First partner", kind: "text", max: 40, required: true },
       { key: "extras.partner2", label: "Second partner", kind: "text", max: 40, required: true },
@@ -201,7 +198,6 @@ const RAW: Omit<TemplateMeta, "thumbnail">[] = [
     coverBg: "#F2D9B8",
     photoSlots: 4,
     supportsAccent: true,
-    supportsMusic: true,
     fields: [
       { key: "extras.partner1", label: "Bride", kind: "text", max: 40, required: true },
       { key: "extras.partner2", label: "Groom", kind: "text", max: 40, required: true },
@@ -272,7 +268,6 @@ const RAW: Omit<TemplateMeta, "thumbnail">[] = [
     coverBg: "#E7DEF8",
     photoSlots: 3,
     supportsAccent: true,
-    supportsMusic: false,
     fields: [
       { key: "recipientName", label: "Guest invited", kind: "text", max: 40, required: true },
       { key: "extras.honoree", label: "Surprise is for", kind: "text", max: 40, required: true },
@@ -319,7 +314,6 @@ const RAW: Omit<TemplateMeta, "thumbnail">[] = [
     coverBg: "#2A2140",
     photoSlots: 5,
     supportsAccent: false,
-    supportsMusic: true,
     fields: [
       RECIPIENT,
       SENDER,
@@ -375,7 +369,6 @@ const RAW: Omit<TemplateMeta, "thumbnail">[] = [
     coverBg: "#EFD9E6",
     photoSlots: 4,
     supportsAccent: true,
-    supportsMusic: true,
     fields: [
       RECIPIENT,
       SENDER,
@@ -410,7 +403,7 @@ const RAW: Omit<TemplateMeta, "thumbnail">[] = [
 ];
 
 const v3 = (over: Partial<TemplateMeta> & Pick<TemplateMeta, "id" | "name" | "occasion" | "occasionLabel" | "occasions" | "blurb" | "features" | "keywords" | "cover" | "coverAlt" | "coverBg" | "photoSlots" | "fields" | "sample">): Omit<TemplateMeta, "thumbnail"> => ({
-  slug: over.id, previewShots: 4, coverFit: "contain", supportsAccent: true, supportsMusic: true, ...over,
+  slug: over.id, previewShots: 4, coverFit: "contain", supportsAccent: true, ...over,
 });
 
 RAW.push(
@@ -507,7 +500,7 @@ RAW.push(
     blurb: "A quiet, gentle apology with soft light and no pressure. It ends by telling them they don't owe you an answer.",
     features: ["Calm, slow scenes", "Explanation without excuses", "Flowers offered, nothing asked", "Sincere letter"],
     keywords: ["sorry", "apology", "forgive", "make up", "mistake", "quiet", "bear"],
-    cover: "/assets/v3/wait-1.webp", coverAlt: "The bear holds a pink heart, hoping", coverBg: "#EFE9FB", photoSlots: 3, supportsMusic: true,
+    cover: "/assets/v3/wait-1.webp", coverAlt: "The bear holds a pink heart, hoping", coverBg: "#EFE9FB", photoSlots: 3,
     fields: [
       RECIPIENT, SENDER,
       { key: "extras.title", label: "Opening line", kind: "text", max: 60 },

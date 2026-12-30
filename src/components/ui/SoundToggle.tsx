@@ -13,7 +13,7 @@ export function SoundToggle({ className = "" }: { className?: string }) {
       data-testid="nav-sound"
       onClick={() => (on ? disableSound() : void enableSound())}
       aria-pressed={on}
-      aria-label={on ? "Sound on. Mute" : a.status === "blocked" ? "Sound was blocked by the browser. Try again" : a.muted ? "Muted. Turn sound on" : "Enable sound"}
+      aria-label={on ? "Sound effects on. Turn off" : a.status === "blocked" ? "Sound effects were blocked by the browser. Try again" : a.muted ? "Sound effects off. Turn on" : "Enable sound effects"}
       title={soundLabel(a)}
       className={`flex h-11 w-11 items-center justify-center rounded-full border border-plum/30 text-plum transition-colors hover:bg-plum/5 ${on ? "bg-plum/10" : ""} ${className}`}
     >

@@ -1,19 +1,25 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { setPersonalMediaActive } from "@/lib/sound";
 import { formatDuration } from "@/lib/media/limits";
 
 /**
- * Only one personal item plays at a time. While one plays, the ambient bed fades out and sound effects are held (see lib/sound), and
- * both come back when it stops. Nothing here autoplays: playback always starts from the visitor's own press.
+ * V6.0.1: VIDEO ONLY, ALWAYS MUTED. A customer's clip may carry a soundtrack whose rights nobody can check, so it plays silently and
+ * there is no mute, unmute or volume control. Audio attachments are not rendered at all. Only one item plays at a time and nothing
+ * autoplays: playback always starts from the visitor's own press.
  */
 let current: HTMLMediaElement | null = null;
-const claim = (el: HTMLMediaElement) => { if (current && current !== el) current.pause(); current = el; setPersonalMediaActive(true); };
-const release = (el: HTMLMediaElement) => { if (current === el) { current = null; setPersonalMediaActive(false); } };
+const claim = (el: HTMLMediaElement) => { if (current && current !== el) current.pause(); current = el; };
+const release = (el: HTMLMediaElement) => { if (current === el) current = null; };
 
 export interface PlayerProps { kind: "video" | "audio"; src?: string; poster?: string; title: string; durationSeconds?: number }
 
 export function MediaPlayer({ kind, src, poster, title, durationSeconds }: PlayerProps) {
+  if (kind !== "video") return null; // legacy audio attachments never render
+  return <SilentVideo src={src} poster={poster} title={title} durationSeconds={durationSeconds} />;
+}
+
+function SilentVideo({ src, poster, title, durationSeconds }: Omit<PlayerProps, "kind">) {
+  const kind = "video" as const;
   const el = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const box = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
@@ -22,8 +28,6 @@ export function MediaPlayer({ kind, src, poster, title, durationSeconds }: Playe
   const [err, setErr] = useState(false);
   const [t, setT] = useState(0);
   const [dur, setDur] = useState(durationSeconds ?? 0);
-  const [vol, setVol] = useState(1);
-  const [muted, setMuted] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   // Lazy loading: the file is not requested until the player scrolls near the viewport.
@@ -48,7 +52,7 @@ export function MediaPlayer({ kind, src, poster, title, durationSeconds }: Playe
     onError: () => { setErr(true); setLoading(false); },
     onLoadedMetadata: (e: React.SyntheticEvent<HTMLMediaElement>) => setDur(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : dur),
     onTimeUpdate: (e: React.SyntheticEvent<HTMLMediaElement>) => setT(e.currentTarget.currentTime),
-    onVolumeChange: (e: React.SyntheticEvent<HTMLMediaElement>) => { setVol(e.currentTarget.volume); setMuted(e.currentTarget.muted); },
+    onVolumeChange: (e: React.SyntheticEvent<HTMLMediaElement>) => { e.currentTarget.muted = true; e.currentTarget.volume = 0; },
   };
 
   const showSrc = visible ? src : undefined;
@@ -57,12 +61,10 @@ export function MediaPlayer({ kind, src, poster, title, durationSeconds }: Playe
       {kind === "video" && (
         <div className="relative bg-midnight">
           { }
-          <video key={attempt} ref={el} src={showSrc} poster={poster} preload="metadata" playsInline controlsList="nodownload noremoteplayback" disablePictureInPicture onClick={toggle} className="aspect-video w-full object-contain" {...handlers} />
+          <video key={attempt} ref={el} src={showSrc} muted poster={poster} preload="metadata" playsInline controlsList="nodownload noremoteplayback" disablePictureInPicture onClick={toggle} className="aspect-video w-full object-contain" {...handlers} />
           {loading && <span role="status" className="absolute inset-0 grid place-items-center"><span className="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-label="Loading" /></span>}
         </div>
       )}
-      { }
-      {kind === "audio" && <audio key={attempt} ref={el} src={showSrc} preload="metadata" className="hidden" {...handlers} />}
       <figcaption className="p-3 sm:p-4">
         <p className="truncate text-sm font-medium text-midnight">{title}</p>
         {!src ? <p role="status" className="mt-2 text-sm text-charcoal/80">This item isn&apos;t available.</p>
@@ -74,14 +76,10 @@ export function MediaPlayer({ kind, src, poster, title, durationSeconds }: Playe
               {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden /> : playing ? <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor" /></svg> : <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>}
             </button>
             <div className="min-w-[8rem] flex-1">
-              {kind === "audio" && <div aria-hidden className="mb-1 flex h-6 items-end gap-[2px]">{Array.from({ length: 32 }, (_, i) => <span key={i} className={`flex-1 rounded-sm ${dur && t / dur > i / 32 ? "bg-plum" : "bg-plum/25"}`} style={{ height: `${30 + ((i * 37) % 70)}%` }} />)}</div>}
               <input type="range" min={0} max={dur || 0} step={0.1} value={Math.min(t, dur || 0)} onChange={(e) => seek(Number(e.target.value))} aria-label={`Playback position for ${title}`} className="w-full accent-[var(--color-plum)]" disabled={!dur} />
             </div>
             <span className="shrink-0 text-xs tabular-nums text-charcoal/75">{formatDuration(t)} / {formatDuration(dur) || "--:--"}</span>
-            <div className="flex shrink-0 items-center gap-1 text-xs text-charcoal/75">
-              <button type="button" onClick={() => { const m = el.current; if (m) m.muted = !m.muted; }} aria-pressed={muted} aria-label={muted ? "Unmute" : "Mute"} className="min-h-11 min-w-11 rounded-full text-base">{muted || vol === 0 ? "🔇" : "🔊"}</button>
-              <input type="range" min={0} max={1} step={0.05} value={muted ? 0 : vol} onChange={(e) => { const m = el.current; if (m) { m.muted = false; m.volume = Number(e.target.value); } }} aria-label="Volume" className="w-20 accent-[var(--color-plum)]" />
-            </div>
+            <span className="shrink-0 text-xs text-charcoal/75" data-testid="silent-note">Plays without sound</span>
           </div>
         )}
       </figcaption>

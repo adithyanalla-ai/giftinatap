@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sanitizeGiftContent } from "@/lib/media/policy";
 import type { GiftContent, PhotoSlot, TemplateId } from "@/lib/templates/types";
 import { CloudError, mapError } from "./errors";
 
@@ -13,10 +14,11 @@ export interface CloudGift {
 }
 const COLS = "id, template_id, name, slug, status, content, expires_at, created_at, updated_at, published_at, client_draft_id";
 type Row = { id: string; template_id: TemplateId; name: string; slug: string | null; status: CloudStatus; content: GiftContent; expires_at: string | null; created_at: string; updated_at: string; published_at: string | null; client_draft_id: string | null };
-const fromRow = (r: Row): CloudGift => ({ id: r.id, templateId: r.template_id, name: r.name, slug: r.slug, status: r.status, content: r.content, expiresAt: r.expires_at, createdAt: r.created_at, updatedAt: r.updated_at, publishedAt: r.published_at, clientDraftId: r.client_draft_id });
+const fromRow = (r: Row): CloudGift => ({ id: r.id, templateId: r.template_id, name: r.name, slug: r.slug, status: r.status, content: sanitizeGiftContent(r.content), expiresAt: r.expires_at, createdAt: r.created_at, updatedAt: r.updated_at, publishedAt: r.published_at, clientDraftId: r.client_draft_id });
 
 /** Content as stored in the cloud: no blob/object URLs and no sample art; photos keep slot id, caption, framing and (cloud) storage path. */
-export function toCloudContent(c: GiftContent, pathBySlot: Record<string, string> = {}): GiftContent {
+export function toCloudContent(c0: GiftContent, pathBySlot: Record<string, string> = {}): GiftContent {
+  const c = sanitizeGiftContent(c0); // V6.0.1: never write music or audio attachments to the account
   return {
     ...c,
     photos: c.photos.map((p): PhotoSlot => {
