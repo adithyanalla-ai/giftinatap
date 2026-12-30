@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { PhotoboothProvider, type BoothApi } from "@/components/photobooth/context";
 import { ActionBar, ActionBarSpacer } from "@/components/preview/ActionBar";
-import { disposeAudio, enableSound, disableSound, soundStatus } from "@/lib/sound";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { TemplateRenderer } from "@/templates/TemplateRenderer";
@@ -98,16 +97,15 @@ function Inner({ templateId }: { templateId: TemplateId }) {
   }, [stuck]);
   const openIntro = useCallback(() => { gate()?.click(); setNudge(false); }, [gate]);
 
-  // Studio hosts talk to the embedded preview: skip the intro, or switch sound on inside the frame.
+  // Studio hosts talk to the embedded preview: skip the intro, .
   useEffect(() => {
     if (!embed) return;
-    const onMsg = (e: MessageEvent<{ type?: string; on?: boolean }>) => {
+    const onMsg = (e: MessageEvent<{ type?: string }>) => {
       if (e.origin !== window.location.origin) return;
       if (e.data?.type === "giat:skip-intro") openIntro();
-      if (e.data?.type === "giat:sound") void (e.data.on ? enableSound() : Promise.resolve(disableSound())).then(() => window.parent.postMessage({ type: "giat:sound-state", status: soundStatus() }, window.location.origin));
     };
     window.addEventListener("message", onMsg);
-    return () => { window.removeEventListener("message", onMsg); disposeAudio(); };
+    return () => window.removeEventListener("message", onMsg);
   }, [embed, openIntro]);
 
   // Where photobooth photos may go (see photobooth/context). Studio saves go to the parent editor, which stores

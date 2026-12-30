@@ -83,10 +83,10 @@ function makePng(w, h) { const crcT = []; for (let n = 0; n < 256; n++) { let c 
     ok(`action bar @${w}: controls fit, none clipped, all >= 44px tall`, !f.over && !f.clip && !f.small, JSON.stringify(f));
     await p.context().close();
   }
-  // recipient view: no creator controls, but sound is available
+  // recipient view: no creator controls and no sound control
   p = await page(b); await p.goto(`${BASE}/g/fixturepub0001`, { waitUntil: "networkidle" }); await p.waitForTimeout(500);
   ok("recipient view: no Make This Mine / creator controls", await p.getByText("Make This Mine").count() === 0 && await p.getByText("Back to editing").count() === 0 && await p.getByTestId("make-this-mine").count() === 0);
-  ok("recipient view: sound control present and reserved bottom space", await p.getByTestId("bar-sound").count() === 1 && await p.getByTestId("action-bar-spacer").count() === 1);
+  ok("recipient view: no sound control", await p.getByTestId("bar-sound").count() === 0);
 
   // opening-gate controls must sit above the docked bar on short and tall screens (the bug: "Skip the envelope" hidden under it)
   for (const [gw, gh] of [[320, 568], [375, 667], [390, 800], [768, 1024], [1440, 900], [1920, 1080]]) {
@@ -155,70 +155,18 @@ function makePng(w, h) { const crcT = []; for (let n = 0; n < 256; n++) { let c 
     ok(`final scene reachable by wheel: ${id}`, e.y >= e.max - 3 && e.max > 600, JSON.stringify(e)); await p.context().close();
   }
 
-  // ================= 5. Sound: real audio state, controls and effects =================
+  // ================= 5. Silence (V6.0.1: the application has no audio at all) =================
   p = await page(b, { viewport: { width: 390, height: 800 } });
   const reqs = []; p.on("request", (q) => reqs.push(q.url()));
   await p.goto(`${BASE}/preview/partners-in-crime`, { waitUntil: "networkidle" });
-  let a = await audio(p);
-  ok("sound: nothing is created or playing before the visitor asks", a.contexts === 0 || a.state !== "running", JSON.stringify(a));
-  ok("sound: control says Enable sound while off", (await p.getByTestId("bar-sound").textContent()).trim() === "Enable sound effects" && (await p.getByTestId("bar-sound").getAttribute("aria-pressed")) === "false");
-  await p.getByTestId("bar-sound").click(); await p.waitForTimeout(900);
-  a = await audio(p);
-  ok("sound: AudioContext is running after the click and 'enabled' is logged", a.state === "running" && a.events.includes("enabled"), JSON.stringify(a));
-  ok("sound: control now reads Effects on (pressed)", (await p.getByTestId("bar-sound").textContent()).trim() === "Effects on" && (await p.getByTestId("bar-sound").getAttribute("aria-pressed")) === "true");
-  ok("sound: a confirmation chime is played on enabling", a.events.includes("confirm"));
-  const peak = await p.evaluate(async () => { let m = 0; for (let i = 0; i < 30; i++) { m = Math.max(m, window.__giatAudio.level()); await new Promise((r) => setTimeout(r, 20)); } return m; });
-  // trigger a longer effect to sample the master output while it sounds
-  await p.getByRole("button", { name: "High five" }).scrollIntoViewIfNeeded(); await p.getByRole("button", { name: "High five" }).click();
-  const peak2 = await p.evaluate(async () => { let m = 0; for (let i = 0; i < 60; i++) { m = Math.max(m, window.__giatAudio.level()); await new Promise((r) => setTimeout(r, 15)); } return m; });
-  ok("sound: the master output carries a non-silent signal while effects play (analyser RMS)", Math.max(peak, peak2) > 0.005, `${peak} ${peak2}`);
-  a = await audio(p);
-  ok("sound: High five is connected to its effect", a.events.includes("sfx:highFive"), a.events.join(","));
-  await p.getByRole("button", { name: "Share a snack" }).scrollIntoViewIfNeeded(); await p.getByRole("button", { name: "Share a snack" }).click(); await p.waitForTimeout(250);
-  ok("sound: Share a snack is connected to its effect", (await audio(p)).events.includes("sfx:crunch"));
-  // rapid repeat of the same effect is de-duplicated (no stacked, repetitive noise)
-  const before = (await audio(p)).events.filter((e) => e === "sfx:crunch").length;
-  for (let i = 0; i < 4; i++) await p.evaluate(() => document.querySelector("[data-testid=audio-controls]")); // noop spacer
-  await p.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Share a snack|Start over/.test(x.textContent)); b.click(); b.click(); b.click(); });
-  ok("sound: the same effect fired three times in one tick plays at most once", (await audio(p)).events.filter((e) => e === "sfx:crunch").length - before <= 1);
-  // V6.0.1: no music or volume controls exist
-  ok("sound: no music button, no Music and volume expander, no volume slider", (await p.getByTestId("music-toggle").count()) === 0 && (await p.getByTestId("volume").count()) === 0 && (await p.getByRole("button", { name: /music/i }).count()) === 0);
-  ok("sound: no music scene was ever started", !(await audio(p)).events.some((e) => /^music:/.test(e)));
-  // mute silences everything
-  await p.getByTestId("bar-sound").click(); await p.waitForTimeout(300);
-  const mutedAt = (await audio(p)).events.length;
-  ok("sound: control reads Effects off after muting", (await p.getByTestId("bar-sound").textContent()).trim() === "Effects off");
-  await p.getByRole("button", { name: /Start over|Share a snack/ }).click().catch(() => {}); await p.getByRole("button", { name: /High five|Again/ }).first().click().catch(() => {});
-  ok("sound: no effect plays while muted", (await audio(p)).events.slice(mutedAt).every((e) => !e.startsWith("sfx:")));
-  ok("sound: no audio files were requested (procedural audio, no missing assets)", !reqs.some((u) => /\.(mp3|wav|ogg|m4a|aac|flac)(\?|$)/i.test(u)));
-  ok("sound: a single AudioContext was used", (await audio(p)).contexts === 1);
-  await p.getByTestId("bar-sound").click(); await p.waitForTimeout(300);
-  ok("sound: unmuting works again", (await p.getByTestId("bar-sound").textContent()).trim() === "Effects on");
-  await p.getByRole("link", { name: /Exit/ }).click(); await p.waitForURL(/\/#collection|\/$/, { timeout: 8000 }); await p.waitForTimeout(900);
-  a = await audio(p);
-  ok("sound: leaving the preview releases audio (dispose logged, context suspended)", a.events.includes("dispose") && a.state !== "running", JSON.stringify({ s: a.state, d: a.events.includes("dispose") }));
-  ok("sound: no page errors during the sound session", p.errs.length === 0, p.errs.join(" | "));
-  // blocked autoplay policy: honest state, no false claim
-  const bctx = await b.newContext({ viewport: { width: 390, height: 800 } }); await bctx.addInitScript(() => { const AC = window.AudioContext; window.AudioContext = class extends AC { get state() { return "suspended"; } resume() { return Promise.resolve(); } }; });
-  const bp = await bctx.newPage(); await bp.goto(`${BASE}/preview/partners-in-crime`, { waitUntil: "networkidle" }); await bp.getByTestId("bar-sound").click(); await bp.waitForTimeout(1800);
-  ok("sound: if the browser keeps audio suspended the control says so and is NOT 'on'", /blocked/i.test(await bp.getByTestId("bar-sound").textContent()) && (await bp.getByTestId("bar-sound").getAttribute("aria-pressed")) === "false" && (await audio(bp)).blocked === 1);
-  await bctx.close();
-  // sound in the homepage nav and studio preview
-  p = await page(b); await p.goto(BASE, { waitUntil: "networkidle" }); await p.getByTestId("nav-sound").click(); await p.waitForTimeout(700);
-  ok("sound: homepage nav control turns audio on (running) and reflects it", (await audio(p)).state === "running" && (await p.getByTestId("nav-sound").getAttribute("aria-pressed")) === "true");
-  p = await page(b); await p.goto(`${BASE}/create/partners-in-crime`, { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
-  await p.getByTestId("studio-sound").click(); await p.waitForTimeout(1500);
-  const fa = await p.getByTestId("studio-frame").evaluate((e) => ({ s: e.contentWindow.__giatAudio?.state(), ev: e.contentWindow.__giatAudio?.events.slice() }));
-  ok("sound: studio preview sound button turns audio on inside the preview frame", fa.s === "running" && fa.ev.includes("enabled"), JSON.stringify(fa));
-  // effect wiring in other templates
-  const wires = [["birthday-wonderland", /Tap to open your gift/, "sfx:giftOpen", false], ["secret-celebration", /Unlock the chest/i, "sfx:key", false], ["will-you-be-mine", /Tap to open/, "sfx:envelope", false], ["reasons-youre-special", /Tap to open the chest/, "sfx:chest", false]];
-  for (const [id, re, ev] of wires) {
-    const wp = await page(b, { viewport: { width: 390, height: 800 } }); await wp.goto(`${BASE}/preview/${id}`, { waitUntil: "networkidle" }); await wp.getByTestId("bar-sound").click(); await wp.waitForTimeout(500);
-    await wp.getByRole("button", { name: re }).first().click({ timeout: 4000 }).catch(async () => { await wp.evaluate(() => document.querySelector("[data-intro-gate]")?.click()); }); await wp.waitForTimeout(2800);
-    const evs = (await audio(wp)).events;
-    ok(`sound wiring: ${id} plays ${ev}`, evs.includes(ev) || (id === "birthday-wonderland" && evs.some((e) => e.startsWith("sfx:"))), evs.join(","));
-    await wp.context().close();
-  }
+  ok("silence: no sound, mute, volume or music control exists on a preview", (await p.getByTestId("bar-sound").count()) === 0 && (await p.getByTestId("music-toggle").count()) === 0 && (await p.getByTestId("volume").count()) === 0 && (await p.getByRole("button", { name: /sound|mute|volume|music/i }).count()) === 0);
+  await p.getByRole("button", { name: /High five/i }).first().click().catch(() => {}); await p.waitForTimeout(600);
+  await p.getByRole("button", { name: /Share a snack/i }).first().click().catch(() => {}); await p.waitForTimeout(600);
+  ok("silence: interactions still work and create no audio object", (await p.evaluate(() => (window.__aud || []).length)) === 0);
+  ok("silence: no audio files were requested", !reqs.some((u) => /\.(mp3|wav|ogg|m4a|aac|flac)(\?|$)/i.test(u)));
+  ok("silence: no page errors", p.errs.length === 0, p.errs.join(" | "));
+  p = await page(b); await p.goto(BASE, { waitUntil: "networkidle" });
+  ok("silence: homepage header has no speaker button", (await p.getByTestId("nav-sound").count()) === 0 && (await p.locator("header button[aria-label*='ound' i]").count()) === 0);
 
   // ================= 6. Photobooth =================
   const camCtx = async (opts = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 800 }, permissions: ["camera"], ...opts }); await c.addInitScript(() => { window.__gum = []; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = (c) => { window.__gum.push(JSON.stringify(c)); return g(c); }; }); return c; };

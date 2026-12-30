@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sfx } from "@/lib/sound";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { fileToJpeg, polaroidBlob, toJpeg } from "./image";
 import { usePhotobooth } from "./context";
@@ -109,7 +108,7 @@ export function Photobooth({ open, onClose, onUse, title = "Photobooth", frameCa
     const v = video.current; if (!v || !v.videoWidth) return fail("failed");
     try {
       const blob = await toJpeg(v, v.videoWidth, v.videoHeight, mirror);
-      sfx("shutter");
+      
       if (!reduced) { setFlash(true); timers.current.push(window.setTimeout(() => setFlash(false), 520)); }
       stopCamera(); // the stream is released the moment the still is taken
       setPhoto(blob); setUrl(URL.createObjectURL(blob)); setPhase("review");
@@ -118,8 +117,8 @@ export function Photobooth({ open, onClose, onUse, title = "Photobooth", frameCa
 
   const capture = () => {
     if (phase !== "live") return;
-    setPhase("countdown"); setCount(3); sfx("countdown");
-    [1, 2].forEach((i) => timers.current.push(window.setTimeout(() => { setCount(3 - i); sfx("countdown"); }, i * 900)));
+    setPhase("countdown"); setCount(3); 
+    [1, 2].forEach((i) => timers.current.push(window.setTimeout(() => { setCount(3 - i); }, i * 900)));
     timers.current.push(window.setTimeout(() => void finish(), 2700));
   };
   const cancelCountdown = () => { clearTimers(); setPhase("live"); };

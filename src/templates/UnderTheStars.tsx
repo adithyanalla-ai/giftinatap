@@ -1,6 +1,5 @@
 "use client";
 
-import { sfx } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { Env } from "@/components/scene/Env";
 import { StationeryLetter } from "@/components/scene/Stationery";
@@ -41,7 +40,7 @@ export function UnderTheStars({ content: c }: TemplateProps) {
 
   const release = (i: number) => {
     if (state[i] !== "idle") return; // rapid repeated taps are ignored while a lantern is already on its way
-    sfx("lantern");
+    
     setOrder((o) => (o.includes(i) ? o : [...o, i]));
     if (reduced) { setState((s) => s.map((v, k) => (k === i ? "gone" : v))); return; }
     setState((s) => s.map((v, k) => (k === i ? "lighting" : v)));

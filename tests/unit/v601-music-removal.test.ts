@@ -43,15 +43,8 @@ test("no source file creates an audio element, loads an audio file or reaches a 
   assert.deepEqual(bad, []);
 });
 
-test("the sound module exposes effects only: no music, no volume control", () => {
-  const t = text("src/lib/sound.ts");
-  for (const name of ["playMusic", "stopMusic", "musicPlaying", "musicScene", "sceneFor", "setVolume", "setPersonalMediaActive"]) assert.doesNotMatch(t, new RegExp(`export (async )?function ${name}\\b`), name);
-  assert.match(t, /export (async )?function enableSound/); assert.match(t, /export function sfx/);
-  assert.doesNotMatch(t, /fetch\(|XMLHttpRequest|decodeAudioData|createMediaElementSource|new Audio/, "effects are synthesised, never loaded");
-});
-
 test("music and volume controls are absent from every component", () => {
-  for (const f of SRC.filter((x) => (x.startsWith("src/components") || x.startsWith("src/app") || x.startsWith("src/templates")) && x !== "src/app/terms/page.tsx")) { // the terms page states that music is NOT offered
+  for (const f of SRC.filter((x) => x.startsWith("src/components") || x.startsWith("src/app") || x.startsWith("src/templates"))) { // the terms page states that music is NOT offered
     const t = text(f);
     assert.doesNotMatch(t, /Play music|Pause music|Background music|Music and volume|Choose music|Add music|Upload music|Music library|data-testid="volume"|aria-label="Volume"/i, f);
   }
@@ -60,8 +53,7 @@ test("music and volume controls are absent from every component", () => {
 test("customer-facing copy makes no music, song or soundtrack claim", () => {
   const claim = /(background music|add (a |your )?(favourite |favorite )?(song|music)|choose (a )?(song|music)|personali[sz]ed songs?|custom soundtracks?|music[- ]powered|song selection|upload (your )?(music|songs?)|favourite song)/i;
   const hits: string[] = [];
-  for (const f of SRC.filter((x) => /(app|components|lib\/(templates|catalog|seo|site|config)).*\.(tsx?|ts)$/.test(x))) if (f !== "src/app/terms/page.tsx" && claim.test(text(f))) hits.push(f); // terms: "does not offer background music"
-  assert.match(text("src/app/terms/page.tsx"), /does not offer background music or audio uploads/);
+  for (const f of SRC.filter((x) => /(app|components|lib\/(templates|catalog|seo|site|config)).*\.(tsx?|ts)$/.test(x))) if (claim.test(text(f))) hits.push(f); // terms: "does not offer background music"
   assert.deepEqual(hits, []);
 });
 

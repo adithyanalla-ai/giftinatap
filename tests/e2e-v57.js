@@ -35,14 +35,14 @@ const settle = (p, ms = 1200) => p.waitForTimeout(ms);
       const r = (e) => e?.getBoundingClientRect();
       const nav = r(document.querySelector("header nav"));
       const logo = r(document.querySelector('[data-testid="brand-logo"] img, header img'));
-      const ctrls = ["nav-sound", "login-link"].map((t) => r(document.querySelector(`[data-testid="${t}"]`)));
+      const ctrls = ["login-link"].map((t) => r(document.querySelector(`[data-testid="${t}"]`)));
       const cta = r([...document.querySelectorAll("header a")].find((a) => /Create a Gift/.test(a.textContent || "")));
       const cy = (x) => x.top + x.height / 2;
       const all = [logo, ...ctrls, cta, nav].filter(Boolean).map(cy);
       return { navCenter: nav.left + nav.width / 2, vw: document.documentElement.clientWidth, spread: Math.max(...all) - Math.min(...all), logoH: logo.height, right: cta.right };
     });
     ok(`header @${w}: nav links visually centred (±48px)`, Math.abs(m.navCenter - m.vw / 2) <= 48, JSON.stringify(m));
-    ok(`header @${w}: logo, nav, sound, login and CTA share one vertical centre line (≤4px)`, m.spread <= 4, JSON.stringify(m));
+    ok(`header @${w}: logo, nav, login and CTA share one vertical centre line (≤4px)`, m.spread <= 4, JSON.stringify(m));
     ok(`header @${w}: logo is at least 40px high and nothing leaves the viewport`, m.logoH >= 40 && m.right <= m.vw, JSON.stringify(m));
     await p.context().close();
   }
@@ -245,8 +245,8 @@ const settle = (p, ms = 1200) => p.waitForTimeout(ms);
     const signIn = async (q, email, next) => { await q.goto(`${MA}/account/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`, { waitUntil: "networkidle" }); await q.fill("#email", email); await q.fill("#pw", PW()); await q.locator('form button[type="submit"]').click(); await q.waitForLoadState("networkidle"); await settle(q, 1200); };
     // authenticated header and personalised home
     p = await ctx(b, 1440, 900); await signIn(p, "customer@mock.test"); await p.goto(MA, { waitUntil: "networkidle" }); await settle(p, 1800);
-    const hdr = await p.evaluate(() => { const c = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; const a = [...document.querySelectorAll("header [data-testid=nav-sound], header [data-testid=account-button]")].map(c); return { spread: Math.max(...a) - Math.min(...a), n: a.length }; });
-    ok("B signed-in header: sound toggle and account button share a centre line", hdr.n === 2 && hdr.spread <= 4, JSON.stringify(hdr));
+    const hdr = await p.evaluate(() => { const c = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; const a = [...document.querySelectorAll("header [data-testid=account-button], header [data-testid=brand-logo]")].map(c); return { spread: Math.max(...a) - Math.min(...a), n: a.length }; });
+    ok("B signed-in header: account button and logo share a centre line (no speaker)", hdr.n >= 2 && hdr.spread <= 4, JSON.stringify(hdr));
     const wel = await p.getByTestId("home-welcome").boundingBox();
     ok("B personalised home: welcome panel is compact (under 250px tall)", !!wel && wel.height < 250, JSON.stringify(wel));
     ok("B personalised home: first-gift/continue actions are real links, no fabricated counts", await p.getByTestId("home-welcome").locator("a").count() >= 2);

@@ -10,7 +10,6 @@ import { Depth, Unveil } from "@/components/scroll";
 import { accentVars, x, type TemplateProps } from "./shared";
 import { Chapter, FlipCards, PolaroidDeck, lines, pairs, useStepper } from "./v3/kit";
 import { usePhotos } from "./media";
-import { sfx } from "@/lib/sound";
 import { Photobooth } from "@/components/photobooth/Photobooth";
 import { usePhotobooth } from "@/components/photobooth/context";
 import type { PhotoSlot } from "@/lib/templates/types";
@@ -31,9 +30,9 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
   const photos = mine ? [mine, ...gift] : gift;
   const jokes = pairs(x(c, "jokes"));
   const dates = [...(mine ? ["Just now"] : []), ...lines(x(c, "photoDates"), 12)];
-  const hf = useStepper(4, 320, "highFive", 2);
+  const hf = useStepper(4, 320);
   const selfie = useStepper(9, 360);
-  const swap = useStepper(9, 380, "swap", 4);
+  const swap = useStepper(9, 380);
   const [snacks, setSnacks] = useState(0);
   const to = c.recipientName || "you";
   const sayings = lines(x(c, "snackLines"), 6);
@@ -60,7 +59,7 @@ export function PartnersInCrime({ content: c }: TemplateProps) {
             <p className="hand text-3xl text-plum">emergency meeting</p>
             <h2 className="font-heading text-[clamp(1.8rem,5vw,2.8rem)]">{x(c, "snackTitle", "Snacks first. Always.")}</h2>
             <p className="mt-3 min-h-[3.5rem] font-heading text-xl italic text-charcoal/85" aria-live="polite">{snacks === 0 ? "Tap to pass the bowl." : sayings.length ? sayings[(snacks - 1) % sayings.length] : "Shared snacks taste better. That's science."}</p>
-            <button type="button" className="btn btn-ghost mt-3 !min-h-11" onClick={() => { if (snacks < 4) sfx("crunch"); setSnacks((s) => (s >= 4 ? 0 : s + 1)); }}>{snacks >= 4 ? "Start over" : "Share a snack"}</button>
+            <button type="button" className="btn btn-ghost mt-3 !min-h-11" onClick={() => { setSnacks((s) => (s >= 4 ? 0 : s + 1)); }}>{snacks >= 4 ? "Start over" : "Share a snack"}</button>
           </div>
         </div>
       </Chapter>

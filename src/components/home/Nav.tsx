@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/ui/Wordmark";
-import { SoundToggle } from "@/components/ui/SoundToggle";
 import { AccountMenu } from "@/components/account/AccountMenu";
 import { useAccount } from "@/components/account/AccountProvider";
 
@@ -59,7 +58,6 @@ export function Nav() {
         </nav>
 
         <div className="flex items-center gap-0.5 sm:gap-2">
-          <SoundToggle />
           <AccountMenu />
           <Link href="/#collection" className="btn btn-primary hidden !min-h-11 !px-5 !py-2 text-sm md:inline-flex">
             Create a Gift

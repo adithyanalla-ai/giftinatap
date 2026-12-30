@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/components/ui/hooks";
 import { PageLeaf, type LeafRect } from "./PageLeaf";
@@ -31,7 +30,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
     keepFocus.current = !!root.current?.contains(document.activeElement);
     const next = i + d;
     if (next < 0 || next >= n) return;
-    sfx("pageTurn");
+    
     if (reduced) { setI(next); return; }
     setTurn({ dir: d, to: next, scroll: pageRef.current?.scrollTop ?? 0 });
   }, [i, n, turn, reduced]);
@@ -110,7 +109,7 @@ export function ScrapbookViewer({ pages, title, subtitle, className = "", sizeCl
               <h3 className="mt-1 font-heading text-[clamp(1.5rem,8vw,2.4rem)] leading-[1.05] text-plum">{title}</h3>
             </div>
           )}
-          <button type="button" onClick={() => { sfx("pageTurn"); setOpened(true); }} className="absolute inset-0 flex items-end justify-center pb-[8%]" aria-label={`Tap to open the scrapbook: ${title}`}>
+          <button type="button" onClick={() => { setOpened(true); }} className="absolute inset-0 flex items-end justify-center pb-[8%]" aria-label={`Tap to open the scrapbook: ${title}`}>
             <span className="rounded-full bg-plum px-5 py-2.5 text-sm font-medium text-ivory shadow-object">Tap to open</span>
           </button>
         </div>

@@ -12,9 +12,10 @@ const AUDIO_URL = /\.(mp3|wav|ogg|m4a|aac|flac|opus|weba)(\?|$)/i;
 const MUSIC_WORDS = /\b(background music|music library|add music|choose music|upload music|soundtrack|song recommendation|voice message|voice recording|record audio)\b/i;
 const PW = () => `mock-${Math.random().toString(36).slice(2)}-x`;
 const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n + ".png") }); } };
-async function open(b, w, h) { const c = await b.newContext({ viewport: { width: w, height: h } }); const p = await c.newPage(); p.errs = []; p.reqs = []; p.on("pageerror", (e) => p.errs.push(String(e).slice(0, 200))); p.on("request", (q) => p.reqs.push(q.url())); p.on("console", (m) => { if (m.type() === "error" && /audio|media|play/i.test(m.text())) p.errs.push(m.text().slice(0, 200)); }); return p; }
+const SPY = () => { window.__aud = []; for (const k of ["AudioContext", "webkitAudioContext", "OfflineAudioContext"]) { if (window[k]) { const O = window[k]; window[k] = function () { window.__aud.push(k); return new O(...arguments); }; } } const A = window.Audio; window.Audio = function () { window.__aud.push("Audio"); return new A(...arguments); }; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__aud.push("play:" + this.tagName + ":" + (this.muted ? "muted" : "UNMUTED")); return pl.apply(this, arguments); }; };
+async function open(b, w, h) { const c = await b.newContext({ viewport: { width: w, height: h } }); await c.addInitScript(SPY); const p = await c.newPage(); p.errs = []; p.reqs = []; p.on("pageerror", (e) => p.errs.push(String(e).slice(0, 200))); p.on("request", (q) => p.reqs.push(q.url())); p.on("console", (m) => { if (m.type() === "error" && /audio|media|play/i.test(m.text())) p.errs.push(m.text().slice(0, 200)); }); return p; }
 const text = (p) => p.locator("body").innerText();
-const noAudioEls = (p) => p.evaluate(() => document.querySelectorAll("audio").length + [...document.querySelectorAll("video")].filter((v) => !v.muted).length);
+const noAudioEls = (p) => p.evaluate(() => document.querySelectorAll("audio").length + [...document.querySelectorAll("video")].filter((v) => !v.muted).length + window.__aud.length);
 
 (async () => {
   const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -27,7 +28,7 @@ const noAudioEls = (p) => p.evaluate(() => document.querySelectorAll("audio").le
     const t = await text(p);
     ok(`${name}: no <audio> element and no unmuted video`, (await noAudioEls(p)) === 0);
     ok(`${name}: no audio file requested`, !p.reqs.some((u) => AUDIO_URL.test(u)), p.reqs.filter((u) => AUDIO_URL.test(u)).join(","));
-    ok(`${name}: no music/soundtrack/voice-message claim in the visible copy`, !MUSIC_WORDS.test(t) || (name === "terms" && /does not offer background music/.test(t) && !MUSIC_WORDS.test(t.replace(/does not offer background music or audio uploads/i, ""))), (t.match(MUSIC_WORDS) || [""])[0]);
+    ok(`${name}: no music/soundtrack/voice-message claim in the visible copy`, !MUSIC_WORDS.test(t) && !/sound effects?|ambient sound/i.test(t), (t.match(MUSIC_WORDS) || [""])[0]);
     const meta = await p.evaluate(() => [...document.querySelectorAll("meta[name=description],meta[property='og:description'],meta[name='twitter:description'],title")].map((e) => e.content || e.textContent).join(" | "));
     ok(`${name}: SEO/social metadata makes no music claim`, !/\b(music|song|soundtrack)\b/i.test(meta), meta.slice(0, 160));
     ok(`${name}: no script errors`, p.errs.length === 0, p.errs.join("|"));
@@ -40,7 +41,7 @@ const noAudioEls = (p) => p.evaluate(() => document.querySelectorAll("audio").le
     for (const id of IDS) {
       const p = await open(b, w, h);
       await p.goto(`${BASE}/preview/${id}`, { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
-      ok(`${tag} ${id}: no music control and no <audio>`, (await p.getByRole("button", { name: /music|volume|soundtrack/i }).count()) === 0 && (await p.locator("audio").count()) === 0);
+      ok(`${tag} ${id}: no music, sound or volume control and no <audio>`, (await p.getByRole("button", { name: /music|volume|soundtrack|sound|mute|speaker/i }).count()) === 0 && (await p.locator("audio").count()) === 0);
       for (let i = 0; i < 3; i++) { await p.evaluate(() => document.querySelector("[data-intro-gate]:not([disabled])")?.click()); await p.waitForTimeout(700); }
       const h0 = await p.evaluate(() => document.documentElement.scrollHeight);
       for (let y = 0; y <= h0; y += Math.round(h * 0.7)) { await p.evaluate((y) => window.scrollTo(0, y), y); await p.waitForTimeout(220); }
@@ -48,7 +49,7 @@ const noAudioEls = (p) => p.evaluate(() => document.querySelectorAll("audio").le
       const t = await text(p);
       ok(`${tag} ${id}: opens, scrolls to the end with content`, h0 > h && t.length > 200, `h=${h0} len=${t.length}`);
       ok(`${tag} ${id}: no horizontal overflow`, (await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1);
-      ok(`${tag} ${id}: no audio request, no errors`, !p.reqs.some((u) => AUDIO_URL.test(u)) && p.errs.length === 0, p.errs.join("|") + p.reqs.filter((u) => AUDIO_URL.test(u)).join(","));
+      ok(`${tag} ${id}: no audio object, request or error`, (await p.evaluate(() => window.__aud.length)) === 0 && !p.reqs.some((u) => AUDIO_URL.test(u)) && p.errs.length === 0, p.errs.join("|") + p.reqs.filter((u) => AUDIO_URL.test(u)).join(","));
       if (tag === "mobile" && ["birthday-wonderland", "royal-vows", "under-the-stars"].includes(id)) await shot(p, `v601-${id}-end`);
       await p.context().close();
     }
@@ -66,6 +67,7 @@ const noAudioEls = (p) => p.evaluate(() => document.querySelectorAll("audio").le
     ok("legacy: the deprecated audio URL is never requested", !p.reqs.some((u) => /example\.invalid|legacy\.mp3/.test(u)), p.reqs.filter((u) => /example\.invalid/.test(u)).join(","));
     ok("legacy: no Play/Pause music button", (await p.getByRole("button", { name: /(play|pause) music/i }).count()) === 0);
     ok("legacy: any video that remains is muted", await p.evaluate(() => [...document.querySelectorAll("video")].every((v) => v.muted)));
+    ok("legacy: no audio object or unmuted playback was created", (await p.evaluate(() => window.__aud.filter((x) => x !== "play:VIDEO:muted").length)) === 0, JSON.stringify(await p.evaluate(() => window.__aud)));
     ok("legacy: no page errors", p.errs.length === 0, p.errs.join("|"));
     await p.context().close();
   }
@@ -106,13 +108,26 @@ const noAudioEls = (p) => p.evaluate(() => document.querySelectorAll("audio").le
     await p.context().close();
   }
 
-  // 6. Keyboard access to the remaining sound-effects toggle
-  {
-    const p = await open(b, 390, 800);
-    await p.goto(`${BASE}/preview/partners-in-crime`, { waitUntil: "networkidle" });
-    await p.getByTestId("bar-sound").focus(); await p.keyboard.press("Enter"); await p.waitForTimeout(700);
-    ok("keyboard: sound-effects toggle works with Enter and reports state", (await p.getByTestId("bar-sound").getAttribute("aria-pressed")) === "true");
-    ok("keyboard: toggle has an accessible name that mentions effects", /effects/i.test((await p.getByTestId("bar-sound").textContent()) + (await p.getByTestId("bar-sound").getAttribute("aria-label") || "")));
+  // 6. Homepage header: no speaker; remaining controls aligned on desktop, tablet and mobile; keyboard order has no sound control
+  for (const [w, h, tag] of [[1440, 900, "desktop"], [1024, 768, "laptop"], [820, 1100, "tablet"], [390, 800, "mobile"], [320, 700, "small mobile"]]) {
+    const p = await open(b, w, h);
+    await p.goto(BASE + "/", { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
+    const m = await p.evaluate(() => {
+      const hd = document.querySelector("header"); const els = [...hd.querySelectorAll("a,button")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; });
+      const speaker = els.filter((e) => /sound|speaker|mute|volume|audio/i.test((e.getAttribute("aria-label") || "") + (e.getAttribute("data-testid") || "") + (e.textContent || "")));
+      const login = document.querySelector('[data-testid="login-link"]'); const logo = hd.querySelector("img,svg");
+      const c = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+      const ys = [login, logo].filter(Boolean).map(c);
+      const r = login ? login.getBoundingClientRect() : null;
+      return { speakers: speaker.length, spread: ys.length ? Math.max(...ys) - Math.min(...ys) : 0, loginRight: r ? r.right : 0, vw: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth - window.innerWidth, hasLogin: !!login };
+    });
+    ok(`header ${tag} ${w}px: no speaker, mute or sound control`, m.speakers === 0, JSON.stringify(m));
+    ok(`header ${tag} ${w}px: Log in is present, on one centre line with the logo (<=4px) and inside the viewport`, m.hasLogin && m.spread <= 4 && m.loginRight <= m.vw, JSON.stringify(m));
+    ok(`header ${tag} ${w}px: no horizontal overflow`, m.overflow <= 1, JSON.stringify(m));
+    await p.keyboard.press("Tab"); const order = [];
+    for (let i = 0; i < 14; i++) { order.push(await p.evaluate(() => (document.activeElement?.getAttribute("aria-label") || document.activeElement?.textContent || "").trim().slice(0, 30))); await p.keyboard.press("Tab"); }
+    ok(`header ${tag} ${w}px: keyboard order contains no sound control`, !order.some((t) => /sound|speaker|mute|volume/i.test(t)), order.join(" | "));
+    await shot(p, `v601-header-${tag.replace(" ", "-")}-${w}`);
     await p.context().close();
   }
 
@@ -121,8 +136,8 @@ const noAudioEls = (p) => p.evaluate(() => document.querySelectorAll("audio").le
     const p = await open(b, 1280, 800); await p.goto(BASE + "/", { waitUntil: "networkidle" });
     const scripts = [...new Set(await p.evaluate(() => [...document.querySelectorAll("script[src]")].map((s) => s.src)))];
     let bad = [];
-    for (const u of scripts) { const t = await (await fetch(u)).text(); if (/new Audio\(|createElement\(["']audio["']\)|Music and volume|Background music link|Play music|music-toggle/.test(t)) bad.push(u); }
-    ok(`bundle: ${scripts.length} home scripts contain no music UI or audio element code`, bad.length === 0, bad.join(","));
+    for (const u of scripts) { const t = await (await fetch(u)).text(); if (/new Audio\(|createElement\(["']audio["']\)|AudioContext|createOscillator|decodeAudioData|Music and volume|Background music link|Play music|music-toggle|nav-sound|bar-sound|giat:sound/.test(t)) bad.push(u); }
+    ok(`bundle: ${scripts.length} home scripts contain no audio engine, sound control or audio element code`, bad.length === 0, bad.join(","));
     for (const f of ["/music.mp3", "/audio/ambient.mp3", "/sounds/music.mp3", "/audio/music.wav"]) { const r = await fetch(BASE + f); ok(`bundle: ${f} is not served`, r.status === 404); }
     await p.context().close();
   }

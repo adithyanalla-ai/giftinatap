@@ -46,8 +46,7 @@ async function page(b, o = {}) {
   await p.goto(`${BASE}/preview/birthday-wonderland`, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
   ok("audio: no AudioContext before a gesture", (await p.evaluate(() => window.__ac)) === 0);
   ok("audio: no Music and volume expander, music toggle or volume slider (V6.0.1)", (await p.getByRole("button", { name: "Music and volume" }).count()) === 0 && (await p.getByTestId("music-toggle").count()) === 0 && (await p.getByRole("slider", { name: "Volume" }).count()) === 0);
-  await p.getByTestId("bar-sound").click(); await p.waitForTimeout(500);
-  ok("audio: sound effects can still be turned on from the bar", (await p.getByTestId("bar-sound").getAttribute("aria-pressed")) === "true");
+  ok("audio: there is no sound toggle in the bar", (await p.getByTestId("bar-sound").count()) === 0);
 
   // ---- Studio -> drafts -> dashboard ----
   p = await page(b);

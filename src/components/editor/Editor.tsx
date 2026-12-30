@@ -87,7 +87,6 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
   // Mobile = a phone-width viewport that fills the region (scaled down only if too narrow).
   // Desktop = a real desktop-width layout that uses the region width (scaled down only below 1024px).
   const [geo, setGeo] = useState({ fw: 390, fh: 700, scale: 1 });
-  const [previewSound, setPreviewSound] = useState<"off" | "on" | "blocked" | "unsupported">("off");
   const hdrRo = useRef<ResizeObserver | null>(null);
   // Publishes the sticky header height as --studio-hdr so the workspace below can be exactly viewport-tall.
   const hdr = useCallback((el: HTMLElement | null) => {
@@ -231,11 +230,6 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [device, tab, wrapEl]);
-  useEffect(() => {
-    const onState = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === "giat:sound-state") setPreviewSound(e.data.status); };
-    window.addEventListener("message", onState);
-    return () => window.removeEventListener("message", onState);
-  }, []);
   const toFrame = (m: object) => iframe.current?.contentWindow?.postMessage(m, window.location.origin);
 
   const [pickFor, setPickFor] = useState<number | null>(null);
@@ -598,7 +592,6 @@ function EditorInner({ meta }: { meta: TemplateMeta }) {
             <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Preview controls">
               <button type="button" data-testid="studio-replay" onClick={() => { frameReady.current = false; setReplayKey((k) => k + 1); }} className="min-h-10 rounded-full border border-plum/40 bg-white px-4 text-sm text-plum">Replay</button>
               <button type="button" data-testid="studio-skip" onClick={() => toFrame({ type: "giat:skip-intro" })} className="min-h-10 rounded-full border border-plum/40 bg-white px-4 text-sm text-plum">Skip intro</button>
-              <button type="button" data-testid="studio-sound" aria-pressed={previewSound === "on"} onClick={() => toFrame({ type: "giat:sound", on: previewSound !== "on" })} className="min-h-10 rounded-full border border-plum/40 bg-white px-4 text-sm text-plum">{previewSound === "on" ? "Preview sound on" : previewSound === "blocked" ? "Sound blocked, retry" : "Preview sound"}</button>
               <Link href={`/preview/${meta.slug}?draft=${draftId ?? "1"}`} onClick={() => persist()} className="inline-flex min-h-10 items-center rounded-full border border-plum/40 bg-white px-4 text-sm text-plum">Full-screen</Link>
               <div className="flex rounded-full border border-plum/40 bg-white p-0.5" role="group" aria-label="Preview size">
                 {(["mobile", "desktop"] as const).map((d) => (
