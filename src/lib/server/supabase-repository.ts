@@ -77,7 +77,7 @@ export const supabaseRepository: GiftRepository = {
       const good = !!a && a.kind === m.kind;   // the asset must still be the kind the sender attached
       return { id: m.id, assetId: "", kind: m.kind, chapter: m.chapter, title: m.title, ...(good ? { src: a!.path, mime: a!.mime, ...(a!.seconds ? { durationSeconds: a!.seconds } : {}) } : {}), ...(good && poster?.kind === "image" ? { posterSrc: poster.path } : {}) };
     });
-    const { media: _drop, ...restContent } = sanitizeGiftContent(ver.content); void _drop; // also drops a legacy musicUrl
+    const { media: _drop, ...restContent } = sanitizeGiftContent(ver.content); void _drop; // also drops the legacy music field
     return { ok: true, gift: { templateId: ver.template_id, content: { ...restContent, photos, ...(media.length ? { media } : {}) } } };
   },
 };

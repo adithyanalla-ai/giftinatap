@@ -13,7 +13,7 @@ import { SLUG_RE } from "../../src/lib/gifts/repository";
 import { friendlyAuthError } from "../../src/lib/auth";
 import type { GiftContent } from "../../src/lib/templates/types";
 
-const content = (photos: GiftContent["photos"] = []): GiftContent => ({ recipientName: "A", senderName: "B", occasion: "", eventDate: "", eventTime: "", location: "", message: "hi", accent: "plum", musicUrl: "", extras: {}, photos });
+const content = (photos: GiftContent["photos"] = []): GiftContent => ({ recipientName: "A", senderName: "B", occasion: "", eventDate: "", eventTime: "", location: "", message: "hi", accent: "plum", extras: {}, photos });
 const OWNER = "11111111-1111-4111-8111-111111111111", GIFT = "22222222-2222-4222-8222-222222222222";
 
 test("key classification accepts publishable/JWT and flags secret keys", () => {

@@ -42,10 +42,10 @@ test("validation: declared type must match the content, sizes are capped per kin
   assert.equal(big.ok, false); if (!big.ok) assert.equal(big.code, "too_large");
   assert.equal(validateMediaFile({ declaredMime: "video/mp4", bytes: 25 * MIB, head: MP4 }).ok, true);
   assert.equal(validateMediaFile({ declaredMime: "video/mp4", bytes: 25 * MIB + 1, head: MP4 }).ok, false);
-  assert.equal(validateMediaFile({ declaredMime: "audio/wav", bytes: 10 * MIB + 1, head: WAV }).ok, false);
-  const empty = validateMediaFile({ declaredMime: "audio/wav", bytes: 0, head: WAV }); assert.equal(empty.ok, false); if (!empty.ok) assert.equal(empty.code, "empty");
+  assert.equal(validateMediaFile({ declaredMime: "audio/wav", bytes: 1000, head: WAV }).ok, false); // V6.0.1: audio is refused at any size
+  const empty = validateMediaFile({ declaredMime: "video/mp4", bytes: 0, head: MP4 }); assert.equal(empty.ok, false); if (!empty.ok) assert.equal(empty.code, "empty");
   const gif = validateMediaFile({ declaredMime: "image/gif", bytes: 10, head: JPEG }); assert.equal(gif.ok, false); if (!gif.ok) assert.equal(gif.code, "type");
-  assert.equal(KIND_LIMITS.image.maxBytes, 5 * MIB); assert.equal(KIND_LIMITS.video.maxBytes, 25 * MIB); assert.equal(KIND_LIMITS.audio.maxBytes, 10 * MIB);
+  assert.equal(KIND_LIMITS.image.maxBytes, 5 * MIB); assert.equal(KIND_LIMITS.video.maxBytes, 25 * MIB); assert.equal((KIND_LIMITS as Record<string, unknown>).audio, undefined);
   assert.equal(kindOfMime("video/webm"), "video"); assert.equal(kindOfMime("application/pdf"), null);
   assert.equal(displayName("C:\\fakepath\\birthday<wish>.mp4").includes("\\"), false);
   assert.equal(typeof candidateMime("a.mp3", ""), "string");
@@ -55,15 +55,17 @@ const att = (over: Partial<MediaAttachment> & { id: string; assetId: string }): 
 test("chapters: only supported kinds attach, limits hold, duplicates and unknown parts are refused", () => {
   assert.equal(canAttach("birthday-wonderland", [], { chapter: "wish", kind: "video", assetId: U(1) }), null);
   assert.equal(canAttach("birthday-wonderland", [], { chapter: "wish", kind: "image", assetId: U(1) }), "kind");
-  assert.equal(canAttach("will-you-be-mine", [], { chapter: "voice", kind: "video", assetId: U(1) }), "kind");   // voice-only part
-  assert.equal(canAttach("will-you-be-mine", [], { chapter: "wish", kind: "audio", assetId: U(1) }), "chapter"); // part this template lacks
+  assert.equal(canAttach("will-you-be-mine", [], { chapter: "voice", kind: "video", assetId: U(1) }), "chapter");   // V6.0.1: the voice part no longer exists
+  assert.equal(canAttach("will-you-be-mine", [], { chapter: "wish", kind: "audio", assetId: U(1) }), "chapter");
+  for (const t of TEMPLATES) for (const ch of TEMPLATE_CHAPTERS[t.id] ?? []) assert.equal(canAttach(t.id, [], { chapter: ch.id, kind: "audio", assetId: U(1) }), "kind", `${t.id}/${ch.id} must refuse audio`);
   const two = [att({ id: "a", assetId: U(1) }), att({ id: "b", assetId: U(2) })];
   assert.equal(two.length, MAX_MEDIA_PER_CHAPTER);
   assert.equal(canAttach("birthday-wonderland", two, { chapter: "wish", kind: "video", assetId: U(3) }), "chapter_full");
   assert.equal(canAttach("birthday-wonderland", [att({ id: "a", assetId: U(1) })], { chapter: "wish", kind: "video", assetId: U(1) }), "duplicate");
-  const six = Array.from({ length: MAX_MEDIA_PER_GIFT }, (_, i) => att({ id: String(i), assetId: U(i + 1), chapter: i % 2 ? "film" : "message", kind: i % 2 ? "video" : "audio" }));
+  const six = Array.from({ length: MAX_MEDIA_PER_GIFT }, (_, i) => att({ id: String(i), assetId: U(i + 1), chapter: "film", kind: "video" }));
   assert.equal(canAttach("royal-vows", six, { chapter: "film", kind: "video", assetId: U(9) }), "gift_full");
-  for (const t of TEMPLATES) assert.ok(TEMPLATE_CHAPTERS[t.id]?.length, `${t.id} has at least one media part`);
+  for (const t of TEMPLATES) for (const ch of TEMPLATE_CHAPTERS[t.id] ?? []) assert.deepEqual([...ch.kinds], ["video"], `${t.id}/${ch.id} offers video only`);
+  for (const id of ["under-the-stars", "will-you-be-mine", "sorry-my-favourite-person", "reasons-youre-special"] as const) assert.equal(TEMPLATE_CHAPTERS[id].length, 0, `${id} had only audio moments, which were removed`);
 });
 test("validateAttachments rejects malformed ids and rule breaks, accepts a clean set", () => {
   assert.deepEqual(validateAttachments("birthday-wonderland", undefined), []);

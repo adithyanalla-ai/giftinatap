@@ -89,7 +89,7 @@ test("content validation: Unicode counted by code point, control chars rejected"
   c.recipientName = "अ".repeat(41); assert.ok(validateContent(meta, c).recipientName);
   c.recipientName = "ok\u0007"; assert.ok(validateContent(meta, c).recipientName);
   c.recipientName = ""; assert.match(validateContent(meta, c).recipientName!, /required/);
-  c.recipientName = "A"; c.musicUrl = "http://x/y.mp3"; assert.ok(validateContent(meta, c).musicUrl);
+  c.recipientName = "A"; (c as unknown as Record<string, unknown>).musicUrl = "https://x/y.mp3"; assert.equal((validateContent(meta, c) as Record<string, unknown>).musicUrl, undefined); // V6.0.1: the music field is not validated or accepted any more
 });
 
 test("registry: twelve unique templates, every one with a sample that validates", () => {
