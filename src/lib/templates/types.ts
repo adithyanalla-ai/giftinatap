@@ -62,7 +62,7 @@ export interface GiftContent {
   /** Template specific text fields (partner names, schedule lines, notes…). */
   extras: Record<string, string>;
   photos: PhotoSlot[];
-  /** Optional personal videos and voice messages from My Media, attached to named moments of the gift. */
+  /** Optional personal videos from My Media, attached to named moments of the gift. */
   media?: import("@/lib/media/chapters").MediaAttachment[];
 }
 
